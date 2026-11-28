@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Humanity's First Exam", "Azure AI Gateway"],
+  "aisec": ["英国 AISI", "Vertex AI Assistant", "bigcommerce-api-mcp"],
+  "sec": ["Exim 4.100", "Apache Shiro", "Vim の Windows 版", "Durov CEO"],
+  "cve": [],
+  "jp": ["三井ショッピングパークアプリ", "AWS Continuum", "Discord のアカウント"],
+  "jvn": ["hitachi-sec-2026-218"]
+}

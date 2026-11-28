@@ -42,7 +42,10 @@
     {"date": "2026-11-27", "topic": "認証", "url": "https://portswigger.net/web-security/authentication", "section": "最初のページ全体 (認証とは、認可との違い、欠陥の生まれ方、影響、下位ページの並び)"},
     {"date": "2026-11-28", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/password-based", "section": "総当たり (利用者名・パスワードの推測) / 利用者名の列挙 (ステータス、文言、応答時間)"},
     {"date": "2026-11-28", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/password-based", "section": "総当たり対策の欠陥 / アカウントのロック (クレデンシャルスタッフィングを含む) / 利用者ごとの回数制限"},
-    {"date": "2026-11-28", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/password-based", "section": "HTTP Basic 認証。password-based のページはここまでで完了"}
+    {"date": "2026-11-28", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/password-based", "section": "HTTP Basic 認証。password-based のページはここまでで完了"},
+    {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "冒頭 (2FA の考え方、メールのコードは 2 要素にならない) / Two-factor authentication tokens (専用機器・アプリ、SMS、SIM スワップ)"},
+    {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "Bypassing two-factor authentication (2 段目を飛ばして中のページを直接開く)"},
+    {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "Flawed two-factor verification logic / Brute-forcing 2FA verification codes。multi-factor のページはここまでで完了"}
   ],
-  "next": "認証の続き: 下位ページ「Vulnerabilities in multi-factor authentication」(https://portswigger.net/web-security/authentication/multi-factor) を頭から。最初にページを開いて節の並びを確かめる (2FA の回避、確認の論理の欠陥、コードの総当たりなど)。その次は other-mechanisms (ログイン状態の保持、パスワードのリセットと変更)、securing の順。"
+  "next": "認証の続き: 下位ページ「Vulnerabilities in other authentication mechanisms」(https://portswigger.net/web-security/authentication/other-mechanisms) を頭から。最初にページを開いて節の並びを確かめる (ログイン状態の保持、パスワードのリセット、パスワードの変更など)。その次は securing (https://portswigger.net/web-security/authentication/securing)。それで認証は完了し、OAuth 2.0 に進む。"
 }
