@@ -45,7 +45,10 @@
     {"date": "2026-11-28", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/password-based", "section": "HTTP Basic 認証。password-based のページはここまでで完了"},
     {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "冒頭 (2FA の考え方、メールのコードは 2 要素にならない) / Two-factor authentication tokens (専用機器・アプリ、SMS、SIM スワップ)"},
     {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "Bypassing two-factor authentication (2 段目を飛ばして中のページを直接開く)"},
-    {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "Flawed two-factor verification logic / Brute-forcing 2FA verification codes。multi-factor のページはここまでで完了"}
+    {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "Flawed two-factor verification logic / Brute-forcing 2FA verification codes。multi-factor のページはここまでで完了"},
+    {"date": "2026-11-30", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/other-mechanisms", "section": "冒頭 / Keeping users logged in (remember me の cookie の作り方と推測)"},
+    {"date": "2026-11-30", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/other-mechanisms", "section": "Resetting user passwords (Sending passwords by email / Resetting passwords using a URL)。password reset poisoning は名前だけ (Host ヘッダー攻撃のトピックで扱う)"},
+    {"date": "2026-11-30", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/other-mechanisms", "section": "Changing user passwords。other-mechanisms のページはここまでで完了"}
   ],
-  "next": "認証の続き: 下位ページ「Vulnerabilities in other authentication mechanisms」(https://portswigger.net/web-security/authentication/other-mechanisms) を頭から。最初にページを開いて節の並びを確かめる (ログイン状態の保持、パスワードのリセット、パスワードの変更など)。その次は securing (https://portswigger.net/web-security/authentication/securing)。それで認証は完了し、OAuth 2.0 に進む。"
+  "next": "認証の最後: 下位ページ「How to secure your authentication mechanisms」(https://portswigger.net/web-security/authentication/securing) を頭から。最初にページを開いて節の並びを確かめ、短ければ 1〜2 件にまとめる。それで認証は完了し、残りの件数は OAuth 2.0 (https://portswigger.net/web-security/oauth) の最初のページから進む。"
 }

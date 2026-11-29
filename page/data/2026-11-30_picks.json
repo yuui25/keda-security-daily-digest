@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["妨害するよう学習", "Bash を止められない"],
+  "aisec": ["Bagel", "Crypto APIs", "AutoCua"],
+  "sec": ["韓国郵政", "Jagex", "ntfs-3g", "Barclays"],
+  "cve": [],
+  "jp": ["ニューバランスジャパン", "GMOペパボ", "GLM-5.3", "ChatMate"],
+  "jvn": []
+}
