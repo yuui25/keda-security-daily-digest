@@ -48,7 +48,10 @@
     {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "Flawed two-factor verification logic / Brute-forcing 2FA verification codes。multi-factor のページはここまでで完了"},
     {"date": "2026-11-30", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/other-mechanisms", "section": "冒頭 / Keeping users logged in (remember me の cookie の作り方と推測)"},
     {"date": "2026-11-30", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/other-mechanisms", "section": "Resetting user passwords (Sending passwords by email / Resetting passwords using a URL)。password reset poisoning は名前だけ (Host ヘッダー攻撃のトピックで扱う)"},
-    {"date": "2026-11-30", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/other-mechanisms", "section": "Changing user passwords。other-mechanisms のページはここまでで完了"}
+    {"date": "2026-11-30", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/other-mechanisms", "section": "Changing user passwords。other-mechanisms のページはここまでで完了"},
+    {"date": "2026-12-01", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/securing", "section": "How to secure your authentication mechanisms のページ全体 (7 つの節)。認証はここまでで完了"},
+    {"date": "2026-12-01", "topic": "OAuth 2.0", "url": "https://portswigger.net/web-security/oauth", "section": "What is OAuth? / How does OAuth 2.0 work? / OAuth authentication / How do OAuth authentication vulnerabilities arise? / Identifying OAuth authentication / Recon"},
+    {"date": "2026-12-01", "topic": "OAuth 2.0", "url": "https://portswigger.net/web-security/oauth/grant-types", "section": "OAuth grant types のページ全体 (scopes / authorization code / implicit)"}
   ],
-  "next": "認証の最後: 下位ページ「How to secure your authentication mechanisms」(https://portswigger.net/web-security/authentication/securing) を頭から。最初にページを開いて節の並びを確かめ、短ければ 1〜2 件にまとめる。それで認証は完了し、残りの件数は OAuth 2.0 (https://portswigger.net/web-security/oauth) の最初のページから進む。"
+  "next": "OAuth 2.0 の続き: 最初のページ (https://portswigger.net/web-security/oauth) の「Exploiting OAuth authentication vulnerabilities」から。(1) クライアント側: Improper implementation of the implicit grant type / Flawed CSRF protection (state)、(2) サービス側: Leaking authorization codes and access tokens / Flawed redirect_uri validation、(3) Stealing codes and access tokens via a proxy page。その次の回に Flawed scope validation / Unverified user registration、下位ページ OpenID Connect (/oauth/openid)、防ぎ方 (/oauth/preventing) と進む。"
 }

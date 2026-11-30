@@ -1,0 +1,153 @@
+{
+ "id": "bb",
+ "title": "バグバウンティ・実践",
+ "items": [
+  {
+   "date": "12/01",
+   "pick": true,
+   "title": "認証 (11): 認証の締めくくり。7 つの原則を「診断のチェック表」として読み直し、パスワード変更後に侵入者を締め出せるかまで確かめる",
+   "tags": [
+    "認証",
+    "防ぎ方",
+    "周辺機能"
+   ],
+   "fields": [
+    {
+     "label": "今日の範囲",
+     "inline": false,
+     "text": "認証の最後の下位ページ「How to secure your authentication mechanisms」の全体 (7 つの節)。認証のトピックはここまでで完了。",
+     "sub": []
+    },
+    {
+     "label": "仕組みの肝",
+     "inline": false,
+     "text": "Academy は、対策を網羅することはできないとしたうえで、常に守る原則を 7 つ挙げる。どれも、これまでの回で見た欠陥の裏返しになっている。",
+     "sub": [
+      "**認証情報の扱い**: ログインの要求に HTTPS を使うだけでは足りず、HTTP で来た要求を HTTPS へ転送して強制する。公開のプロフィールや HTTP の応答に、利用者名やメールアドレスが出ていないかも点検する。",
+      "**利用者に任せない**: 従来型のパスワードの規則は、規則をぎりぎり満たす推測しやすいパスワードを生む。Academy が勧めるのは、強さをその場で示す検査器 (例: Dropbox の `zxcvbn`) で、高い評価のものだけを受け付ける方式。",
+      "**列挙と総当たり**: 利用者名が正しくても誤りでも、同じ文言、同じステータスコード、見分けにくい応答時間で返す。総当たりには、IP アドレスごとの厳しい回数制限と、見かけの IP アドレスを偽れなくする対策、上限を超えたあとの毎回の CAPTCHA を組み合わせる。それでも完全には防げず、手間を増やして諦めさせるのが狙いだとしている。",
+      "**検証のロジックと周辺機能**: 回避できる確認は、無いのとほとんど変わらない。ログインの画面だけでなく、パスワードの再設定と変更も同じ強さの攻撃面として扱う。攻撃者が自分のアカウントを登録して機能を調べられるサイトでは特に重要になる。",
+      "**本物の多要素**: 同じ要素を 2 回確かめても多要素にならない。メールのコードは実質 1 要素、SMS は SIM スワップなどで揺らぐ。理想は、コードを直接作る専用の機器かアプリ。2 段目の確認のロジックも、回避できないことを確かめる。"
+     ]
+    },
+    {
+     "label": "実例で見ると",
+     "inline": false,
+     "text": "**ITmedia NEWS が紹介した ACM CCS '26 の論文 (今日の日報の項目)**: 米コーネル工科大学などの研究者が、主要な 20 の Web サービスで、侵入者が公式の設定画面から別のログイン経路 (パスキー、他社アカウントの SSO 連携、予備の連絡先など) を足した場合を調べた。被害者が通知の案内どおりに対処してパスワードを変えても、14 サービスの計 25 経路で侵入者のアクセスが残った。原因は 3 つで、無効にする手段が無い、追加時に通知が無い、案内が的外れ。たとえば Vimeo は連携した SSO を確認・解除する画面が無く、Apple、Adobe、Roblox はパスキーの追加時に通知メールを送らなかったという。Academy の「周辺機能を忘れない」が、パスワードの変更だけでなく、ログイン経路の追加と削除にも当てはまることを示す例。",
+     "sub": []
+    },
+    {
+     "label": "自分の診断で試すこと",
+     "inline": false,
+     "text": "",
+     "sub": [
+      "**HTTP のままログインを送る**: ログインの POST を `http://` で送り、処理されずに HTTPS へ転送されるかを見る。HTTP のまま認証が通れば指摘になる。",
+      "**応答の 3 点を並べる**: 実在する利用者名と実在しない利用者名で、文言 (1 文字の違いも)、ステータスコード、応答時間を比べる。再設定と新規登録の画面でも同じ比較をする。",
+      "**回数制限の単位を確かめる**: 制限が IP アドレス単位か、アカウント単位かを調べる。接続元を示すヘッダーを足したときに回数が戻れば、見かけの IP アドレスを信じている。",
+      "**変更後の締め出しを確かめる**: 2 つのブラウザーでログインし、片方でパスワードを変える。もう片方のセッション、API トークン、連携アプリの許可が失効するかを見る。",
+      "**ログイン経路の棚卸し**: パスキー、SSO 連携、予備のメールアドレスや電話番号を足したとき、本人に通知が届くか、設定画面に一覧と解除の手段があるかを確かめる。足すときに再認証を求めるかも見る。"
+     ]
+    }
+   ],
+   "sources": "[Web Security Academy: How to secure your authentication mechanisms](https://portswigger.net/web-security/authentication/securing) / [ITmedia NEWS (山下裕毅)](https://www.itmedia.co.jp/news/article/2611/30/2000003482/)"
+  },
+  {
+   "date": "12/01",
+   "pick": true,
+   "title": "OAuth 2.0 (1): 「ほかのサイトのアカウントでログイン」を見つけたら、最初の要求のパラメーターと `/.well-known/` の設定から攻撃面を洗い出す",
+   "tags": [
+    "OAuth 2.0",
+    "偵察",
+    "ソーシャルログイン"
+   ],
+   "fields": [
+    {
+     "label": "今日の範囲",
+     "inline": false,
+     "text": "OAuth の最初のページの前半: What is OAuth? / How does OAuth 2.0 work? / OAuth authentication / How do OAuth authentication vulnerabilities arise? / Identifying OAuth authentication / Recon。",
+     "sub": []
+    },
+    {
+     "label": "仕組みの肝",
+     "inline": false,
+     "text": "OAuth は本来、パスワードを渡さずに、別のサイトへ限られた範囲のデータの利用を許す「認可」の枠組み。それをログインに流用するところで欠陥が生まれる。",
+     "sub": [
+      "**登場人物は 3 者**: データを欲しがる client application、データの持ち主である resource owner (利用者)、データを管理する OAuth service provider (認可サーバーとリソースサーバー)。",
+      "**ログインに使うときの流れ**: クライアントは利用者を識別するデータ (登録済みのメールアドレスなど) を要求し、多くは `/userinfo` から受け取る。そのデータを利用者名の代わりに、アクセストークンをパスワードの代わりに使ってログインさせる。",
+      "**なぜ欠陥が多いか**: 仕様は意図的にあいまいで、必須の部分が少ない。セキュリティに関わる設定の多くは任意で、組み込みの防御も少ないため、安全かどうかは開発者の設定と自前の検証に依存する。grant type によっては、機微なデータがブラウザーを通る。",
+      "**見分け方**: 流れの最初の要求は、grant type によらず `/authorization` に向かい、`client_id`、`redirect_uri`、`response_type` が付く。`scope` と `state` もここで見える。",
+      "**偵察**: 認可の要求の送り先のホスト名から、外部の提供者を特定する。認可サーバーの `/.well-known/oauth-authorization-server` と `/.well-known/openid-configuration` を GET すると、対応する機能を並べた JSON が返ることが多く、文書に無い攻撃面が見つかる。"
+     ]
+    },
+    {
+     "label": "実例で見ると",
+     "inline": false,
+     "text": "**フィッシングキット「MadApe」(Group-IB、今日の日報の項目)**: SharePoint の共有の通知を装った PDF から偽のページへ誘導し、キットのサーバーが Microsoft から取ったコードを表示する。被害者は、そのコードを正規の `microsoft.com/devicelogin` に自分で入力する。認証と MFA は Microsoft の本物の画面で済むので、偽のページはパスワードを一切聞かない。サインインが通ると、キットのサーバーがアクセストークンと、条件が合えばリフレッシュトークンを受け取る。Academy の言う「トークンがパスワードの代わりになる」を攻撃者の側から使った例で、提供者が対応している流れ (grant type) の数だけ入口があることを示す。Group-IB は、不要ならデバイスコードの流れを条件付きアクセスで止めること、発行済みのトークンは止めても期限まで残るのでセッションを失効させることを勧めている。",
+     "sub": []
+    },
+    {
+     "label": "自分の診断で試すこと",
+     "inline": false,
+     "text": "",
+     "sub": [
+      "**最初の要求を記録する**: ソーシャルログインのボタンを押し、`/authorization` への要求の `client_id`、`redirect_uri`、`response_type`、`scope`、`state` を控える。`state` が無ければ、次回以降で扱う CSRF の候補になる。",
+      "**設定の JSON を取る**: 認可サーバーのホストで `/.well-known/openid-configuration` と `/.well-known/oauth-authorization-server` を GET する。対応する grant type、response type、エンドポイントの一覧が返れば、画面からは使われていない流れが分かる。",
+      "**流れの全体を並べる**: ログインの完了までの要求を順に並べ、どのデータがブラウザーを通り、どれがサーバー同士の通信かを分ける。ブラウザーを通る値が、書き換えを試す対象になる。",
+      "**識別に使うデータを確かめる**: クライアントが `/userinfo` のどの値 (メールアドレス、ID) で利用者を決めているかを見る。メールアドレスだけで既存のアカウントに結び付けていれば、後の回の「未検証の登録」の候補になる。",
+      "**使わない流れが開いていないか**: 自社で認可サーバーを運用している場合、設定の JSON に出る grant type のうち、使っていないもの (デバイスコードなど) が有効になっていないかを確かめる。"
+     ]
+    }
+   ],
+   "sources": "[Web Security Academy: OAuth 2.0 authentication vulnerabilities](https://portswigger.net/web-security/oauth) / [Group-IB (MadApe)](https://www.group-ib.com/blog/madape-microsoft-device-code-phishing-kit/)"
+  },
+  {
+   "date": "12/01",
+   "pick": true,
+   "title": "OAuth 2.0 (2): grant type ごとに「どの値がブラウザーを通るか」を地図にし、トークンの発行口に `client_secret` を足す中継が無いかを見る",
+   "tags": [
+    "OAuth 2.0",
+    "grant type",
+    "client_secret"
+   ],
+   "fields": [
+    {
+     "label": "今日の範囲",
+     "inline": false,
+     "text": "下位ページ「OAuth grant types」の全体 (What is an OAuth grant type? / OAuth scopes / Authorization code grant type / Implicit grant type)。",
+     "sub": []
+    },
+    {
+     "label": "仕組みの肝",
+     "inline": false,
+     "text": "grant type は、手順の並びと、トークンの受け渡し方を決める。診断では、各段階がブラウザー経由か、サーバー同士かを押さえることが出発点になる。",
+     "sub": [
+      "**scope は自由な文字列**: 基本の OAuth では提供者ごとに決まり、`contacts`、`contacts.read`、URI の形などさまざま。ログインの用途では、OpenID Connect の標準の `openid profile` などがよく使われる。",
+      "**authorization code の流れ**: ブラウザーは `/authorization` (`response_type=code`) へ行き、同意のあと `/callback?code=…&state=…` に戻る。そこから先はサーバー同士で、クライアントが `/token` に `client_id`、`client_secret`、`redirect_uri`、`grant_type=authorization_code`、`code` を POST し、トークンを得て `/userinfo` を呼ぶ。トークンと利用者のデータがブラウザーを通らないので、Academy は最も安全な型とみている。",
+      "**`client_secret` の役割**: クライアントを提供者に登録するときに作られ、サーバー同士の要求でクライアント自身を認証する。攻撃者は通常、この通信を見ることも操作することもできない。",
+      "**implicit の流れ**: `response_type=token` で要求し、トークンは URL のフラグメント (`#access_token=…&token_type=…&expires_in=…`) で戻る。フラグメントはサーバーに送られないので、スクリプトが読み取り、`/userinfo` もブラウザーから呼ぶ。裏の通信路が無く、すべてがブラウザーを通るので、はるかに危険だとしている。`client_secret` を持ちにくい SPA やネイティブのアプリ向け。",
+      "**共通の注意点**: `state` はセッションに結び付けた推測できない値で、CSRF トークンとして働く。`redirect_uri` は、検証の甘さを突く攻撃が多いと明記されている。同意済みでセッションが残っている利用者は、同意の段階が自動で通る。"
+     ]
+    },
+    {
+     "label": "実例で見ると",
+     "inline": false,
+     "text": "**RabbitMQ の GHSA-cfvg-5q96-8mhm (The Hacker News、今日の日報の項目)**: 管理プラグインには、ログインの流れのトークンの要求を ID プロバイダーへ中継するプロキシがある。影響のある版では、このプロキシが未認証の呼び出しに応え、要求に無ければ broker の `client_secret` (`management.oauth_client_secret`) を足し、`scope` をそのまま通していた。匿名の呼び出し元が、broker を OAuth のクライアントとして使い、ID プロバイダーが認める範囲のトークンを発行させられる。報告者は 4.4.0 の公式の Docker イメージで、認証なしで管理者のトークンを作り、永続的な管理者アカウントを足し、同じトークンで AMQP にも入れることを示した。修正版 (4.4.1 / 4.3.8) は、プロキシが通す grant type を `authorization_code` と `refresh_token` に限った。CVSS 9.1 で、悪用の報告は無い。Academy の言う「攻撃者には見えないはずのサーバー同士の通信」を、外から代わりに打たせてしまった例。",
+     "sub": []
+    },
+    {
+     "label": "自分の診断で試すこと",
+     "inline": false,
+     "text": "",
+     "sub": [
+      "**流れを見分ける**: 最初の要求の `response_type` が `code` か `token` かを見る。`token` なら、トークンがフラグメントに出て、ブラウザーの履歴やスクリプトから読める前提で調べる。",
+      "**値を取り替えてみる**: `response_type=code` のサイトで `token` に変えて送る。認可サーバーが受け付ければ、使っていない implicit が有効になっている。",
+      "**トークンの中継口を探す**: クライアントや BFF に、`/token` へ中継するエンドポイントが無いかを探す。未認証で届き、`client_secret` を省いても通るなら、サーバーが足している。`grant_type` と `scope` を変えた要求が通れば当たり。",
+      "**scope の範囲を確かめる**: 認可の要求の `scope` を、画面が使っていない値に変える。同意の画面に出ないまま広い範囲のトークンが出れば指摘になる。",
+      "**`code` の使い切りを確かめる**: 同じ `code` を 2 回 `/callback` に送る。2 回目も通る、または長く有効なら、盗まれたときの猶予が広い。"
+     ]
+    }
+   ],
+   "sources": "[Web Security Academy: OAuth grant types](https://portswigger.net/web-security/oauth/grant-types) / [The Hacker News (Swati Khandelwal)](https://thehackernews.com/2026/11/critical-rabbitmq-oauth2-flaw-could.html)"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "hide": [
+  "cve",
+  "deep"
+ ],
+ "ai": [
+  "事前学習を少なくとも 6 週間",
+  "Grok Build"
+ ],
+ "aisec": [
+  "ハックボット",
+  "React2Keys",
+  "Irregular"
+ ],
+ "sec": [
+  "WP Rocket",
+  "4HTTP2SHELL",
+  "CISA KEV に TYPO3",
+  "RabbitMQ の管理画面"
+ ],
+ "cve": [],
+ "jp": [
+  "IIJ、ISP 向け",
+  "大丸松坂屋",
+  "NHK 文化センター"
+ ],
+ "jvn": []
+}
