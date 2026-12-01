@@ -1,57 +1,258 @@
 {
   "note": "「バグバウンティ・実践」欄 (Web Security Academy の深掘り) の進み具合。使い方は page/INSTRUCTIONS.md の手順 3。",
   "order": [
-    {"topic": "アクセス制御", "start": "https://portswigger.net/web-security/access-control"},
-    {"topic": "認証", "start": "https://portswigger.net/web-security/authentication"},
-    {"topic": "OAuth 2.0", "start": "https://portswigger.net/web-security/oauth"},
-    {"topic": "JWT", "start": "https://portswigger.net/web-security/jwt"},
-    {"topic": "ビジネスロジック", "start": "https://portswigger.net/web-security/logic-flaws"},
-    {"topic": "競合状態 (Race conditions)", "start": "https://portswigger.net/web-security/race-conditions"},
-    {"topic": "SSRF", "start": "https://portswigger.net/web-security/ssrf"},
-    {"topic": "パストラバーサル", "start": "https://portswigger.net/web-security/file-path-traversal"},
-    {"topic": "ファイルアップロード", "start": "https://portswigger.net/web-security/file-upload"},
-    {"topic": "OS コマンドインジェクション", "start": "https://portswigger.net/web-security/os-command-injection"},
-    {"topic": "SQL インジェクション", "start": "https://portswigger.net/web-security/sql-injection"},
-    {"topic": "NoSQL インジェクション", "start": "https://portswigger.net/web-security/nosql-injection"},
-    {"topic": "XXE", "start": "https://portswigger.net/web-security/xxe"},
-    {"topic": "サーバーサイドテンプレートインジェクション", "start": "https://portswigger.net/web-security/server-side-template-injection"},
-    {"topic": "安全でないデシリアライズ", "start": "https://portswigger.net/web-security/deserialization"},
-    {"topic": "情報の露出", "start": "https://portswigger.net/web-security/information-disclosure"},
-    {"topic": "API のテスト", "start": "https://portswigger.net/web-security/api-testing"},
-    {"topic": "GraphQL", "start": "https://portswigger.net/web-security/graphql"},
-    {"topic": "Host ヘッダー攻撃", "start": "https://portswigger.net/web-security/host-header"},
-    {"topic": "Web キャッシュポイズニング", "start": "https://portswigger.net/web-security/web-cache-poisoning"},
-    {"topic": "Web キャッシュデセプション", "start": "https://portswigger.net/web-security/web-cache-deception"},
-    {"topic": "HTTP リクエストスマグリング", "start": "https://portswigger.net/web-security/request-smuggling"},
-    {"topic": "XSS", "start": "https://portswigger.net/web-security/cross-site-scripting"},
-    {"topic": "CSRF", "start": "https://portswigger.net/web-security/csrf"},
-    {"topic": "CORS", "start": "https://portswigger.net/web-security/cors"},
-    {"topic": "クリックジャッキング", "start": "https://portswigger.net/web-security/clickjacking"},
-    {"topic": "DOM ベースの脆弱性", "start": "https://portswigger.net/web-security/dom-based"},
-    {"topic": "WebSocket", "start": "https://portswigger.net/web-security/websockets"},
-    {"topic": "プロトタイプ汚染", "start": "https://portswigger.net/web-security/prototype-pollution"},
-    {"topic": "Web LLM 攻撃", "start": "https://portswigger.net/web-security/llm-attacks"},
-    {"topic": "基本の技術 (エンコードによる難読化など)", "start": "https://portswigger.net/web-security/essential-skills"}
+    {
+      "topic": "アクセス制御",
+      "start": "https://portswigger.net/web-security/access-control"
+    },
+    {
+      "topic": "認証",
+      "start": "https://portswigger.net/web-security/authentication"
+    },
+    {
+      "topic": "OAuth 2.0",
+      "start": "https://portswigger.net/web-security/oauth"
+    },
+    {
+      "topic": "JWT",
+      "start": "https://portswigger.net/web-security/jwt"
+    },
+    {
+      "topic": "ビジネスロジック",
+      "start": "https://portswigger.net/web-security/logic-flaws"
+    },
+    {
+      "topic": "競合状態 (Race conditions)",
+      "start": "https://portswigger.net/web-security/race-conditions"
+    },
+    {
+      "topic": "SSRF",
+      "start": "https://portswigger.net/web-security/ssrf"
+    },
+    {
+      "topic": "パストラバーサル",
+      "start": "https://portswigger.net/web-security/file-path-traversal"
+    },
+    {
+      "topic": "ファイルアップロード",
+      "start": "https://portswigger.net/web-security/file-upload"
+    },
+    {
+      "topic": "OS コマンドインジェクション",
+      "start": "https://portswigger.net/web-security/os-command-injection"
+    },
+    {
+      "topic": "SQL インジェクション",
+      "start": "https://portswigger.net/web-security/sql-injection"
+    },
+    {
+      "topic": "NoSQL インジェクション",
+      "start": "https://portswigger.net/web-security/nosql-injection"
+    },
+    {
+      "topic": "XXE",
+      "start": "https://portswigger.net/web-security/xxe"
+    },
+    {
+      "topic": "サーバーサイドテンプレートインジェクション",
+      "start": "https://portswigger.net/web-security/server-side-template-injection"
+    },
+    {
+      "topic": "安全でないデシリアライズ",
+      "start": "https://portswigger.net/web-security/deserialization"
+    },
+    {
+      "topic": "情報の露出",
+      "start": "https://portswigger.net/web-security/information-disclosure"
+    },
+    {
+      "topic": "API のテスト",
+      "start": "https://portswigger.net/web-security/api-testing"
+    },
+    {
+      "topic": "GraphQL",
+      "start": "https://portswigger.net/web-security/graphql"
+    },
+    {
+      "topic": "Host ヘッダー攻撃",
+      "start": "https://portswigger.net/web-security/host-header"
+    },
+    {
+      "topic": "Web キャッシュポイズニング",
+      "start": "https://portswigger.net/web-security/web-cache-poisoning"
+    },
+    {
+      "topic": "Web キャッシュデセプション",
+      "start": "https://portswigger.net/web-security/web-cache-deception"
+    },
+    {
+      "topic": "HTTP リクエストスマグリング",
+      "start": "https://portswigger.net/web-security/request-smuggling"
+    },
+    {
+      "topic": "XSS",
+      "start": "https://portswigger.net/web-security/cross-site-scripting"
+    },
+    {
+      "topic": "CSRF",
+      "start": "https://portswigger.net/web-security/csrf"
+    },
+    {
+      "topic": "CORS",
+      "start": "https://portswigger.net/web-security/cors"
+    },
+    {
+      "topic": "クリックジャッキング",
+      "start": "https://portswigger.net/web-security/clickjacking"
+    },
+    {
+      "topic": "DOM ベースの脆弱性",
+      "start": "https://portswigger.net/web-security/dom-based"
+    },
+    {
+      "topic": "WebSocket",
+      "start": "https://portswigger.net/web-security/websockets"
+    },
+    {
+      "topic": "プロトタイプ汚染",
+      "start": "https://portswigger.net/web-security/prototype-pollution"
+    },
+    {
+      "topic": "Web LLM 攻撃",
+      "start": "https://portswigger.net/web-security/llm-attacks"
+    },
+    {
+      "topic": "基本の技術 (エンコードによる難読化など)",
+      "start": "https://portswigger.net/web-security/essential-skills"
+    }
   ],
   "done": [
-    {"date": "2026-11-26", "topic": "アクセス制御", "url": "https://portswigger.net/web-security/access-control", "section": "アクセス制御の 3 分類 / 垂直の権限昇格: 保護されていない機能、パラメータ頼みの制御"},
-    {"date": "2026-11-26", "topic": "アクセス制御", "url": "https://portswigger.net/web-security/access-control", "section": "プラットフォームの設定の誤り (X-Original-URL、メソッド) / URL の照合の食い違い"},
-    {"date": "2026-11-26", "topic": "アクセス制御", "url": "https://portswigger.net/web-security/access-control/idor", "section": "水平の権限昇格、水平から垂直へ / IDOR のページ全体"},
-    {"date": "2026-11-27", "topic": "アクセス制御", "url": "https://portswigger.net/web-security/access-control", "section": "多段の処理での制御の漏れ / Referer による制御 / 場所による制御"},
-    {"date": "2026-11-27", "topic": "アクセス制御", "url": "https://portswigger.net/web-security/access-control/security-models", "section": "防ぎ方 (access-control のページの最後の節) / Access control security models のページ全体。アクセス制御はここまでで完了"},
-    {"date": "2026-11-27", "topic": "認証", "url": "https://portswigger.net/web-security/authentication", "section": "最初のページ全体 (認証とは、認可との違い、欠陥の生まれ方、影響、下位ページの並び)"},
-    {"date": "2026-11-28", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/password-based", "section": "総当たり (利用者名・パスワードの推測) / 利用者名の列挙 (ステータス、文言、応答時間)"},
-    {"date": "2026-11-28", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/password-based", "section": "総当たり対策の欠陥 / アカウントのロック (クレデンシャルスタッフィングを含む) / 利用者ごとの回数制限"},
-    {"date": "2026-11-28", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/password-based", "section": "HTTP Basic 認証。password-based のページはここまでで完了"},
-    {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "冒頭 (2FA の考え方、メールのコードは 2 要素にならない) / Two-factor authentication tokens (専用機器・アプリ、SMS、SIM スワップ)"},
-    {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "Bypassing two-factor authentication (2 段目を飛ばして中のページを直接開く)"},
-    {"date": "2026-11-29", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/multi-factor", "section": "Flawed two-factor verification logic / Brute-forcing 2FA verification codes。multi-factor のページはここまでで完了"},
-    {"date": "2026-11-30", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/other-mechanisms", "section": "冒頭 / Keeping users logged in (remember me の cookie の作り方と推測)"},
-    {"date": "2026-11-30", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/other-mechanisms", "section": "Resetting user passwords (Sending passwords by email / Resetting passwords using a URL)。password reset poisoning は名前だけ (Host ヘッダー攻撃のトピックで扱う)"},
-    {"date": "2026-11-30", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/other-mechanisms", "section": "Changing user passwords。other-mechanisms のページはここまでで完了"},
-    {"date": "2026-12-01", "topic": "認証", "url": "https://portswigger.net/web-security/authentication/securing", "section": "How to secure your authentication mechanisms のページ全体 (7 つの節)。認証はここまでで完了"},
-    {"date": "2026-12-01", "topic": "OAuth 2.0", "url": "https://portswigger.net/web-security/oauth", "section": "What is OAuth? / How does OAuth 2.0 work? / OAuth authentication / How do OAuth authentication vulnerabilities arise? / Identifying OAuth authentication / Recon"},
-    {"date": "2026-12-01", "topic": "OAuth 2.0", "url": "https://portswigger.net/web-security/oauth/grant-types", "section": "OAuth grant types のページ全体 (scopes / authorization code / implicit)"}
+    {
+      "date": "2026-11-26",
+      "topic": "アクセス制御",
+      "url": "https://portswigger.net/web-security/access-control",
+      "section": "アクセス制御の 3 分類 / 垂直の権限昇格: 保護されていない機能、パラメータ頼みの制御"
+    },
+    {
+      "date": "2026-11-26",
+      "topic": "アクセス制御",
+      "url": "https://portswigger.net/web-security/access-control",
+      "section": "プラットフォームの設定の誤り (X-Original-URL、メソッド) / URL の照合の食い違い"
+    },
+    {
+      "date": "2026-11-26",
+      "topic": "アクセス制御",
+      "url": "https://portswigger.net/web-security/access-control/idor",
+      "section": "水平の権限昇格、水平から垂直へ / IDOR のページ全体"
+    },
+    {
+      "date": "2026-11-27",
+      "topic": "アクセス制御",
+      "url": "https://portswigger.net/web-security/access-control",
+      "section": "多段の処理での制御の漏れ / Referer による制御 / 場所による制御"
+    },
+    {
+      "date": "2026-11-27",
+      "topic": "アクセス制御",
+      "url": "https://portswigger.net/web-security/access-control/security-models",
+      "section": "防ぎ方 (access-control のページの最後の節) / Access control security models のページ全体。アクセス制御はここまでで完了"
+    },
+    {
+      "date": "2026-11-27",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication",
+      "section": "最初のページ全体 (認証とは、認可との違い、欠陥の生まれ方、影響、下位ページの並び)"
+    },
+    {
+      "date": "2026-11-28",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication/password-based",
+      "section": "総当たり (利用者名・パスワードの推測) / 利用者名の列挙 (ステータス、文言、応答時間)"
+    },
+    {
+      "date": "2026-11-28",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication/password-based",
+      "section": "総当たり対策の欠陥 / アカウントのロック (クレデンシャルスタッフィングを含む) / 利用者ごとの回数制限"
+    },
+    {
+      "date": "2026-11-28",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication/password-based",
+      "section": "HTTP Basic 認証。password-based のページはここまでで完了"
+    },
+    {
+      "date": "2026-11-29",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication/multi-factor",
+      "section": "冒頭 (2FA の考え方、メールのコードは 2 要素にならない) / Two-factor authentication tokens (専用機器・アプリ、SMS、SIM スワップ)"
+    },
+    {
+      "date": "2026-11-29",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication/multi-factor",
+      "section": "Bypassing two-factor authentication (2 段目を飛ばして中のページを直接開く)"
+    },
+    {
+      "date": "2026-11-29",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication/multi-factor",
+      "section": "Flawed two-factor verification logic / Brute-forcing 2FA verification codes。multi-factor のページはここまでで完了"
+    },
+    {
+      "date": "2026-11-30",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication/other-mechanisms",
+      "section": "冒頭 / Keeping users logged in (remember me の cookie の作り方と推測)"
+    },
+    {
+      "date": "2026-11-30",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication/other-mechanisms",
+      "section": "Resetting user passwords (Sending passwords by email / Resetting passwords using a URL)。password reset poisoning は名前だけ (Host ヘッダー攻撃のトピックで扱う)"
+    },
+    {
+      "date": "2026-11-30",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication/other-mechanisms",
+      "section": "Changing user passwords。other-mechanisms のページはここまでで完了"
+    },
+    {
+      "date": "2026-12-01",
+      "topic": "認証",
+      "url": "https://portswigger.net/web-security/authentication/securing",
+      "section": "How to secure your authentication mechanisms のページ全体 (7 つの節)。認証はここまでで完了"
+    },
+    {
+      "date": "2026-12-01",
+      "topic": "OAuth 2.0",
+      "url": "https://portswigger.net/web-security/oauth",
+      "section": "What is OAuth? / How does OAuth 2.0 work? / OAuth authentication / How do OAuth authentication vulnerabilities arise? / Identifying OAuth authentication / Recon"
+    },
+    {
+      "date": "2026-12-01",
+      "topic": "OAuth 2.0",
+      "url": "https://portswigger.net/web-security/oauth/grant-types",
+      "section": "OAuth grant types のページ全体 (scopes / authorization code / implicit)"
+    },
+    {
+      "date": "2026-12-02",
+      "topic": "OAuth 2.0",
+      "url": "https://portswigger.net/web-security/oauth",
+      "section": "Exploiting の冒頭 / Vulnerabilities in the OAuth client application: Improper implementation of the implicit grant type / Flawed CSRF protection (state)"
+    },
+    {
+      "date": "2026-12-02",
+      "topic": "OAuth 2.0",
+      "url": "https://portswigger.net/web-security/oauth",
+      "section": "Leaking authorization codes and access tokens / Flawed redirect_uri validation (前方一致・パーサー差・重複パラメーター・localhost・response_mode)"
+    },
+    {
+      "date": "2026-12-02",
+      "topic": "OAuth 2.0",
+      "url": "https://portswigger.net/web-security/oauth",
+      "section": "Stealing codes and access tokens via a proxy page / Flawed scope validation (authorization code flow / implicit flow)"
+    }
   ],
-  "next": "OAuth 2.0 の続き: 最初のページ (https://portswigger.net/web-security/oauth) の「Exploiting OAuth authentication vulnerabilities」から。(1) クライアント側: Improper implementation of the implicit grant type / Flawed CSRF protection (state)、(2) サービス側: Leaking authorization codes and access tokens / Flawed redirect_uri validation、(3) Stealing codes and access tokens via a proxy page。その次の回に Flawed scope validation / Unverified user registration、下位ページ OpenID Connect (/oauth/openid)、防ぎ方 (/oauth/preventing) と進む。"
+  "next": "OAuth 2.0 の続き: 最初のページ (https://portswigger.net/web-security/oauth) の残り「Unverified user registration」の節から。そのあと下位ページ OpenID Connect (https://portswigger.net/web-security/oauth/openid) に入り (What is OpenID Connect / How does it work / id_token / vulnerabilities の順)、最後に防ぎ方 (https://portswigger.net/web-security/oauth/preventing)。OAuth を終えたら order の次のトピック JWT (https://portswigger.net/web-security/jwt) へ。"
 }

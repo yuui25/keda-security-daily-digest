@@ -1,0 +1,86 @@
+{
+ "id": "bb",
+ "title": "バグバウンティ・実践",
+ "items": [
+  {
+   "date": "12/02",
+   "pick": true,
+   "title": "OAuth 2.0 (3): クライアント側の欠陥。implicit の「ログイン用 POST」の書き換えと、`state` の無い連携を確かめる",
+   "tags": ["OAuth 2.0", "implicit grant", "CSRF"],
+   "fields": [
+    {"label": "今日の範囲", "inline": false, "text": "OAuth の最初のページの「Exploiting OAuth authentication vulnerabilities」の冒頭と、Vulnerabilities in the OAuth client application の 2 節 (Improper implementation of the implicit grant type / Flawed CSRF protection)。", "sub": []},
+    {"label": "仕組みの肝", "inline": false, "text": "提供者 (OAuth サービス) 側が堅くても、連携するクライアントの実装が弱ければ破れる。仕様がゆるく、検証の多くがクライアント任せだからだ。", "sub": [
+     "**implicit の受け渡し**: アクセストークンは URL のフラグメントでブラウザーに届き、JavaScript が読む。セッションを保つため、クライアントは利用者のデータ (多くは利用者 ID とアクセストークン) を自分のサーバーへ POST し、セッション cookie を受け取る。",
+     "**サーバーに照合する秘密が無い**: この POST はブラウザー経由なので、攻撃者が見て書き換えられる。サーバーが「トークンと、一緒に届いた利用者の情報が対応しているか」を確かめないと、パラメーターを変えるだけで他人になれる。",
+     "**`state` は CSRF トークン**: 流れの最初にセッションへ結び付けた推測できない値を入れ、戻りで照合する。認可の要求に `state` が無ければ、攻撃者が自分で始めた流れを被害者に完了させられる。",
+     "**連携機能があると重い**: パスワードと OAuth の両方でログインできるサイトでは、被害者のアカウントに攻撃者のソーシャルアカウントを結び付けられる。OAuth だけでも、被害者を攻撃者のアカウントにログインさせる login CSRF は残る。"
+    ]},
+    {"label": "実例で見ると", "inline": false, "text": "", "sub": [
+     "**Grammarly / Vidio / Bukalapak (Salt Labs、2023 年 10 月公開)**: Facebook ログインで受け取ったアクセストークンが「自分のアプリ向けに発行されたものか」を確かめていなかった。Vidio は `/api/facebook/auth`、Bukalapak は `/fb_login` がトークンをそのまま信じたので、別のサイトで集めたトークンを送るだけでその利用者として入れた。Grammarly はコードの流れだったが、送信するパラメーター名を `code` から `access_token` に変えると検証なしで受け付けた。3 社とも修正済み。Academy の「ブラウザーから届いたトークンを照合せずに信じる」そのものだ。",
+     "**Langfuse (CVE-2025-65107) ほか (Snyk Labs、2026 年 3 月公開)**: 設定の環境変数が未指定だと NextAuth.js の `state` と PKCE の確認が外れ、`/api/auth/callback/<PROVIDER>` が `state` なしで動いた。ログイン中の被害者に攻撃者のコードが付いたコールバックの URL を 1 回開かせると、攻撃者の外部アカウントが被害者のアカウントに結び付く。同じ調査で、fastapi-sso (CVE-2025-14546) は `state` を作るだけで照合せず、Authlib (CVE-2025-68158) は `state` を始めたセッションに結び付けていなかった。「`state` がある」だけでは足りない。"
+    ]},
+    {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+     "**ログイン用の POST を観察する**: implicit の流れで、トークン受領後にクライアントのサーバーへ送られる要求を特定する。メールアドレスや利用者 ID を自分の別アカウントの値に変えて、そのアカウントのセッションが返れば照合が無い。",
+     "**別アプリ向けのトークンを送る**: 自分で登録した別クライアント向けに発行されたトークンを、対象のログイン入口に送る。受け付けられれば発行先の確認が無い。",
+     "**パラメーター名を変える**: コールバックで `code` の代わりに `access_token` などの名前でトークンを送る。ログインが通れば検証のない裏経路がある。",
+     "**`state` を外す・使い回す**: 認可の要求とコールバックから `state` を消す、または別ブラウザーで始めた流れの `state` とコードの組を使う。連携やログインが完了すれば対策が効いていない。",
+     "**連携の入口を優先する**: ログイン済みで「外部アカウントを連携」する機能があれば、そこで上の `state` の確認を行う。通れば 1 クリックのアカウント乗っ取りになる。"
+    ]}
+   ],
+   "sources": "[Web Security Academy: OAuth 2.0 authentication vulnerabilities](https://portswigger.net/web-security/oauth) / [Salt Labs (Aviad Carmel)](https://www.salt.security/blog/oh-auth-abusing-oauth-to-take-over-millions-of-accounts) / [Snyk Labs (David Bors) 前編](https://labs.snyk.io/resources/OAuth-mistake-takeover-part-one/) / [Snyk Labs (David Bors) 後編](https://labs.snyk.io/resources/OAuth-mistake-takeover-part-two/)"
+  },
+  {
+   "date": "12/02",
+   "pick": true,
+   "title": "OAuth 2.0 (4): コードとトークンの漏えい。`redirect_uri` の検証を、前方一致・パーサーの食い違い・重複パラメーター・localhost で崩す",
+   "tags": ["OAuth 2.0", "redirect_uri", "アカウント乗っ取り"],
+   "fields": [
+    {"label": "今日の範囲", "inline": false, "text": "同じページの Leaking authorization codes and access tokens と Flawed redirect_uri validation の 2 節。", "sub": []},
+    {"label": "仕組みの肝", "inline": false, "text": "コードやトークンは被害者のブラウザーを通って `redirect_uri` の示す `/callback` に届く。提供者がこの値を正しく検証しないと、攻撃者の用意した先へ届けさせられる。", "sub": [
+     "**クライアントの秘密は要らない**: コードの流れでは、盗んだコードを正規の `/callback` に送るだけで被害者としてログインできる。被害者が提供者にログイン済みなら、リンクを踏ませるだけで足りる。",
+     "**`state` / `nonce` では防げない**: 攻撃者は自分のブラウザーで新しい値を作れる。効く対策は、コード交換時に `redirect_uri` を再送させ、サーバー同士の通信で最初の値と一致を確かめることだ。",
+     "**前方一致・末尾の付け足し**: 承認済みドメインで始まるかだけを見る実装では、任意のパス・クエリ・フラグメントを足して試す。",
+     "**パーサーの食い違い**: 既定の `redirect_uri` に値を足し、提供者の内部の URL 解析の差を突く (例の形: `https://default-host.com &@foo.evil-user.net#@bar.evil-user.net/`)。",
+     "**重複パラメーター (server-side parameter pollution)**: `redirect_uri` を 2 回付け、どちらを採用するかの差を突く (`...&redirect_uri=client-app.com/callback&redirect_uri=evil-user.net`)。",
+     "**localhost と `response_mode`**: `localhost` 始まりが本番で通ると `localhost.evil-user.net` で抜けうる。`response_mode` を `query` から `fragment` に変えると `redirect_uri` の解釈が変わり、塞いだ URI が通ることがある。"
+    ]},
+    {"label": "実例で見ると", "inline": false, "text": "", "sub": [
+     "**Booking.com「Login with Facebook」(Salt Labs、2023 年 3 月公開)**: Facebook 側に登録していたのは origin (`account.booking.com`) だけで、パスは厳密に照合していなかった。攻撃者はパスを好きな値に変えてコードを自分の制御下のパスへ届けられた。さらに同ドメイン内の設定画面にオープンリダイレクト (`state` 内の `mysettings_path` を外部 URL に差し替え) があり、これを `redirect_uri` に指定。`response_type` を `code,token` にするとフラグメントで両方が運ばれ、攻撃者のページが取得できた。Facebook 連携だけでなく Kayak.com (Booking アカウントで識別) にも波及した。修正済み。Academy の「パスだけ変えて承認済みドメイン内に届けさせる」「同ドメインのページを踏み台にする」の典型。",
+     "**Google の OAuth の `redirect_uri` パーサー差 (HackerNoon / M. Benchikh、2025 年 5 月公開)**: Google のバックエンドと Chrome で URL の `@` の解釈が食い違い、`http://[::1]@[::1]@attacker.com/` がバックエンドにはループバックに見え、Chrome は最後の `@` を境に `attacker.com` へ飛ばした。gcloud CLI などの一人称クライアントになりすました同意画面を出せた。IPv6 リテラルのときだけ成立し、責任ある開示で修正済み。「同じ URL を検証側と実際の遷移側で違う形に読む」パーサー差の実例。"
+    ]},
+    {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+     "**パスとクエリを足す**: 承認済みの `redirect_uri` の後ろに任意のパスやクエリを足して認可の要求を送る。コードやトークンがその先に届けば、前方一致しか見ていない。",
+     "**重複させる**: `redirect_uri` を 2 つ付け、片方を自分の制御先にする。採用のされ方の差で、自分の先に届くかを見る。",
+     "**ホスト部を揺らす**: `localhost` 始まりで自分が持つサブドメインを混ぜる、`@` やエンコードを使って提供者とブラウザーで解釈が割れる形を試す。届け先が外部に変われば当たり。",
+     "**`response_mode` / `response_type` を変える**: `query` と `fragment` を切り替え、`code,token` のような複合を試して、値がどの部分 (クエリかフラグメントか) で運ばれるかを変える。",
+     "**同ドメインの踏み台を探す**: 外部ドメインが通らないときは、承認済みドメイン内のオープンリダイレクトや、クエリ・フラグメントを扱う危ういスクリプトを探す (次回の「プロキシページ」の範囲)。"
+    ]}
+   ],
+   "sources": "[Web Security Academy: OAuth 2.0 authentication vulnerabilities](https://portswigger.net/web-security/oauth) / [Salt Labs (Aviad Carmel)](https://salt.security/blog/traveling-with-oauth-account-takeover-on-booking-com) / [HackerNoon (Mohamed Benchikh)](https://hackernoon.com/this-subtle-url-trick-let-attackers-bypass-googles-oauth-defenses)"
+  },
+  {
+   "date": "12/02",
+   "pick": true,
+   "title": "OAuth 2.0 (5): scope の検証不足とプロキシページ経由の窃取。token / userinfo での scope 追加を確かめる",
+   "tags": ["OAuth 2.0", "scope", "情報漏えい"],
+   "fields": [
+    {"label": "今日の範囲", "inline": false, "text": "同じページの Stealing codes and access tokens via a proxy page と Flawed scope validation (authorization code flow / implicit flow) の節。", "sub": []},
+    {"label": "仕組みの肝", "inline": false, "text": "外部ドメインが `redirect_uri` に通らなくても、承認済みドメイン内の「漏らす部品」を踏み台にできる。さらに、発行されたトークンの scope の検証が甘いと権限を広げられる。", "sub": [
+     "**プロキシページ**: 承認済みドメイン内の別ページを `redirect_uri` に指定し (ディレクトリトラバーサルで到達: `https://client-app.com/oauth/callback/../../example/path` が `.../example/path` と解釈される)、そのページの部品でコードやトークンを外へ出す。",
+     "**漏らす部品の型**: オープンリダイレクト、クエリ・フラグメントを扱う危うい JavaScript (安全でない web messaging など)、XSS、HTML インジェクション。HTML インジェクションでは `<img src=\"evil-user.net\">` のような要素で `Referer` 経由でコードが漏れる (Firefox などはクエリ文字列まで送る)。",
+     "**scope 追加 (code flow)**: 攻撃者が自分のクライアントを登録し、交換の `POST /token` に `scope` を足す。サーバーが最初の要求の scope と照合しなければ、広い scope のトークンが出る。",
+     "**scope 追加 (implicit flow)**: 盗んだトークンで `/userinfo` を手で叩き、`scope` を足す。発行時の scope と照合しなければ、同意の無い追加のデータが取れる (ただしクライアントに元々許された範囲は超えない)。"
+    ]},
+    {"label": "実例で見ると", "inline": false, "text": "**Okta Security / Vickie Li の解説 (2021 年 2 月)**: implicit の流れでアクセストークンが URL のフラグメントに載り、フラグメントはドメインをまたぐリダイレクトでも残る点を使う。`redirect_uri` に外部 URL を直接入れられず、承認済みの `example.com` 配下しか通らない場合でも、同ドメインに残ったオープンリダイレクト (例: `example.com/logout?next=attacker.com`) を連鎖させると、最終的に `https://attacker.com#access_token=...` までトークンを運べる。`Referer` ヘッダー経由で攻撃者のサイトへ戻す変種も挙げている。Academy の「同ドメインのページを踏み台にする (プロキシページ)」の具体例。", "sub": []},
+    {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+     "**ドメイン内の到達先を広げる**: `/callback` からトラバーサルで同ドメインの別パスに `redirect_uri` を向け、コード (クエリ) やトークン (フラグメント) を読める部品がないかを見る。",
+     "**漏らす部品を探す**: その到達先に、オープンリダイレクト、URL のクエリ・フラグメントを DOM に渡すスクリプト、反射・保存型の XSS、HTML インジェクションがないかを確かめる。`Referer` に機微な値が載る経路も見る。",
+     "**token 交換で scope を足す**: 自分のクライアントで `POST /token` に発行時より広い `scope` を加える。応答の `scope` が広がっていれば照合が無い。",
+     "**userinfo で scope を足す**: 取得済みのトークンで `/userinfo` に `scope` を付けて叩き、同意していない項目が返るかを見る。",
+     "**最初の要求と突き合わせる**: 発行されたトークンの実効 scope を、ログイン時に同意した scope と比べ、差があればその分が検証漏れだ。"
+    ]}
+   ],
+   "sources": "[Web Security Academy: OAuth 2.0 authentication vulnerabilities](https://portswigger.net/web-security/oauth) / [Okta Security (Stealing OAuth Tokens With Open Redirects)](https://sec.okta.com/articles/2021/02/stealing-oauth-tokens-open-redirects)"
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "hide": [
+  "cve",
+  "deep"
+ ],
+ "ai": [
+  "Gray Swan",
+  "GitHub Copilot のコードレビュー"
+ ],
+ "aisec": [
+  "CISA、AI のエージェント型",
+  "ARTEX は、狙った先",
+  "Docker Sandboxes"
+ ],
+ "sec": [
+  "USB2Shell",
+  "WhatsApp、Web 経由",
+  "Microsoft Entra ID"
+ ],
+ "cve": [],
+ "jp": [
+  "食べチョク",
+  "MBSFLight",
+  "デジタルアーツ"
+ ],
+ "jvn": [
+  "JVNVU#91472227"
+ ]
+}
