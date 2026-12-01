@@ -212,11 +212,14 @@ if (HIDE.includes('deep') && D.deep) {
 }
 const pk = a => a.filter(x => x.pick), rs = a => a.filter(x => !x.pick);
 const jpAll = D.jp.flatMap(s => s.items);
+// 記載順 (2026-12-01 に本人の希望で変更): サマリ → 深掘り → 実践 → 国内 → セキュリティ → AI セキュリティ → AI 技術 → CVE
+const ORDER = ['bb', 'jp', 'sec', 'aisec', 'ai', 'cve'];
 const counts = [
   ...D.sections.map(s => ({ id: s.id, n: s.items.length, p: pk(s.items).length })),
   ...(HIDE.includes('cve') ? [] : [{ id: 'cve', n: D.cves.length, p: pk(D.cves).length }]),
   { id: 'jp', n: jpAll.length + D.jvn.length, p: pk(jpAll).length + pk(D.jvn).length },
-];
+].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+const SEC = {};
 const short = { bb: '実践', ai: 'AI', aisec: 'AIセキュリティ', sec: 'セキュリティ', cve: 'CVE', jp: '国内' };
 const [y, m, d] = D.date.split('-');
 function rest(n, inner) { return n ? `<details class="rest"><summary>その他 ${n} 件を表示</summary><div class="restbody">${inner}</div></details>` : ''; }
@@ -251,7 +254,7 @@ if (D.deep) {
 
 for (const s of D.sections) {
   const r = rs(s.items);
-  h += `<section id="${s.id}">${sechead(s.id, s.title, pk(s.items).length)}${pk(s.items).map(it => item(it, CAT[s.id])).join('')}${rest(r.length, r.map(it => item(it, CAT[s.id])).join(''))}</section>`;
+  SEC[s.id] = `<section id="${s.id}">${sechead(s.id, s.title, pk(s.items).length)}${pk(s.items).map(it => item(it, CAT[s.id])).join('')}${rest(r.length, r.map(it => item(it, CAT[s.id])).join(''))}</section>`;
 }
 
 function cveCard(c) {
@@ -278,7 +281,7 @@ if (!HIDE.includes('cve')) {
   const other = D.cves.length - crit - high;
   const r = rs(D.cves);
   const notes = D.cve_notes.length ? `<div class="card notes"><span class="label">今日の CVE 所感</span><ul>${D.cve_notes.map(n => `<li>${md(n)}</li>`).join('')}</ul></div>` : '';
-  h += `<section id="cve">${sechead('cve', '新規 CVE / Advisory', pk(D.cves).length)}
+  SEC.cve = `<section id="cve">${sechead('cve', '新規 CVE / Advisory', pk(D.cves).length)}
     <div class="tiles">
       <div class="tile" style="--c:var(--crit)"><b>${crit}</b><span>Critical (9.0 以上)</span></div>
       <div class="tile" style="--c:var(--warn)"><b>${high}</b><span>High (7.0〜8.9)</span></div>
@@ -293,7 +296,7 @@ if (!HIDE.includes('cve')) {
 // 国内
 {
   const jpPick = pk(jpAll), jvnPick = pk(D.jvn);
-  h += `<section id="jp">${sechead('jp', '日本国内の動向', jpPick.length + jvnPick.length)}`;
+  let h = `<section id="jp">${sechead('jp', '日本国内の動向', jpPick.length + jvnPick.length)}`;
   h += jpPick.map(it => item(it, CAT.jp)).join('') + jvnPick.map(jvnCard).join('');
   let inner = '', n = 0;
   for (const s of D.jp) {
@@ -306,7 +309,9 @@ if (!HIDE.includes('cve')) {
     if (D.jvn_note) inner += `<p class="fl" style="font-weight:400">${md(D.jvn_note)}</p>`;
   }
   h += rest(n, inner) + `</section>`;
+  SEC.jp = h;
 }
+h += ORDER.map(id => SEC[id] || '').join('');
 
 h += `<footer class="foot">${D.source_url ? `<a href="${esc(D.source_url)}" rel="noopener">GitHub の全文 (Markdown) を開く</a>` : ''}
   ${D.debug.length ? `<details><summary>取得状況</summary><ul>${D.debug.map(x => `<li>${md(x)}</li>`).join('')}</ul></details>` : ''}</footer>`;

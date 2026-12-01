@@ -5,7 +5,8 @@
   python3 -I page/bounty_to_md.py --digest ../repo/digests/2026/11/2026-11-21_security_digest.md \
       --bounty page/data/2026-11-21_bounty.json
 
-ページ版と同じ bounty.json から Markdown を作り、日報の末尾 (「取得状況」の折りたたみの前) に入れる。
+ページ版と同じ bounty.json から Markdown を作り、日報の「今日の深掘り」の直後 (次の ## 見出しの前) に入れる。
+「今日の深掘り」が無い日報では、末尾 (「取得状況」の折りたたみの前) に入れる。
 すでに入っている場合は、目印 (<!-- bounty:start --> 〜 <!-- bounty:end -->) の間を置き換えるので、
 何度実行しても 1 つだけ残る。変更があれば "updated"、無ければ "unchanged" と出力する。
 """
@@ -96,9 +97,17 @@ def main():
         while a < len(lines) and a > 0 and lines[a] == '' and lines[a - 1] == '':
             del lines[a]
 
-    # 入れる場所: 「取得状況」の折りたたみと、その直前の区切り線 (---) の前。無ければ末尾。
+    # 入れる場所: 「## 今日の深掘り」の次の ## 見出しの前 (記載順: サマリ → 深掘り → 実践 → …)。
+    # 深掘りが無い、または深掘りが最後の欄なら、「取得状況」の折りたたみと、その直前の区切り線 (---) の前。無ければ末尾。
     pos = len(lines)
+    deep = next((i for i, ln in enumerate(lines) if ln.startswith('## 今日の深掘り')), None)
+    after_deep = None
+    if deep is not None:
+        after_deep = next((i for i in range(deep + 1, len(lines)) if lines[i].startswith('## ')), None)
     for i, ln in enumerate(lines):
+        if after_deep is not None:
+            pos = after_deep
+            break
         if ln.startswith('<details>'):
             pos = i
             j = i - 1
