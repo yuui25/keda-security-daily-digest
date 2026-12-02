@@ -170,7 +170,42 @@ git push origin HEAD:main
 - push が競合したら `git pull --rebase origin main` してから 1 回だけ再 push。権限で断られた場合は手順 6 と同じ対処をする。force push、`--no-verify` は禁止。
 - この手順は、ページの公開 (手順 5) と選定データの保存 (手順 6) のあとに行う。失敗してもページは更新済みなので、やり直さずに報告に書く。
 
-## 8. 最後の報告 (短く)
+## 8. 実践プレイブックを更新する (main の PLAYBOOK.md)
+
+手順 3 の実践欄を、Burp ハンズオン手順の形に書き直して蓄積する欄。読者が手を動かすときの作業手順書で、main の `PLAYBOOK.md` に 1 日 1 回分ずつ追記されていく。
+
+### 書き方
+- `viewer/page/data/<today>_playbook.md` を新規に書く (すでにあれば作り直して上書き)。今日の実践欄 (手順 3) の各項目に「### 見出し」を 1 つずつ対応させ、次の **5 行で 1 項目** にする。体裁は既存の例 `viewer/page/data/2026-12-02_playbook.md` に合わせる:
+  1. `### <トピック名 (n)>: <何を確かめるか>` (実践欄の title と対応)
+  2. `` `機能` <使う Burp Community の機能> ・ [Academy](<ページ>) ・ [日報](<その日の日報>#バグバウンティ実践)``
+  3. `- **手順**: どの機能で何を送るか。初心者にも分かる具体操作。1 行。`
+  4. `- **当たり**: 当たりのサイン。1 行。`
+  5. `- **精査**: 誤検知の除き方・影響の詰め方。1 行。`
+- 前提は **Burp Community 版**。Intruder は送信が遅い、Collaborator と Scanner は使えない、などの制約は手順の中で明示する。
+- 動く攻撃コード・そのまま使える完全なペイロード・ラボの解答は書かない (手順 3 と同じ方針)。本文を読んでいない手順は書かない。
+- 実践欄が 0 件の日は、フラグメントを作らず、この手順全体を飛ばす (報告にその旨を書く)。
+
+### 生成と push
+```
+cd viewer
+python3 -I page/playbook_build.py --out ../repo/PLAYBOOK.md
+# フラグメントを page-viewer へ
+git add page/data/<today>_playbook.md
+git commit -m "playbook: <today> のフラグメント"
+git push origin page-viewer
+# PLAYBOOK.md を main へ
+cd ../repo
+git add PLAYBOOK.md
+git status --short
+git commit -m "playbook: <today> PLAYBOOK.md を更新"
+git push origin HEAD:main
+```
+- **page-viewer に足してよいのは `page/data/<today>_playbook.md` だけ。main に足してよいのは `PLAYBOOK.md` だけ。** `git status --short` にそれ以外が出たら commit せず原因を報告に書く。
+- `page/playbook_build.py` は変更しない。`PLAYBOOK.md` を手で編集しない (必ず道具で作り直す)。
+- 競合・権限エラーは手順 6・7 と同じ対処 (`git pull --rebase` / `add_repo`)。force push、`--no-verify` は禁止。
+- この手順は手順 7 (日報への追記) のあとに行う。失敗してもページと日報は更新済みなので、やり直さずに報告に書く。
+
+## 9. 最後の報告 (短く)
 
 タスクの指示に最後のメッセージの形式が書かれている場合は、そちらに従う。無ければ次だけを書く。作業経過の説明は不要。
 
@@ -178,4 +213,5 @@ git push origin HEAD:main
 - 載せた件数: 実践 n 件 / AI n / AI セキュリティ n / セキュリティ n / 国内 n
 - 実践欄で扱った Web Security Academy のトピックと範囲、絡めた実例の取得先
 - GitHub の日報に実践欄を書き込めたか
+- PLAYBOOK.md (実践プレイブック) を更新できたか
 - 問題があった点 (取得できなかった巡回先、公開や push の失敗、実践欄が 0 件だった理由)
