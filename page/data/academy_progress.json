@@ -252,7 +252,25 @@
       "topic": "OAuth 2.0",
       "url": "https://portswigger.net/web-security/oauth",
       "section": "Stealing codes and access tokens via a proxy page / Flawed scope validation (authorization code flow / implicit flow)"
+    },
+    {
+      "date": "2026-12-03",
+      "topic": "OAuth 2.0",
+      "url": "https://portswigger.net/web-security/oauth",
+      "section": "Unverified user registration / Extending OAuth with OpenID Connect。あわせて https://portswigger.net/web-security/oauth/openid の前半 (What is OpenID Connect? / How does OpenID Connect work?: roles / claims and scopes / ID token)"
+    },
+    {
+      "date": "2026-12-03",
+      "topic": "OAuth 2.0",
+      "url": "https://portswigger.net/web-security/oauth/openid",
+      "section": "Identifying OpenID Connect / OpenID Connect vulnerabilities (Unprotected dynamic client registration / Allowing authorization requests by reference)"
+    },
+    {
+      "date": "2026-12-03",
+      "topic": "OAuth 2.0",
+      "url": "https://portswigger.net/web-security/oauth/preventing",
+      "section": "How to prevent OAuth authentication vulnerabilities のページ全体 (service providers / client applications)。OAuth 2.0 はここまでで完了"
     }
   ],
-  "next": "OAuth 2.0 の続き: 最初のページ (https://portswigger.net/web-security/oauth) の残り「Unverified user registration」の節から。そのあと下位ページ OpenID Connect (https://portswigger.net/web-security/oauth/openid) に入り (What is OpenID Connect / How does it work / id_token / vulnerabilities の順)、最後に防ぎ方 (https://portswigger.net/web-security/oauth/preventing)。OAuth を終えたら order の次のトピック JWT (https://portswigger.net/web-security/jwt) へ。"
+  "next": "次のトピック JWT に入る: 最初のページ (https://portswigger.net/web-security/jwt) を開いて節と下位ページの並びを確かめ、冒頭 (What are JWTs? / JWT format / JWT signature / JWT vs JWS vs JWE / What are JWT attacks? / impact / How do vulnerabilities arise?) から順に進む。そのあと Exploiting flawed JWT signature verification 以降の節と、下位ページ (Working with JWTs in Burp Suite、algorithm confusion など) へ。"
 }

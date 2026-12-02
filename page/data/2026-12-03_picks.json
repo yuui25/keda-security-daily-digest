@@ -1,0 +1,30 @@
+{
+ "hide": [
+  "cve",
+  "deep"
+ ],
+ "ai": [
+  "ロジックバグ",
+  "Claude-BugHunter"
+ ],
+ "aisec": [
+  "CyberStrikeAI の C2",
+  "Zero Energy",
+  "Perplexity、自律型"
+ ],
+ "sec": [
+  "HPE Networking Central",
+  "HTML サニタイザー 15 種",
+  "PPLhost",
+  "Chrome 158"
+ ],
+ "cve": [],
+ "jp": [
+  "富国生命",
+  "CBT-Solutions",
+  "Synology DSM"
+ ],
+ "jvn": [
+  "JVN#78644665"
+ ]
+}
