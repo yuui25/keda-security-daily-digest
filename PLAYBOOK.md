@@ -1,0 +1,119 @@
+### アクセス制御 (1): 保護されていない管理機能／権限をクライアントの値で決めていないか
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/access-control) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-26_security_digest.md#バグバウンティ実践)
+- **手順**: 低権限でログイン → HTTP history と `robots.txt`・`.js` から `admin`/`isAdmin`/`role` を拾う → 管理 URL を Repeater で直接開く／`role`・`isAdmin` を昇格値に書き換えて Send。プロフィール更新に `role=admin` を足すのも試す。
+- **当たり**: 管理 URL が 403・ログイン転送でなく中身／業務エラーを返す。管理 API が `200`、または再ログインでロールが上がる。
+- **精査**: `Render` で実画面を確認し状態変更まで通すか／効いた 1 パラメータを特定。取り違え防止に最小権限アカウントで再現を取る。
+
+### アクセス制御 (2): 権限を確かめる層と振り分ける層で「同じ URL」の見方がずれていないか
+`機能` Proxy・Repeater（Match & Replace 可） ・ [Academy](https://portswigger.net/web-security/access-control) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-26_security_digest.md#バグバウンティ実践)
+- **手順**: 403 のパスを Repeater で、大文字化／拡張子付与（`.json` 等）／末尾 `/` 追加で送る。許可パスに `X-Original-URL`・`X-Rewrite-URL` で制限パスを付与。POST の操作を GET／PUT に変える。
+- **当たり**: 403 が `200`・業務エラーに変わる、または制限機能の応答がそのまま返る。
+- **精査**: どの変形が効いたか特定。手前のプロキシが `X-Original-URL` 等を落としていないか、同操作が実行まで至るかを確認する。
+
+### アクセス制御 (3): ID を差し替える水平の権限昇格と IDOR。推測しにくい ID でも転送本文でも漏れていないか
+`機能` Proxy・Repeater・Comparer ・ [Academy](https://portswigger.net/web-security/access-control/idor) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-26_security_digest.md#バグバウンティ実践)
+- **手順**: 検証用アカウント A・B を用意し、A のリクエストの `id` を B の値に変えて読み取り・更新・削除で Send。テナント/持ち主パラメータを空にする・項目ごと消す。帳票や添付の URL が連番・日付規則でないかも見る。
+- **当たり**: B のデータが返る／他社の行が変わる。`302` でも応答本文に B の情報が残る。件数が増える。
+- **精査**: GUID は一覧・コメント・共有リンク・API の入れ子に他人の ID が出ていないか。`302` は Repeater で本文まで確認（ブラウザでは見えない）。
+
+### アクセス制御 (4): 多段処理の最後の一歩・Referer・場所。「正しい道筋で来たはず」で確認を省いていないか
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/access-control) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-27_security_digest.md#バグバウンティ実践)
+- **手順**: 管理者で多段操作を最後まで行い全リクエストを記録 → 低権限セッションで各段を単独 Send。低権限で通る要求の Cookie・トークンのままパスを管理操作に変える。403 の下位パスに管理画面 URL を `Referer` で付与／`X-Forwarded-For` に内部 IP を付与。
+- **当たり**: 最後の「確定」だけが `200` で反映。トークンエラーにも 403 にもならず通る。`Referer`・送信元 IP の付与で応答が変わる。
+- **精査**: `Referer`・`X-Forwarded-For` を外して再現性を確認。手前のプロキシが XFF を上書きしていないか。場所制御がクライアント送信の位置情報で決まっていないか。
+
+### アクセス制御 (5): 防ぎ方の 5 原則と権限モデル。「既定が拒否か」「確認が 1 か所か」を突く
+`機能` Repeater（役割マトリクスは Intruder。Community では送信が遅い点に注意） ・ [Academy](https://portswigger.net/web-security/access-control/security-models) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-27_security_digest.md#バグバウンティ実践)
+- **手順**: 役割×機能の表を作り、各役割のセッションで全機能を Send。共有・招待機能で自分より上の権限や他人の資源を指定。メール・会員番号・注文番号だけで情報が返る入口を探す。
+- **当たり**: 表で「不可」の組が通る。権限指定の無い入口にログインなしで到達。秘密でない値だけで個人情報が返る。
+- **精査**: 既定が拒否か、確認が共通 1 か所か手書きか。あとから足された入口（一括処理・エクスポート・API・ディープリンク）を優先して試す。
+
+### 認証 (1): 認証の欠陥は「総当たりに弱い」か「論理の誤りで丸ごと飛ばせる」か。まず後者を疑う
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/authentication) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-27_security_digest.md#バグバウンティ実践)
+- **手順**: パスワード・トークン・署名を、空にする／項目ごと消す／`null` にして Send。認証方式（パスワード・公開鍵・API キー・SSO・remember me・リセット）を全部並べ、最弱を狙う。認証回避の修正が出た製品は差分の隣の条件を試す。
+- **当たり**: 空・欠落でログインできる、または別のエラーに変わる（比較前の検査が抜けている）。
+- **精査**: ログイン後だけ届くページ・API を洗い出して次の攻撃面に記録。ソースでは秘密未設定時の分岐（確認を飛ばす／既定値と比較）を読む。
+
+### 認証 (2): 利用者名の列挙は、ステータス・文言・応答時間の 3 つの差で確かめる
+`機能` Repeater・Comparer（応答時間は Repeater 下部の所要時間。一括は Intruder だが Community では遅い） ・ [Academy](https://portswigger.net/web-security/authentication/password-based) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-28_security_digest.md#バグバウンティ実践)
+- **手順**: 実在アカウントとでたらめな名前で、パスワードを間違えて Send。ステータス・応答長・応答時間を並べる。とても長いパスワードを付けて時間差を広げる。登録・リセット・メール変更の入口でも同様に。
+- **当たり**: どれか 1 つでも安定して差が出る。「使用済み／未登録」が区別できる。長いパスワード時だけ実在名の応答が遅い。
+- **精査**: 文言は Comparer で応答本文をバイト単位 diff（句読点・空白 1 つでも可）。応答時間は複数回送って平均を見る。列挙名の材料（公開プロフィール・応答中のメール）も集める。
+
+### 認証 (3): 総当たり対策の欠陥。アカウントロックも IP 制限も「何を数え、いつ戻すか」を突く
+`機能` Repeater・Intruder（Community では送信が遅い。password spraying 中心に） ・ [Academy](https://portswigger.net/web-security/authentication/password-based) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-28_security_digest.md#バグバウンティ実践)
+- **手順**: 制限がかかるまで失敗させた後、(a) 利用者名だけ変える (b) Cookie を捨てる (c) `X-Forwarded-For` を足す、を 1 つずつ。上限手前で自分のアカウントにログイン成功 → 再度失敗で数が戻るか。少数の定番パスワードを多数のアカウントに 1 回ずつ。
+- **当たり**: どれかで再び試せる（＝それが数える鍵）。成功で失敗数が 0 に戻る。全体で止める仕組み（CAPTCHA・遅延）が出ない。ロック文言が実在名だけに出る。
+- **精査**: OTP 確認・リセット・モバイル API・JSON 配列/一括入口に同じ制限がかかるか。制限の単位（セッション/アカウント/IP）を記録する。
+
+### 認証 (4): HTTP Basic 認証。毎回固定値が流れ、総当たり・CSRF 対策が付かない
+`機能` Proxy・Repeater・Decoder（Base64） ・ [Academy](https://portswigger.net/web-security/authentication/password-based) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-28_security_digest.md#バグバウンティ実践)
+- **手順**: `401` と `WWW-Authenticate: Basic` を返すパスを探す（ステージング・`/admin`・監視/統計に多い）。誤った資格情報を続けて Send。`http://` で同パスを開く。内側の変更操作をトークンなし別オリジンから送る。`Authorization` は Decoder で中身を確認。
+- **当たり**: 失敗を重ねても遅延・ロック・429 が出ない。平文 HTTP で資格情報を先に受け取る／`Strict-Transport-Security` が無い。状態変更に CSRF トークンが無い。
+- **精査**: 得た資格情報が他サービス・FTP・別環境で使い回されていないか（合意範囲で）。ソースでは `.htpasswd`・設定 DB・分析基盤/ログに平文が流れていないか。
+
+### 認証 (5): 2 要素認証は「違う種類の要素が 2 つ」あって初めて効く
+`機能` Proxy・Repeater（観察が中心） ・ [Academy](https://portswigger.net/web-security/authentication/multi-factor) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-29_security_digest.md#バグバウンティ実践)
+- **手順**: 2 つ目の要素の種類（認証アプリ・専用機器・SMS・メール）を書き出す。認証アプリ設定済みのアカウントで、ログイン画面から SMS/メールのコードに切り替えられるか。送り先の電話番号・メールを再認証なしで変えられるか。
+- **当たり**: 2 つ目がメールだけ（＝実質 1 要素）。強い方式から弱い方式へ落とせる。送り先を再認証なしで変更でき、変更時に元の連絡先へ通知が無い。
+- **精査**: パスワード再設定もメールで完結するなら、メール乗っ取り 1 つで全部が破れる点を併記。SMS は SIM スワップ前提のリスクとして影響を書く。
+
+### 認証 (6): パスワードが通った時点で「ログイン済み」になっていないか。コード画面を飛ばして中を開く
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/authentication/multi-factor) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-29_security_digest.md#バグバウンティ実践)
+- **手順**: パスワード送信の応答でセッション Cookie がもう発行されていないか記録。コード画面で止めたまま、マイページ・設定の URL を Repeater で直接要求。裏の API（プロフィール取得・設定変更）も別に試す。「2FA 未完了」を示す Cookie/値があれば消す・変える。
+- **当たり**: コード入力の前後で Cookie が変わらない。コード画面を無視して中のページ・API が応答する。関門を示す値を消すと素通りする。
+- **精査**: 画面は戻されても API が同セッションで応答することがあるので両方で確認。2FA 有効化後に古いセッションが失効するかも併せて見る。
+
+### 認証 (7): 2 段目で「誰のコードか」を決める値を差し替える。4〜6 桁は失敗ログアウトだけでは守れない
+`機能` Repeater・Intruder（Community では遅い。桁数と寿命から確率で評価） ・ [Academy](https://portswigger.net/web-security/authentication/multi-factor) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-29_security_digest.md#バグバウンティ実践)
+- **手順**: 2 段目の要求から利用者を示す Cookie・hidden・JSON を探す。A で 1 段目を通し、その値だけ B に変えてコード画面を要求。誤コードを続けて送り何回で止まるか、止まる単位を記録。制限/ログアウト後に 1 段目からやり直すと回数が戻るか。
+- **当たり**: B あてのコードが発行される／B として通る。やり直しで試行回数が戻る（＝実質無制限）。値を消すとエラー＝サーバー側でひもづけている。
+- **精査**: コードの有効時間・使い回し（1 度使ったコードが再利用できるか・複数同時有効か）を確認し、桁数と合わせて当たる確率を報告に書く。
+
+### 認証 (8): 「ログイン状態を保持」の cookie は、作り方が読めれば推測できる
+`機能` Proxy・Decoder・Comparer・Sequencer ・ [Academy](https://portswigger.net/web-security/authentication/other-mechanisms) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-30_security_digest.md#バグバウンティ実践)
+- **手順**: 「ログイン状態を保持」で増えた cookie を Decoder で Base64/16 進デコード。利用者名だけ・パスワードだけ変えた検証アカウントで取り直し、どの部分が変わるか Comparer で比較。ランダム性は Sequencer に Send to Sequencer で評価。session cookie を消し remember me だけで中を要求。
+- **当たり**: 利用者名・時刻・32/40/64 文字の 16 進（ハッシュ）が見える。入力と 1 対 1 で動く部分がある（乱数でない）。壊した値を送り続けても止められない。
+- **精査**: ログアウト・パスワード変更後も古い cookie が通れば失効手段が無い。ソースでは標準実装か自作か、自作なら材料と署名鍵の出どころを追う（OSS は作り方が公開）。
+
+### 認証 (9): パスワード再設定は「新しいパスワードを送るとき」にもトークンを確かめているか
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/authentication/other-mechanisms) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-30_security_digest.md#バグバウンティ実践)
+- **手順**: 再設定フォームの POST で、トークンを消す・空にする・別アカウントのものに差し替え。利用者名/ID が別項目で送られていれば一緒に差し替え。JSON API ならトークンやメールを配列/オブジェクトにして型の検査を見る。同じリンクで 2 回・数時間後に通るか。
+- **当たり**: 他人のパスワードが変わる。型を変えると照合や宛先の決定が崩れる（素通り・複数宛先に送信）。リンクが使い回せる・失効しない。
+- **精査**: URL に利用者名・メール・連番 ID が出ていれば値を変えて画面が出るか。トークンを並べて時刻/連番で増えていないか。状態変更後に発行済みリンクが失効するか。
+
+### 認証 (10): パスワード変更は「もう 1 つのログイン画面」。対象を決める値と現在パスワードの試行回数を見る
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/authentication/other-mechanisms) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/11/2026-11-30_security_digest.md#バグバウンティ実践)
+- **手順**: 変更要求に利用者名・ID・メールが hidden/JSON で入っていれば、A のセッションのまま値を B にして Send。現在パスワード欄を消す・空にする。存在名/非存在名、正誤の現在パスワードで文言・ステータス・時間を比較。誤りを続けて何回で止まるか。
+- **当たり**: B のパスワードが変わる。現在パスワード無しで変更が通る。応答差で列挙できる。ログイン画面と別勘定で総当たりできる。
+- **精査**: 未ログインで要求が処理されないか。変更後に他端末セッションが失効するか・本人に通知が届くか。CWE-620（現在パスワードを一切確かめない型）も同じ画面の隣として確認。
+
+### OAuth 2.0 (1): ソーシャルログインを見つけたら、最初の要求と `/.well-known/` から攻撃面を洗い出す
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/oauth) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-01_security_digest.md#バグバウンティ実践)
+- **手順**: 「◯◯でログイン」を押し、HTTP history で `/authorization` 宛てを探して `client_id`・`redirect_uri`・`response_type`・`scope`・`state` を控える。認可サーバーのホストで `/.well-known/openid-configuration`・`/.well-known/oauth-authorization-server` を GET。ログイン完了までの要求を並べ、ブラウザを通る値とサーバー間通信を分ける。
+- **当たり**: 設定 JSON に画面で使われていない grant type・response type・エンドポイントが並ぶ。`state` が無い（後の CSRF 候補）。
+- **精査**: クライアントが `/userinfo` のどの値（メール/ID）で利用者を決めているか。メールだけで既存アカウントに結ぶなら「未検証の登録」の候補。自社運用なら未使用の grant（デバイスコード等）が有効でないか。
+
+### OAuth 2.0 (2): grant type ごとに「どの値がブラウザを通るか」を地図にし、トークン発行口の中継を見る
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/oauth/grant-types) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-01_security_digest.md#バグバウンティ実践)
+- **手順**: 最初の要求の `response_type` が `code` か `token` かを見る。`code` のサイトで `token` に変えて Send。クライアント/BFF に `/token` へ中継するエンドポイントがないか探し、未認証・`client_secret` 省略・`grant_type=client_credentials`・`scope` 変更で Send。同じ `code` を 2 回 `/callback` に送る。
+- **当たり**: `token` が受理され未使用の implicit が有効。中継口が未認証で通りサーバーが `client_secret` を足す。`scope` が同意画面に出ないまま広がる。`code` が 2 回通る。
+- **精査**: `token` はフラグメントに出て履歴/スクリプトから読める前提で評価。中継口は confused deputy（認証なしで秘密を付け足す代理人）として影響を詰める。
+
+### OAuth 2.0 (3): クライアント側の欠陥。implicit の「ログイン用 POST」の書き換えと `state` の無い連携
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/oauth) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-02_security_digest.md#バグバウンティ実践)
+- **手順**: implicit で、トークン受領後にクライアントのサーバーへ送る POST を特定し、メール・利用者 ID を自分の別アカウントの値に変えて Send。別アプリ向けに発行されたトークンをログイン入口に送る。コールバックで `code` の代わりに `access_token` 名で送る。`state` を外す／別ブラウザの `state`・`code` 組を使う。
+- **当たり**: 書き換えたアカウントのセッションが返る。別アプリ向けトークンが受理される（発行先の確認が無い）。名前違いのトークンが通る。`state` 無し・使い回しで連携やログインが完了する。
+- **精査**: 「外部アカウントを連携」機能があればそこで `state` 確認を優先（通れば 1 クリックで乗っ取り）。`state` は「ある」だけでなく「始めたブラウザに結びつくか」まで見る。
+
+### OAuth 2.0 (4): `redirect_uri` の検証を、前方一致・パーサー差・重複・localhost で崩す
+`機能` Proxy・Repeater・Decoder（Collaborator は Pro。受け取り確認は自前 URL で代用） ・ [Academy](https://portswigger.net/web-security/oauth) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-02_security_digest.md#バグバウンティ実践)
+- **手順**: 認可リクエスト（`/authorize`）を Repeater へ → `redirect_uri` に末尾追加（`/foo`・`?x=1`・`#x`）／別ホスト連結・`@` 混在／重複指定／`response_mode` を `query`↔`fragment`・`response_type` を `code`↔`code,token` に変えて受理と転送先を観察（完全な攻撃 URL は撃たない）。
+- **当たり**: 承認済みと違う `redirect_uri` でもエラーにならず `302`（`Location`／同意後の遷移先）で飛ぶ。重複や `response_mode` 変更で塞がれた URI が通る。
+- **精査**: 自前の受け口で `code`/`access_token` が実際に届くか確定（`#`=token、`?code=`=要交換）。奪った値で `/userinfo` やログインまで最小確認し、同ドメインのオープンリダイレクト（次項）との連鎖も見る。
+
+### OAuth 2.0 (5): scope 検証不足とプロキシページ経由の窃取。token / userinfo の scope 追加を確かめる
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/oauth) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-02_security_digest.md#バグバウンティ実践)
+- **手順**: `/callback` からトラバーサル（`.../callback/../../path`）で同ドメインの別パスに `redirect_uri` を向け、`code`/`token` を読める部品（オープンリダイレクト・クエリ/フラグメントを DOM に渡す JS・XSS・HTML インジェクション）を探す。自分のクライアントで `POST /token` に広い `scope` を足す／取得済みトークンで `/userinfo` に `scope` を足す。
+- **当たり**: 同ドメインの部品経由で値が外へ出る。応答や `/userinfo` に、同意していない広い `scope`/項目が返る。
+- **精査**: 発行トークンの実効 scope をログイン時の同意 scope と突き合わせ、差があればその分が検証漏れ。`Referer` に機微な値が載る経路も確認する。
