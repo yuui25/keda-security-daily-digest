@@ -1,0 +1,76 @@
+name: KEDA 解説動画
+
+# 使い方:
+#  - 手動: Actions タブ → 「KEDA 解説動画」→ Run workflow（date を空にすると video/narration の最新日付）
+#  - 自動: 毎朝 cron（台本 JSON がその日付で存在するときだけ動画を作る）
+# YouTube Secrets（YT_CLIENT_ID / YT_CLIENT_SECRET / YT_REFRESH_TOKEN）が設定済みなら
+# 「非公開」でアップロード。未設定なら動画は Artifact として保存（手動DLで確認可）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "対象日 YYYY-MM-DD（空＝最新）"
+        required: false
+        default: ""
+  # 毎朝の自動実行は、台本(JSON)を毎日自動生成する仕組みを入れてから有効化する:
+  # schedule:
+  #   - cron: "40 21 * * *"   # UTC 21:40 ≒ JST 翌6:40（日報・台本の生成後）
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install edge-tts playwright google-api-python-client google-auth google-auth-oauthlib
+          python -m playwright install --with-deps chromium
+
+      - name: Pick target date
+        id: pick
+        run: |
+          D="${{ github.event.inputs.date }}"
+          if [ -z "$D" ]; then
+            D=$(ls video/narration/*_news.json | sed -E 's#.*/([0-9-]+)_news\.json#\1#' | sort | tail -1)
+          fi
+          echo "date=$D" >> "$GITHUB_OUTPUT"
+          echo "対象日: $D"
+
+      - name: Build videos
+        run: |
+          mkdir -p out
+          D="${{ steps.pick.outputs.date }}"
+          python video/build_videos.py --json "video/narration/${D}_news.json"        --out "out/${D}_news.mp4"
+          python video/build_videos.py --json "video/narration/${D}_portswigger.json" --out "out/${D}_portswigger.mp4"
+
+      - name: Upload to YouTube (private) if configured
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          D="${{ steps.pick.outputs.date }}"
+          python video/upload_youtube.py "KEDA ニュース解説 ${D}" "KEDA Daily Digest のニュース解説（自動生成・非公開）" "out/${D}_news.mp4"
+          python video/upload_youtube.py "KEDA 実践解説（PortSwigger）${D}" "Web Security Academy の実践解説（自動生成・非公開）" "out/${D}_portswigger.mp4"
+
+      - name: Save videos as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: keda-videos-${{ steps.pick.outputs.date }}
+          path: out/*.mp4
+          retention-days: 7
