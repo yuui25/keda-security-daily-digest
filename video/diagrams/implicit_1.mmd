@@ -1,0 +1,5 @@
+flowchart LR
+  P["プロバイダー"] -->|"#access_token"| B["ブラウザ"]
+  B -->|"JSが読む"| J["POST /login<br/>userid + token"]
+  J --> C["クライアントのサーバ<br/>照合せず信用"]
+  C --> S["セッション発行"]

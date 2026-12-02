@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-"""台本(JSON) から、ナレーション音声つきの「動く」解説動画(MP4)を作る。
+"""台本(JSON) から、ナレーション音声つきの解説動画(MP4)を作る。
 
-各シーン: スライド(HTML→PNG) + 音声(edge-tts) を作り、
-ゆっくりズーム(Ken Burns)で音声の長さぶんの動画クリップにして連結する。
+各シーン: スライド(HTML→PNG) + 音声(edge-tts)。
+- 図解シーンは "stages"(段階ごとの図) を指定でき、ナレーション中に図が
+  「正規の流れ → 攻撃経路が現れる」の順で切り替わる(アニメ)。
+- 画面全体のズームはかけない(静止＋段階表示の切り替えのみ)。
 
 使い方:
   python3 build_videos.py --json narration/2026-12-02_news.json --out out/news.mp4
-  python3 build_videos.py --json ... --out ... --silent      # 音声合成せず無音(組み立て確認用)
-  python3 build_videos.py --json ... --out ... --scenes 3     # 先頭3シーンだけ(確認用)
-
+  python3 build_videos.py --json ... --out ... --silent   # 音声合成せず無音(確認用)
 依存: ffmpeg, (音声)edge-tts, (スライド)playwright+chromium。
 """
-import argparse, json, os, subprocess, sys, tempfile, html as htmllib, shutil
+import argparse, json, os, subprocess, tempfile, html as htmllib, shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H, FPS = 1920, 1080, 30
@@ -33,25 +33,21 @@ li small{display:block;font-size:30px;color:#9fb0c4;margin-top:8px;font-weight:4
 .foot{margin-top:auto;font-size:28px;color:#6b7a8d;display:flex;justify-content:space-between;border-top:1px solid #2c3746;padding-top:22px}
 .bar{height:10px;background:#8fb0ff;border-radius:6px;width:160px;margin-bottom:40px}
 .center{justify-content:center}
-.diagram{flex:1;display:flex;flex-direction:column;min-height:0;gap:22px}
-.diagram h2{font-size:50px;margin:2px 0 6px}
+.diagram{flex:1;display:flex;flex-direction:column;min-height:0;gap:20px}
+.diagram h2{font-size:48px;margin:2px 0 4px}
 .canvas{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
 .canvas img{max-width:100%;max-height:100%;object-fit:contain}
-.note{background:#1f2c49;border-radius:14px;padding:20px 30px;display:flex;flex-direction:column;gap:12px}
-.note .row{font-size:33px;line-height:1.4;display:flex;gap:16px;align-items:baseline}
-.note .row b{flex:none;color:#10151d;background:#8fb0ff;border-radius:8px;padding:2px 14px;font-size:26px}
+.note{background:#1f2c49;border-radius:14px;padding:18px 28px;display:flex;flex-direction:column;gap:10px}
+.note .row{font-size:32px;line-height:1.4;display:flex;gap:16px;align-items:baseline}
+.note .row b{flex:none;color:#10151d;background:#8fb0ff;border-radius:8px;padding:2px 14px;font-size:25px}
 .note .row.when b{background:#f0b24a}
 """
 
 def esc(s): return htmllib.escape(str(s))
 
-def scene_html(sc, foot_date):
-    if sc.get("title_slide"):
-        sub = f'<span class="sub">{esc(sc.get("sub", foot_date))}</span>' if True else ""
-        body = f'<div class="bar"></div><div class="kick">{esc(sc.get("kicker",""))}</div>' \
-               f'<h1>{esc(sc.get("heading",""))}<span class="sub">{esc(foot_date)}</span></h1>'
-        cls = "center"
-    elif sc.get("_img_abs"):
+def scene_html(sc, foot_date, img_abs=None):
+    foot = f'<div class="foot"><span>KEDA Daily Digest</span><span>{esc(foot_date)}</span></div>'
+    if img_abs:
         note = sc.get("note") or {}
         rows = ""
         if note.get("use"):
@@ -61,8 +57,12 @@ def scene_html(sc, foot_date):
         noteh = f'<div class="note">{rows}</div>' if rows else ""
         body = f'<div class="diagram"><div class="kick">{esc(sc.get("kicker",""))}</div>' \
                f'<h2>{esc(sc.get("heading",""))}</h2>' \
-               f'<div class="canvas"><img src="file://{sc["_img_abs"]}"></div>{noteh}</div>'
+               f'<div class="canvas"><img src="file://{img_abs}"></div>{noteh}</div>'
         cls = ""
+    elif sc.get("title_slide"):
+        body = f'<div class="bar"></div><div class="kick">{esc(sc.get("kicker",""))}</div>' \
+               f'<h1>{esc(sc.get("heading",""))}<span class="sub">{esc(foot_date)}</span></h1>'
+        cls = "center"
     else:
         lis = []
         for b in sc.get("bullets", []):
@@ -73,22 +73,29 @@ def scene_html(sc, foot_date):
         body = f'<div class="kick">{esc(sc.get("kicker",""))}</div>' \
                f'<h2>{esc(sc.get("heading",""))}</h2>{ul}'
         cls = ""
-    foot = f'<div class="foot"><span>KEDA Daily Digest</span><span>{esc(foot_date)}</span></div>'
     return f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style></head>' \
            f'<body class="{cls}">{body}{foot}</body></html>'
 
-def render_slides(htmls, outdir):
+def scene_frames(sc, foot_date, jdir):
+    """シーンを 1 枚以上の HTML フレームにする(stages があれば複数)。"""
+    if sc.get("stages"):
+        return [scene_html(sc, foot_date, os.path.abspath(os.path.join(jdir, s))) for s in sc["stages"]]
+    if sc.get("image"):
+        return [scene_html(sc, foot_date, os.path.abspath(os.path.join(jdir, sc["image"])))]
+    return [scene_html(sc, foot_date)]
+
+def render_pngs(htmls, outdir):
     from playwright.sync_api import sync_playwright
     paths = []
     with sync_playwright() as p:
         br = p.chromium.launch()
         pg = br.new_page(viewport={"width": W, "height": H}, device_scale_factor=2)
         for i, h in enumerate(htmls):
-            hp = os.path.join(outdir, f"s{i:02d}.html")
+            hp = os.path.join(outdir, f"f{i:03d}.html")
             open(hp, "w", encoding="utf-8").write(h)
             pg.goto("file://" + hp)
-            pg.wait_for_timeout(200)
-            pp = os.path.join(outdir, f"s{i:02d}.png")
+            pg.wait_for_timeout(180)
+            pp = os.path.join(outdir, f"f{i:03d}.png")
             pg.screenshot(path=pp, clip={"x": 0, "y": 0, "width": W, "height": H})
             paths.append(pp)
         br.close()
@@ -97,13 +104,11 @@ def render_slides(htmls, outdir):
 def tts(text, voice, out_mp3, silent):
     if silent:
         dur = max(4.0, round(len(text) * 0.16, 2))
-        subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
-                        f"anullsrc=r=24000:cl=mono", "-t", f"{dur}",
-                        "-q:a", "9", out_mp3], check=True,
+        subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono",
+                        "-t", f"{dur}", "-q:a", "9", out_mp3], check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return dur
-    subprocess.run(["edge-tts", "--voice", voice, "--text", text, "--write-media", out_mp3],
-                   check=True)
+    subprocess.run(["edge-tts", "--voice", voice, "--text", text, "--write-media", out_mp3], check=True)
     return probe_dur(out_mp3)
 
 def probe_dur(path):
@@ -111,66 +116,79 @@ def probe_dur(path):
                           "-of", "default=nk=1:nw=1", path], capture_output=True, text=True).stdout.strip()
     return float(out)
 
-def scene_clip(png, mp3, out_mp4, dur, idx):
-    vdur = round(dur + 0.45, 2)
-    frames = int(vdur * FPS)
-    # Ken Burns: ゆっくりズーム。偶数シーンは拡大、奇数は縮小方向で単調さを避ける。
-    if idx % 2 == 0:
-        z = "min(zoom+0.00018,1.10)"
-    else:
-        z = "if(lte(zoom,1.0),1.10,max(zoom-0.00018,1.0))"
-    vf = (f"scale={W*2}:{H*2},zoompan=z='{z}':d={frames}:"
-          f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={W}x{H}:fps={FPS},"
-          f"fade=t=in:st=0:d=0.3,fade=t=out:st={vdur-0.3:.2f}:d=0.3,format=yuv420p")
-    subprocess.run(["ffmpeg", "-y", "-loop", "1", "-t", f"{vdur}", "-i", png,
-                    "-i", mp3, "-filter_complex", f"[0:v]{vf}[v]",
-                    "-map", "[v]", "-map", "1:a",
-                    "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-r", str(FPS),
-                    "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
-                    "-shortest", out_mp4], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+def run(cmd):
+    r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if r.returncode != 0:
+        raise SystemExit(r.stderr.decode()[-1500:])
+
+def scene_clip(pngs, mp3, out, dur):
+    """1シーン分のクリップ。pngs が複数なら段階表示(クロスフェードで切り替え)。"""
+    vdur = round(dur + 0.4, 2)
+    foi = f"fade=t=in:st=0:d=0.3,fade=t=out:st={max(0.0, vdur-0.3):.2f}:d=0.3"
+    if len(pngs) == 1:
+        vf = f"scale={W}:{H},fps={FPS},{foi},format=yuv420p,setsar=1"
+        run(["ffmpeg", "-y", "-loop", "1", "-t", f"{vdur}", "-i", pngs[0], "-i", mp3,
+             "-filter_complex", f"[0:v]{vf}[v]", "-map", "[v]", "-map", "1:a",
+             "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-r", str(FPS),
+             "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", "-shortest", out])
+        return
+    n = len(pngs)
+    t = 0.6
+    seg = round((vdur + t * (n - 1)) / n, 3)   # xfade 後の総尺が vdur になるよう各段の長さを決める
+    inputs = []
+    for p in pngs:
+        inputs += ["-loop", "1", "-t", f"{seg}", "-i", p]
+    chains = [f"[{i}:v]scale={W}:{H},fps={FPS},format=yuv420p,setsar=1[v{i}]" for i in range(n)]
+    prev, off, xf = "v0", seg - t, []
+    for i in range(1, n):
+        o = f"x{i}"
+        xf.append(f"[{prev}][v{i}]xfade=transition=fade:duration={t}:offset={off:.3f}[{o}]")
+        prev, off = o, off + seg - t
+    graph = ";".join(chains + xf) + f";[{prev}]{foi},setsar=1[v]"
+    run(["ffmpeg", "-y", *inputs, "-i", mp3, "-filter_complex", graph,
+         "-map", "[v]", "-map", f"{n}:a",
+         "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-r", str(FPS),
+         "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", "-shortest", out])
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--silent", action="store_true")
-    ap.add_argument("--scenes", type=int, default=0, help="先頭N件だけ(0=全部)")
+    ap.add_argument("--scenes", type=int, default=0)
     a = ap.parse_args()
 
     data = json.load(open(a.json, encoding="utf-8"))
     voice = data.get("voice", "ja-JP-NanamiNeural")
     fdate = data.get("date", "")
-    scenes = data["scenes"]
-    if a.scenes:
-        scenes = scenes[:a.scenes]
-
+    scenes = data["scenes"][:a.scenes] if a.scenes else data["scenes"]
     jdir = os.path.dirname(os.path.abspath(a.json))
-    for sc in scenes:
-        if sc.get("image"):
-            sc["_img_abs"] = os.path.abspath(os.path.join(jdir, sc["image"]))
 
     work = tempfile.mkdtemp(prefix="kedavid_")
     try:
-        htmls = [scene_html(sc, fdate) for sc in scenes]
-        pngs = render_slides(htmls, work)
-        clips = []
+        frames, counts = [], []
+        for sc in scenes:
+            fl = scene_frames(sc, fdate, jdir)
+            counts.append(len(fl)); frames.extend(fl)
+        pngs = render_pngs(frames, work)
+        # per-scene に分配
+        clips, idx = [], 0
         for i, sc in enumerate(scenes):
+            group = pngs[idx:idx + counts[i]]; idx += counts[i]
             mp3 = os.path.join(work, f"a{i:02d}.mp3")
             d = tts(sc["narration"], voice, mp3, a.silent)
             clip = os.path.join(work, f"c{i:02d}.mp4")
-            scene_clip(pngs[i], mp3, clip, d, i)
+            scene_clip(group, mp3, clip, d)
             clips.append(clip)
-            print(f"  scene {i+1}/{len(scenes)}  {d:.1f}s")
+            print(f"  scene {i+1}/{len(scenes)}  {d:.1f}s  frames={counts[i]}")
         listf = os.path.join(work, "list.txt")
         with open(listf, "w") as f:
             for c in clips:
                 f.write(f"file '{c}'\n")
         os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
         tmp = a.out + ".tmp.mp4"
-        subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", listf,
-                        "-c", "copy", "-movflags", "+faststart", tmp], check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", listf,
+             "-c", "copy", "-movflags", "+faststart", tmp])
         os.replace(tmp, a.out)
         print("OK:", a.out, f"({probe_dur(a.out):.1f}s)")
     finally:

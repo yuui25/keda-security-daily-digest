@@ -1,0 +1,10 @@
+sequenceDiagram
+  autonumber
+  participant B as ブラウザ(利用者)
+  participant C as クライアント(連携先)
+  participant P as OAuthプロバイダー
+  B->>P: /authorize (client_id, redirect_uri, scope, state)
+  P-->>B: redirect_uri へ code / token を返す
+  B->>C: /callback?code=...
+  C->>P: /token で code を交換（裏・サーバー間）
+  P-->>C: アクセストークン
