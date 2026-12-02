@@ -39,6 +39,64 @@ AI セキュリティでは、Microsoft が CyberStrikeAI の C2 につながっ
   - 侵害の確認: アプリのディレクトリと `site-packages` に最近作られた `sitecustomize.py` / `*.pth` がないか (`find / -name sitecustomize.py -newermt 2026-11-01 2>/dev/null`)。GeoDjango の管理画面への POST のログで、`driver` や `name` を含む JSON を探す。
 - 出典: [Django weblog](https://www.djangoproject.com/weblog/2026/dec/02/security-releases/) / [The Hacker News](https://thehackernews.com/2026/12/new-django4shell-vulnerability-enables.html) / [django4shell.com](https://django4shell.com/) / 修正コミット (main): [a3934ab](https://github.com/django/django/commit/a3934abd4c0d43430efec34d6ae933794df2c2f5)
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2026-12-03] OAuth 2.0 (6): 提供者が確かめていない登録情報を信じる欠陥と、OpenID Connect の基本 (scope・claim・`id_token`) を押さえる
+- **種類**: OAuth 2.0 / OpenID Connect / アカウント乗っ取り
+- **今日の範囲**: OAuth の最初のページの残り「Unverified user registration」と、下位ページ OpenID Connect の前半 (What is OpenID Connect? / How does OpenID Connect work? の roles・claims and scopes・ID token)。
+- **仕組みの肝**: クライアントは「提供者が持つ利用者の情報は正しい」と暗黙に信じるが、提供者がその情報を確かめているとは限らない。
+  - **確かめていない登録**: 提供者によっては、メールアドレスを含む登録情報を検証せずにアカウントを作れる。攻撃者が被害者と同じメールアドレスで提供者に登録し、クライアントがその値で利用者を引き当てると、被害者として入れる。
+  - **OpenID Connect の役割**: OAuth に本人確認の層を足した標準。登場するのは relying party (クライアント)、end user、OpenID provider の 3 者。
+  - **scope と claim**: scope は提供者をまたいで共通で、`openid` が必須、`profile` `email` `address` `phone` が任意。各 scope が、利用者についての claim (`family_name` などのキーと値) の読み取りを許す。
+  - **`id_token`**: JWS で署名された JWT で、claim と「いつ・どう認証したか」が入る。信頼の根拠は署名だけだ。Academy は、検証用の鍵がふつう同じ通信路 (`/.well-known/jwks.json`) で配られるので攻撃の余地は残ると注意している。`response_type=id_token token` や `id_token code` のように組み合わせられる。
+- **実例で見ると**: **nOAuth (Descope、2023 年 6 月公開)**: Microsoft Azure AD のマルチテナントの OAuth アプリで、利用者の識別に `email` claim を使っていたものが対象。Azure AD の `email` は利用者が自由に書き換えられ、検証もされない。攻撃者は自分のテナントでメールの属性を被害者のアドレスに変え、「Microsoft でログイン」を押すだけで、メールでアカウントを統合するアプリの被害者のアカウントに入れた (被害者が Microsoft のアカウントを持っていなくても成立)。Microsoft は `xms_edov` claim と、未検証ドメインの `email` を消す `RemoveUnverifiedEmailClaim` を追加した。Academy の「提供者の未検証の情報を信じる」の実例で、識別には `sub` を使うべきだという結論になる。
+- **自分の診断で試すこと**:
+  - **識別に使う claim を特定する**: 自分の提供者アカウントのメールアドレスを別の自分のアカウントの値に変えてログインし直す。別アカウントに入れれば、`sub` ではなくメールで引き当てている。
+  - **未検証のメールで連携する**: メールの確認をしない提供者 (または確認前の状態) で、対象に既にあるアカウントと同じアドレスを使ってソーシャルログインする。既存のアカウントに統合されれば当たり。
+  - **先回りの登録も見る**: 逆向きに、対象のサービスへ先にメールアドレスだけで登録し、あとからソーシャルログインで入った本人と同じアカウントになるかを確かめる。
+  - **OpenID Connect かを見分ける**: 認可の要求に `openid` の scope があるかを見る。無ければ `openid` を足す、`response_type` を `id_token` に変えて、エラーの出方を観察する。
+  - **`id_token` の中身を読む**: 返った JWT をデコードし、どの claim が入り、クライアントがどれを使っているかを確かめる (署名の検証の確認は (8) で扱う)。
+- 出典: [Web Security Academy: OAuth 2.0 authentication vulnerabilities](https://portswigger.net/web-security/oauth) / [Web Security Academy: OpenID Connect](https://portswigger.net/web-security/oauth/openid) / [Descope (Omer Cohen)](https://descope.com/blog/post/noauth)
+
+### [2026-12-03] OAuth 2.0 (7): OpenID Connect 固有の入口。認証なしの動的クライアント登録と `request_uri` で SSRF と検証の回避を確かめる
+- **種類**: OpenID Connect / SSRF / 動的クライアント登録
+- **今日の範囲**: OpenID Connect のページの後半 (Identifying OpenID Connect / OpenID Connect vulnerabilities: Unprotected dynamic client registration / Allowing authorization requests by reference)。
+- **仕組みの肝**: OpenID Connect は、提供者に「クライアントが指定した URL を取りに行く」機能をいくつも足す。そこが SSRF と検証回避の入口になる。
+  - **設定ファイルが地図になる**: `/.well-known/openid-configuration` に、登録のエンドポイントや対応する機能が並ぶ。まずここを読む。
+  - **動的クライアント登録**: 仕様では、専用の `/registration` エンドポイントへ JSON を `POST` してクライアントを登録する。提供者は認証を求めるべきだが、求めない実装では誰でも悪意のあるクライアントを登録できる。
+  - **URI の項目は二次的な SSRF**: 登録の項目には `logo_uri` や `jwks_uri` のような URI がある。提供者がそれを保存し、あとで取りに行くと、内部の宛先に届く。
+  - **`request_uri` (参照による認可要求)**: 認可のパラメーターを JWT にまとめ、その場所を `request_uri` で渡す方式。これも SSRF の入口になる。さらに、クエリの `redirect_uri` は検証しても JWT の中の同じ値は検証しない実装では、検証を迂回できる。`request_uri_parameter_supported` が目印だが、書かずに対応しているサーバーもある。
+- **実例で見ると**: **MITREid Connect と ForgeRock OpenAM (PortSwigger Research、Michael Stepankin 氏、2021 年 3 月公開)**: MITREid Connect の `/register` はセッションを確かめず、認証なしでクライアントを登録できた。登録した `logo_uri` は、利用者がクライアントのロゴの API を開いたときにサーバー側で取得され、画像かどうかも確かめないので内部の URL に届いた (CVE-2021-26715。XSS にもなる)。同じ記事は、`jwks_uri` が token エンドポイントで `client_assertion` を検証するときに、`sector_identifier_uri` が登録時や認可時に取得されうること、`/authorize` の `request_uri` は動的登録が無効でも通る場合があることを挙げる。MITREid Connect では、内部転送先でクエリの値がそのまま束縛され、`redirect_uri` の検証を外せる欠陥 (CVE-2021-27582) も見つかった。Academy の 2 節がそのまま実物で確認された例だ。
+- **自分の診断で試すこと**:
+  - **設定ファイルを読む**: `/.well-known/openid-configuration` を取得し、`registration_endpoint` と `request_uri_parameter_supported` の有無を控える。
+  - **認証なしで登録を試す**: 登録のエンドポイントへ、認証のヘッダーを付けずに最小の JSON を `POST` する。`client_id` が返れば認証が無い (検証用の環境か、許可された範囲で行う)。
+  - **URI の項目の取得を見る**: 登録の `logo_uri` や `jwks_uri` に自分の管理する受け口の URL を入れ、登録時と、その後の同意画面の表示やトークンの要求のあとでアクセスが来るかを見る。来れば、宛先の制限 (内部アドレスの拒否) を確かめる。
+  - **`request_uri` を足す**: `/authorize` に `request_uri` を足し、自分の受け口へ取得が来るかを見る。設定に書かれていなくても試す。
+  - **JWT の中の値の検証**: `request_uri` や `request` に対応していれば、クエリでは拒否される `redirect_uri` を JWT の中にだけ入れて、扱いが変わるかを見る。
+- 出典: [Web Security Academy: OpenID Connect](https://portswigger.net/web-security/oauth/openid) / [PortSwigger Research (Michael Stepankin)](https://portswigger.net/research/hidden-oauth-attack-vectors)
+
+### [2026-12-03] OAuth 2.0 (8): 防ぎ方を診断のチェックリストに読み替える。完全一致・`state` の結び付け・`id_token` の署名検証
+- **種類**: OAuth 2.0 / 対策 / JWT
+- **今日の範囲**: 下位ページ How to prevent OAuth authentication vulnerabilities の全体 (For OAuth service providers / For OAuth client applications)。OAuth 2.0 はここまでで完了。
+- **仕組みの肝**: 仕様そのものにはほとんど保護が無く、提供者とクライアントの両方が主要な入力を検証して初めて安全になる。対策の各項目は、そのまま「無ければ指摘」の確認項目になる。
+  - **提供者: `redirect_uri` は完全一致**: クライアントに許可リストを登録させ、パターンではなく、できる限りバイト単位の完全一致で比べる。
+  - **提供者: `state` を強制しセッションに結び付ける**: セッション cookie を含むハッシュなど、推測できずセッション固有の値にする。盗んだ認可コードも使いにくくなる。
+  - **提供者: トークンの発行先と scope を確かめる**: リソースサーバーは、アクセストークンが要求元と同じ `client_id` に発行されたものか、要求の scope が最初に許可した scope と合うかを確かめる。
+  - **クライアント**: 仕様で必須でなくても `state` を使う。`redirect_uri` を `/authorization` だけでなく `/token` にも送る。`client_secret` を隠せないモバイルやデスクトップでは PKCE (RFC 7636) を使う。`id_token` は JWS・JWE・OpenID の仕様どおりに検証する。認可コードは `Referer` と、動的に作る JavaScript ファイルから漏らさない。
+- **実例で見ると**: **Nextcloud user_oidc (CVE-2026-45156、ZeroPath の分析、2026 年 6 月公開)**: ID4me のログイン処理 `Id4meController.php` に「署名を検証する」という TODO のコメントが残ったままで、トークンのヘッダーと中身を base64 でデコードして期限だけを確かめ、`sub` や `email` をそのまま使っていた。攻撃者の用意した認証元へ被害者を誘導して ID4me のログインを始めさせると、偽造したトークンで管理者を含む任意の利用者として入れた (ID4me を有効にしている場合のみ。CVSS 8.1)。修正は JWKS の鍵で署名を検証し、失敗すれば 403 を返すもので、3.1.0 / 4.1.0 / 5.1.0 / 6.4.0 / 8.3.0 で直った。Academy の「`id_token` を仕様どおり検証する」が抜けた例だ。なお出典のページは AI が生成した分析と明記されている。今日の日報の Enclave OS Mini (CVE-2026-137018) も、日報の記述では同じ「検証せずにデコード」の型だ。
+- **自分の診断で試すこと**:
+  - **`redirect_uri` の完全一致**: (4) の変形 (末尾の追加、別パス) を 1 つずつ送り、1 つでも通れば完全一致ではない。
+  - **`state` の結び付け**: `state` を消す、別のブラウザーのセッションで発行された値に替える。どちらかで流れが完了すれば、強制か結び付けが無い。
+  - **`/token` での `redirect_uri` の照合**: コードの交換で `redirect_uri` を省く、認可のときと違う値にする。トークンが返れば照合が無い。
+  - **`id_token` の署名検証**: 自分のアカウントの `id_token` の中身を 1 か所変えて (署名はそのまま) クライアントに渡す。受け付けられれば署名を見ていない。`alg` や鍵の扱いは次回からの JWT で掘る。
+  - **コードの漏えい経路**: コールバックのページが外部の画像・スクリプト・CSS を読み込むかを Proxy の履歴で見て、その要求の `Referer` に `code` が載っていないかを確かめる。PKCE の無いモバイルアプリも記録する。
+- 出典: [Web Security Academy: How to prevent OAuth authentication vulnerabilities](https://portswigger.net/web-security/oauth/preventing) / [ZeroPath CVE Analysis](https://researcher.branch.zeropath.com/blog/cve-2026-45156-nextcloud-user-oidc-jwt-signature-bypass)
+
+<!-- bounty:end -->
+
 ## 日本国内のセキュリティ動向
 
 ### 国内インシデント・事故
