@@ -60,8 +60,8 @@ jobs:
         run: |
           mkdir -p out
           D="${{ steps.pick.outputs.date }}"
-          python video/build_videos.py --json "video/narration/${D}_news.json"        --out "out/${D}_news.mp4"
-          python video/build_videos.py --json "video/narration/${D}_portswigger.json" --out "out/${D}_portswigger.mp4"
+          python video/build_videos.py --json "video/narration/${D}_news.json" --out "out/${D}_news.mp4"
+          python video/build_neon.py   --json "video/narration/${D}_portswigger_neon.json" --out "out/${D}_portswigger.mp4"
 
       - name: Upload to YouTube (private) if configured
         env:
