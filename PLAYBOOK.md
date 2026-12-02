@@ -117,3 +117,21 @@
 - **手順**: `/callback` からトラバーサル（`.../callback/../../path`）で同ドメインの別パスに `redirect_uri` を向け、`code`/`token` を読める部品（オープンリダイレクト・クエリ/フラグメントを DOM に渡す JS・XSS・HTML インジェクション）を探す。自分のクライアントで `POST /token` に広い `scope` を足す／取得済みトークンで `/userinfo` に `scope` を足す。
 - **当たり**: 同ドメインの部品経由で値が外へ出る。応答や `/userinfo` に、同意していない広い `scope`/項目が返る。
 - **精査**: 発行トークンの実効 scope をログイン時の同意 scope と突き合わせ、差があればその分が検証漏れ。`Referer` に機微な値が載る経路も確認する。
+
+### OAuth 2.0 (6): 提供者の未検証の登録情報を信じる欠陥と、OpenID Connect の見分け方 (scope・claim・`id_token`)
+`機能` Proxy・Repeater・Decoder ・ [Academy](https://portswigger.net/web-security/oauth) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-03_security_digest.md#バグバウンティ実践)
+- **手順**: 自分の提供者アカウントのメールアドレスを、対象にある自分の別アカウントの値に変えてソーシャルログインし直す。Proxy の履歴で認可リクエストに `openid` の scope があるかを見て、無ければ Repeater で `openid` を足す／`response_type` を `id_token` に変える。返った `id_token` は Decoder で base64 デコードして claim を読む。
+- **当たり**: メールを変えただけで別アカウントに入れる（`sub` ではなくメールで引き当てている）。未検証のメールのソーシャルログインが既存アカウントに統合される。
+- **精査**: 必ず自分の 2 アカウント間で確かめる。提供者がメールを検証済みかを示す claim を返しているか、クライアントがそれを見ているかを切り分け、先回り登録（先にメールだけで登録）側の統合も確認する。
+
+### OAuth 2.0 (7): 認証なしの動的クライアント登録と `request_uri` で SSRF・検証回避を確かめる
+`機能` Proxy・Repeater（Collaborator は Pro。外向きの確認は自前の受け口 URL で代用） ・ [Academy](https://portswigger.net/web-security/oauth/openid) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-03_security_digest.md#バグバウンティ実践)
+- **手順**: Repeater で `/.well-known/openid-configuration` を取得し、`registration_endpoint` と `request_uri_parameter_supported` を控える。登録エンドポイントへ認証ヘッダー無しで最小の JSON を `POST`（許可された範囲で）。`logo_uri`・`jwks_uri` に自前の受け口 URL を入れ、`/authorize` に `request_uri` を足して受け口のログを見る。
+- **当たり**: 認証なしで `client_id` が返る。登録時や同意画面の表示・トークン要求のあとに受け口へサーバーからのアクセスが来る。設定に無いのに `request_uri` が取得される。
+- **精査**: 取得が来たら宛先の制限（内部アドレスやループバックの拒否）の有無を最小限で確かめ、応答が読めるか（blind か）を分ける。クエリでは拒否される `redirect_uri` が JWT の中だと通るかも見る。登録したテスト用クライアントは報告に記録する。
+
+### OAuth 2.0 (8): 防ぎ方をチェックリストにして、完全一致・`state` の結び付け・`id_token` の署名検証を確かめる
+`機能` Proxy・Repeater・Decoder（JWT の編集は手作業か無料の拡張 JWT Editor） ・ [Academy](https://portswigger.net/web-security/oauth/preventing) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-03_security_digest.md#バグバウンティ実践)
+- **手順**: Repeater で (a) `redirect_uri` の変形を 1 つずつ送る (b) `state` を消す／別セッションの値に替える (c) `/token` のコード交換で `redirect_uri` を省く・変える (d) 自分の `id_token` の中身を 1 か所変え、署名はそのままでクライアントへ渡す。Proxy の履歴でコールバックページが読み込む外部リソースの `Referer` を見る。
+- **当たり**: 変形した `redirect_uri` が通る。`state` 無し・別セッションの値で完了する。`/token` が `redirect_uri` 違いでもトークンを返す。改変した `id_token` でログインできる。`Referer` に `code` が載る。
+- **精査**: `id_token` は自分のアカウントの claim だけを変えて確かめる（他人の値にしない）。コードは 1 回使い切りなので、試行ごとに取り直して誤検知を除く。PKCE の無いモバイルアプリは別項目として記録する。
