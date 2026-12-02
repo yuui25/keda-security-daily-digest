@@ -1,0 +1,6 @@
+flowchart LR
+  B["ブラウザ"] -->|"code / token"| R{"redirect_uri の検証"}
+  R -->|"正規"| C["client.com/callback"]
+  R -->|"前方一致だけ / パーサー差<br/>重複 / localhost"| X["attacker.com"]:::atk
+  X -->|"code・token を横取り"| A["攻撃者"]:::atk
+  classDef atk fill:#3a1d19,stroke:#ff806b,color:#ffd6cd,stroke-width:2px;

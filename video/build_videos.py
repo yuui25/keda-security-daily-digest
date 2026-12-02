@@ -33,6 +33,14 @@ li small{display:block;font-size:30px;color:#9fb0c4;margin-top:8px;font-weight:4
 .foot{margin-top:auto;font-size:28px;color:#6b7a8d;display:flex;justify-content:space-between;border-top:1px solid #2c3746;padding-top:22px}
 .bar{height:10px;background:#8fb0ff;border-radius:6px;width:160px;margin-bottom:40px}
 .center{justify-content:center}
+.diagram{flex:1;display:flex;flex-direction:column;min-height:0;gap:22px}
+.diagram h2{font-size:50px;margin:2px 0 6px}
+.canvas{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.canvas img{max-width:100%;max-height:100%;object-fit:contain}
+.note{background:#1f2c49;border-radius:14px;padding:20px 30px;display:flex;flex-direction:column;gap:12px}
+.note .row{font-size:33px;line-height:1.4;display:flex;gap:16px;align-items:baseline}
+.note .row b{flex:none;color:#10151d;background:#8fb0ff;border-radius:8px;padding:2px 14px;font-size:26px}
+.note .row.when b{background:#f0b24a}
 """
 
 def esc(s): return htmllib.escape(str(s))
@@ -43,6 +51,18 @@ def scene_html(sc, foot_date):
         body = f'<div class="bar"></div><div class="kick">{esc(sc.get("kicker",""))}</div>' \
                f'<h1>{esc(sc.get("heading",""))}<span class="sub">{esc(foot_date)}</span></h1>'
         cls = "center"
+    elif sc.get("_img_abs"):
+        note = sc.get("note") or {}
+        rows = ""
+        if note.get("use"):
+            rows += f'<div class="row"><b>使い所</b><span>{esc(note["use"])}</span></div>'
+        if note.get("when"):
+            rows += f'<div class="row when"><b>いつ試す</b><span>{esc(note["when"])}</span></div>'
+        noteh = f'<div class="note">{rows}</div>' if rows else ""
+        body = f'<div class="diagram"><div class="kick">{esc(sc.get("kicker",""))}</div>' \
+               f'<h2>{esc(sc.get("heading",""))}</h2>' \
+               f'<div class="canvas"><img src="file://{sc["_img_abs"]}"></div>{noteh}</div>'
+        cls = ""
     else:
         lis = []
         for b in sc.get("bullets", []):
@@ -124,6 +144,11 @@ def main():
     scenes = data["scenes"]
     if a.scenes:
         scenes = scenes[:a.scenes]
+
+    jdir = os.path.dirname(os.path.abspath(a.json))
+    for sc in scenes:
+        if sc.get("image"):
+            sc["_img_abs"] = os.path.abspath(os.path.join(jdir, sc["image"]))
 
     work = tempfile.mkdtemp(prefix="kedavid_")
     try:

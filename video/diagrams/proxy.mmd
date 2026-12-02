@@ -1,0 +1,7 @@
+flowchart LR
+  subgraph W["承認済みドメイン client.com"]
+    CB["/callback"] --> OR["オープンリダイレクト等の踏み台"]:::atk
+  end
+  OR -->|"token を転送"| A["attacker.com"]:::atk
+  T["/token・/userinfo に scope を追加"]:::atk --> G["同意より広い権限のトークン"]:::atk
+  classDef atk fill:#3a1d19,stroke:#ff806b,color:#ffd6cd,stroke-width:2px;
