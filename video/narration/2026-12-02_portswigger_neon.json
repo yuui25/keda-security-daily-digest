@@ -179,24 +179,55 @@
       ]
     },
     {
-      "title": "結果：トークンが攻撃者へ",
+      "title": "奪ったトークンの実体",
       "chips": [
-        "成立"
+        "奪取"
       ],
-      "eyebrow": "TOKEN THEFT",
-      "chars": "both",
-      "diagram": {
-        "cable_label": "ログインは本物のまま",
-        "branch": true,
-        "branch_label": "改ざんした redirect_uri",
-        "attacker_label": "attacker.test"
+      "eyebrow": "WHAT YOU GET",
+      "log": {
+        "head": "attacker.test が受け取る URL",
+        "rows": [
+          "https://attacker.test/#",
+          {
+            "t": "access_token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ2aWN0aW0ifQ.s1Gx…（例）",
+            "hl": true
+          },
+          "&token_type=bearer&expires_in=3600"
+        ]
       },
-      "narration": "被害者が、いま作った細工のログインリンクを踏むと、ログイン自体は本物のグーグルで完了します。ところがトークンは、改ざんした戻り先、つまり攻撃者のサイトへ送られます。レスポンスタイプがトークンなので、値はユーアールエルのフラグメントに乗り、攻撃者のページのスクリプトが、そのまま読み取れます。これで攻撃者は、被害者としてログインできてしまう。乗っ取りの成立です。",
+      "note": "フラグメント（<code>#</code> 以降）はサーバーログに残らない。attacker.test のページの JS が <code>location.hash</code> から読み取る。これが奪った<b>アクセストークンの実体</b>。",
+      "narration": "では、奪ったトークンはどんな値で、どこに届くのか。被害者が踏むと、ブラウザはこのように、アクセストークンをユーアールエルのシャープ以降、フラグメントに付けて、attacker.test へ移動します。フラグメントはサーバーのログに残らず、attacker.test のページのジャバスクリプトが、ロケーション・ハッシュからこの値を読み取ります。これが、奪ったアクセストークンの実体です。",
       "captions": [
-        "送った細工リンクを被害者が踏む",
-        "ログインは本物のGoogleで完了",
-        "トークンは攻撃者のサイトへ",
-        "フラグメントを読んで乗っ取り"
+        "奪ったトークンの実体",
+        "attacker.test の # に access_token",
+        "サーバーログには残らない",
+        "JSがlocation.hashで読む"
+      ]
+    },
+    {
+      "title": "奪ったトークンの使い方",
+      "chips": [
+        "悪用"
+      ],
+      "eyebrow": "HOW IT'S USED",
+      "log": {
+        "head": "Repeater · 奪ったトークンで叩く",
+        "rows": [
+          "GET /userinfo HTTP/1.1",
+          "Host: provider.example",
+          {
+            "t": "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ2aWN0aW0ifQ.s1Gx…（例）",
+            "hl": true
+          }
+        ]
+      },
+      "note": "応答：<code>200 OK { \"email\":\"victim@example\", … }</code> ← <b>被害者本人として読める</b>。<br>さらにアプリのログインAPIにこのトークンを渡すと、<b>被害者のセッションCookie</b>が発行される＝ログイン完了。",
+      "narration": "次に、その値をどこに入れるか。奪ったアクセストークンを、オーソリゼーション・ベアラーのヘッダーに入れて、ユーザーインフォを叩きます。すると応答は二百、被害者本人のメールアドレスや識別子が返ってきます。さらに、アプリのログイン用のエーピーアイに、このトークンをそのまま渡せば、被害者のセッションクッキーが発行される。これでログインが完了し、乗っ取りの成立です。",
+      "captions": [
+        "どこに入れるか",
+        "Authorization: Bearer に入れて /userinfo",
+        "応答に被害者の情報が返る",
+        "ログインAPIに渡せばセッション発行"
       ]
     },
     {
