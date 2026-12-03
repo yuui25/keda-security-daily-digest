@@ -1,79 +1,89 @@
 {
-  "title": "OAuth 2.0 認証の弱点",
+  "title": "OAuthログインを乗っ取るまで",
   "date": "2026-12-02",
   "voice": "ja-JP-NanamiNeural",
   "scenes": [
     {
       "type": "title",
       "series": "OAUTH 2.0",
-      "eyebrow": "WEB SECURITY ACADEMY",
-      "title": "ログインの弱点を見る",
-      "chips": ["仕組み", "redirect_uri", "乗っ取り"],
-      "narration": "今日の勉強は、オーオース2.0、認証の弱点です。ソーシャルログインの裏側で何が起きているかを、図で追いながら見ていきます。どこが穴になり、ハッカーがどう横取りするのかを、順番に押さえましょう。",
-      "captions": ["OAuth 2.0 認証の弱点", "ソーシャルログインの裏側を", "図で追って理解する"]
+      "eyebrow": "A BUG BOUNTY SCENARIO",
+      "title": "ログインを乗っ取るまで",
+      "chips": ["診断", "redirect_uri", "乗っ取り"],
+      "narration": "今日は、オーオースのソーシャルログインが、実際の診断やバグバウンティでどう乗っ取られるのかを、ひとつのシナリオで追いかけます。あなたが診断者になったつもりで、バープの画面を見ながら進めましょう。",
+      "captions": ["OAuthログインを乗っ取るまで", "診断者になったつもりで", "Burp を見ながら追う"]
     },
     {
-      "type": "attack",
-      "title": "ログインの全体像",
-      "chips": ["仕組み"],
-      "eyebrow": "HOW IT WORKS",
-      "cable_label": "認可リクエスト",
-      "branch": false,
+      "title": "舞台：ソーシャルログインを見つける",
+      "chips": ["偵察"],
+      "eyebrow": "RECON",
+      "log": {
+        "head": "Burp Proxy · GET /authorize",
+        "rows": [
+          "response_type=token  client_id=1a2b3c",
+          {"t": "redirect_uri=https://client.example/callback", "hl": true},
+          "scope=openid  state=  (空)"
+        ]
+      },
+      "narration": "ある会員サイトに「グーグルでログイン」がありました。ボタンを押すと、バープのプロキシに、この最初のリクエストが流れます。注目はリダイレクトユーアールアイ。戻り先を指定する値で、しかもブラウザを通っています。ついでにステートが空なのも気になりますね。",
+      "captions": ["「Googleでログイン」を発見", "最初の /authorize を Burp で見る", "redirect_uri が戻り先を指定", "state が空なのも気になる"]
+    },
+    {
+      "title": "仮説：ブラウザを通る値は触れる",
+      "chips": ["仮説"],
+      "eyebrow": "HYPOTHESIS",
+      "diagram": {"cable_label": "redirect_uri はここを通る", "branch": false},
+      "narration": "コードやトークンは、プロバイダーからブラウザを経由して、リダイレクトユーアールアイの先へ届きます。つまりこの戻り先は、攻撃者が見て書き換えられる位置にあります。検証が甘ければ、届け先を自分のサーバーに変えられるかもしれない。これが仮説です。",
+      "captions": ["値はブラウザを経由して届く", "だから書き換えられる位置にある", "届け先を自分に変えられる？"]
+    },
+    {
+      "title": "試す：redirect_uri を書き換える",
+      "chips": ["検証"],
+      "eyebrow": "TAMPER",
+      "chars": "hacker",
+      "log": {
+        "head": "Burp Repeater · GET /authorize",
+        "rows": [
+          "response_type=token  client_id=1a2b3c",
+          {"t": "redirect_uri=https://client.example/callback", "hl": true}
+        ],
+        "edit": {
+          "before": "redirect_uri=https://client.example/callback",
+          "after": "redirect_uri=https://client.example/callback",
+          "inject": "&@attacker.test"
+        }
+      },
+      "narration": "そこでバープのリピーターに送り、リダイレクトユーアールアイを書き換えます。承認済みのドメインで始めたまま、末尾に別のホストをつなげるのがコツです。緑の部分が足した値。検証が前方一致だけなら、ここを通ってしまいます。重複指定やローカルホスト始まりも、同じ発想で試します。",
+      "captions": ["Repeater で redirect_uri を編集", "承認済みドメインで始めたまま", "末尾に別ホストを連結（緑）", "前方一致だけなら通る"]
+    },
+    {
+      "title": "結果：トークンが攻撃者へ",
+      "chips": ["成立"],
+      "eyebrow": "TOKEN THEFT",
       "chars": "both",
-      "narration": "まず全体の流れです。登場人物は、利用者のブラウザ、連携先のクライアント、そしてオーオースプロバイダー。ブラウザが認可を要求し、プロバイダーがリダイレクトユーアールアイへコードやトークンを返し、最後にクライアントが裏側でトークンを交換します。大事なのは、最初のやりとりはブラウザを通る、つまりハッカーが見たり書き換えたりできるということです。",
-      "captions": ["登場人物は3者", "ブラウザ・クライアント・プロバイダー", "やりとりはブラウザを通る", "だからハッカーが触れてしまう"]
+      "diagram": {
+        "cable_label": "正規の見た目のまま",
+        "branch": true,
+        "branch_label": "改ざんした redirect_uri",
+        "attacker_label": "attacker.test"
+      },
+      "narration": "被害者がこのリンクを踏むと、ログイン自体は本物のグーグルで完了します。けれどトークンは、改ざんした戻り先、つまり攻撃者のサーバーへ送られます。フラグメントに乗るトークンはそのまま読めるので、攻撃者は被害者としてログインできてしまう。アカウント乗っ取りの成立です。",
+      "captions": ["被害者がリンクを踏む", "ログインは本物のGoogleで完了", "でもトークンは攻撃者へ", "＝アカウント乗っ取り成立"]
     },
     {
-      "type": "attack",
-      "title": "トークンを信用する穴",
-      "chips": ["(3) クライアント側"],
-      "eyebrow": "IMPLICIT FLOW",
-      "cable_label": "token を POST",
-      "branch": true,
-      "branch_label": "userid を改ざん",
-      "attacker_label": "なりすまし成立",
-      "chars": "both",
-      "narration": "一つ目の穴は、連携する側の実装です。インプリシットでは、ブラウザがトークンと利用者IDをまとめてクライアントのサーバーに送ります。サーバーがその対応を確かめずに信用すると、ハッカーは利用者ID部分を他人に書き換えるだけで、その人になりすませます。さらにステートという値が無いと、被害者に連携を完了させる横取りも成立します。",
-      "captions": ["トークンとuseridを送る", "対応を照合せず信用すると", "useridを書き換えてなりすまし", "stateが無ければ横取りも"]
+      "title": "現実では：Booking.com の例",
+      "chips": ["実例"],
+      "eyebrow": "REAL WORLD",
+      "note": "<b>Booking.com（Salt Labs, 2023）</b>：Facebookログインで、登録していたのは origin だけ。パスは自由に変えられ、さらに同ドメインのオープンリダイレクトを踏み台に。response_type を code,token にして、フラグメントで両方を奪取。Booking アカウントで入れる Kayak にも波及した。",
+      "narration": "これは作り話ではありません。2023年のブッキングドットコムの事例では、フェイスブックログインで、登録されていたのはドメインだけ。パスは自由に変えられ、さらに同じドメイン内のオープンリダイレクトを踏み台にして、コードとトークンを奪われました。ブッキングのアカウントで入れるカヤックにも、被害が広がっています。",
+      "captions": ["これは実際に起きた", "Booking.com はパスだけ変えられた", "同ドメインの踏み台と組み合わせ", "Kayak にも波及"]
     },
     {
-      "type": "attack",
-      "title": "redirect_uri を崩す",
-      "chips": ["(4) 横取り"],
-      "eyebrow": "REDIRECT URI",
-      "cable_label": "code / token",
-      "branch": true,
-      "branch_label": "redirect_uri を改ざん",
-      "attacker_label": "attacker.com",
-      "chars": "both",
-      "narration": "二つ目は、コードやトークンの横取りです。これらはブラウザを通って、リダイレクトユーアールアイの示す先に届きます。検証が甘いと、ハッカーの用意した先へ届けさせられます。崩し方は、前方一致だけ、URLの解釈のずれ、同じパラメータの重複、そしてローカルホスト。フラグメントに乗るトークンは、そのまま奪われます。",
-      "captions": ["値はブラウザ経由で届く", "検証が甘いと攻撃先へ", "前方一致・パーサー差・重複・localhost", "トークンはそのまま奪われる"]
-    },
-    {
-      "type": "attack",
-      "title": "踏み台と scope",
-      "chips": ["(5) 応用"],
-      "eyebrow": "PROXY & SCOPE",
-      "cable_label": "正規ドメイン内",
-      "branch": true,
-      "branch_label": "同ドメインの踏み台で転送",
-      "attacker_label": "攻撃者ドメイン",
-      "chars": "both",
-      "narration": "三つ目は応用です。外部ドメインが直接使えなくても、承認済みドメインの中にオープンリダイレクトや危ないスクリプトがあれば、それを踏み台にトークンを外へ運べます。さらに、トークン交換やユーザーインフォにスコープを足すと、同意より広い権限を得られてしまう場合があります。",
-      "captions": ["外部が無理でも同ドメインの踏み台", "オープンリダイレクトやXSSを経由", "scopeを足して権限を拡大", "同意より広いトークンに"]
-    },
-    {
-      "type": "summary",
-      "title": "重点は 3 つ",
+      "title": "診断での一手",
       "chips": ["まとめ"],
-      "eyebrow": "CHECKLIST",
-      "points": [
-        {"main": "state の有無と紐付け", "sub": "無い／始めたブラウザに紐付かない を疑う"},
-        {"main": "redirect_uri の検証", "sub": "末尾追加・重複・localhost で転送先が変わるか", "crit": true},
-        {"main": "scope の照合", "sub": "同意した範囲より広がっていないか"}
-      ],
-      "narration": "まとめです。診断で重点的に見るのは三つ。ステートの有無と紐付け、リダイレクトユーアールアイの検証、そしてスコープの照合です。図で仕組みをつかんだら、バープで手を動かす手順はギットハブのプレイブックにあります。以上、今日の勉強でした。",
-      "captions": ["重点は3つ", "state の有無と紐付け", "redirect_uri の検証", "scope の照合", "手順はPLAYBOOK.mdへ"]
+      "eyebrow": "YOUR MOVE",
+      "note": "<b>redirect_uri</b> に末尾追加・別ホスト連結・重複・localhost を試し、<b>302 の転送先</b>が自分側に変わるか見る。あわせて <b>state</b> の有無と紐付け、<b>scope</b> の照合も確認。手を動かす手順は <b>PLAYBOOK.md</b> に。",
+      "narration": "最後に、あなたの一手です。リダイレクトユーアールアイに、末尾追加、別ホストの連結、重複、ローカルホストを試して、サーバーが応答する転送先が自分側に変わるかを見ます。あわせて、ステートの有無とスコープの照合も確認を。実際にバープで動かす手順は、ギットハブのプレイブックにまとめてあります。今日はここまで。",
+      "captions": ["あなたの一手", "redirect_uri の崩し方を試す", "転送先が自分側に変わるか", "state と scope も確認", "手順は PLAYBOOK.md へ"]
     }
   ]
 }
