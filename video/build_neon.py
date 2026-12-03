@@ -58,8 +58,13 @@ svg.scene{width:100%;height:auto;max-height:560px}
 .editbox .b{color:#ff8a8a;text-decoration:line-through}
 .editbox .a{color:#8df0b0;margin-top:8px}
 .editbox .inj{color:#39f0a0;font-weight:800;text-shadow:0 0 12px #39f0a0}
-.cap-note{font-size:34px;line-height:1.5;color:#dfe6ff;background:#1a1636aa;border-left:6px solid #8fb0ff;border-radius:12px;padding:20px 26px}
+.cap-note{font-size:34px;line-height:1.5;color:#dfe6ff;background:#1a1636aa;border-left:6px solid #8fb0ff;border-radius:12px;padding:22px 28px;word-break:break-word}
 .cap-note b{color:#8fb0ff}
+.cap-note .tlist{display:flex;flex-direction:column;gap:16px;margin-top:16px;font-size:31px;line-height:1.4}
+.cap-note .tlist .n{color:#b58bff;font-weight:800;margin-right:8px}
+.cap-note code{font-family:"Noto Sans Mono CJK JP","DejaVu Sans Mono",monospace;background:#0c0a1c;border:1px solid #4b3f7a;border-radius:6px;padding:2px 10px;color:#8df0b0;font-size:.92em;word-break:break-all}
+.cap-note .chk{margin-top:8px;color:#ffd9a0;font-size:31px}
+.cap-note .chk b{color:#ffcf87}
 /* キャラ(任意) */
 .charsrow{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
 .charsrow.one{justify-content:center}
