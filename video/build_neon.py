@@ -58,6 +58,8 @@ svg.scene{width:100%;height:auto;max-height:560px}
 .editbox .b{color:#ff8a8a;text-decoration:line-through}
 .editbox .a{color:#8df0b0;margin-top:8px}
 .editbox .inj{color:#39f0a0;font-weight:800;text-shadow:0 0 12px #39f0a0}
+.editbox .etag{color:#b58bff;font-size:26px;font-weight:800;margin:14px 0 4px}
+.editbox .etag:first-child{margin-top:0}
 .cap-note{font-size:34px;line-height:1.5;color:#dfe6ff;background:#1a1636aa;border-left:6px solid #8fb0ff;border-radius:12px;padding:22px 28px;word-break:break-word}
 .cap-note b{color:#8fb0ff}
 .cap-note .tlist{display:flex;flex-direction:column;gap:16px;margin-top:16px;font-size:31px;line-height:1.4}
@@ -156,12 +158,16 @@ def log_html(sc):
             rows += f'<div class="{"hl" if r.get("hl") else ""}">{esc(r["t"])}</div>'
         else:
             rows += f'<div>{esc(r)}</div>'
+    edits = lg.get("edits") or ([lg["edit"]] if lg.get("edit") else [])
     edit = ""
-    if lg.get("edit"):
-        e = lg["edit"]
-        inj = f'<span class="inj">{esc(e["inject"])}</span>' if e.get("inject") else ""
-        edit = (f'<div class="editbox"><div class="b">− {esc(e["before"])}</div>'
-                f'<div class="a">＋ {esc(e["after"])}{inj}</div></div>')
+    if edits:
+        blocks = ""
+        for e in edits:
+            inj = f'<span class="inj">{esc(e["inject"])}</span>' if e.get("inject") else ""
+            tag = f'<div class="etag">{esc(e["tag"])}</div>' if e.get("tag") else ""
+            bef = f'<div class="b">− {esc(e["before"])}</div>' if e.get("before") else ""
+            blocks += f'{tag}{bef}<div class="a">＋ {esc(e["after"])}{inj}</div>'
+        edit = f'<div class="editbox">{blocks}</div>'
     return (f'<div class="logpanel"><div class="loghead"><span class="d"></span>{esc(lg.get("head","Burp Repeater"))}</div>'
             f'<div class="logbody">{rows}</div>{edit}</div>')
 
