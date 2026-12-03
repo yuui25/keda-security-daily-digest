@@ -41,6 +41,61 @@ AI セキュリティでは、GitHub で検索上位に押し上げられた偽�
   - 横展開のコード検索: PHP の担当案件で `grep -rnE "unserialize\(" --include=*.php . | grep -v allowed_classes` を流し、利用者の入力 (設定・添付・Cookie) から届く呼び出しを洗い出す。
 - 出典: [研究者の解説 (vBulletin2Shell)](https://duartecsantos.github.io/posts/vbulletin2shell/) / [The Hacker News](https://thehackernews.com/2026/12/critical-vbulletin-flaw-gets-public.html)
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2026-12-04] JWT (1): トークンの信頼は署名だけ。構造 (header/payload/signature) と「なぜ破れるか」を押さえる
+- **種類**: JWT / なりすまし / 権限昇格
+- **今日の範囲**: JWT のトピック先頭 (What are JWTs? / JWT format / JWT signature / JWT vs JWS vs JWE) と、攻撃の全体像の 3 節 (What are JWT attacks? / impact / How do vulnerabilities arise?)。
+- **仕組みの肝**: JWT は `header.payload.signature` の 3 つを `.` で区切った形。header と payload は base64url でエンコードしただけ (暗号化ではない) なので、トークンを持つ者は中身を読めて、書き換えもできる。安全性は署名だけに乗っている。
+  - **署名の役割**: 発行サーバーが秘密鍵で header+payload をハッシュ (HMAC なら HS256 など) して署名を作る。1 バイトでも改ざんすると署名が合わなくなる、という前提で改ざんを検知する。鍵が無ければ正しい署名は作れない、が成り立って初めて成立する。
+  - **JWS と JWE**: 単に「JWT」と言うときはほぼ JWS (署名のみ) を指す。JWE は中身を暗号化する別物。Academy の教材も主に JWS を扱う。
+  - **典型的な claim**: payload には `sub` (利用者)、`role` や `isAdmin` (権限)、`exp` (期限)、`iss`・`email` などが入る。セッションを `sub`/`username` で引く実装や、`role`/`isAdmin` で認可する実装が、そのまま改ざんの狙い目になる。
+  - **なぜ破れるか**: 仕様が柔軟で実装者任せの部分が多く、よくテストされたライブラリでも誤用が起きる。たいていは「署名が正しく検証されていない」か「秘密鍵が漏れた・弱い」のどちらか。
+- **実例で見ると**: **無料 AI 提供サービスの API (il2cpp 氏、2025 年 8 月公開)**: 著者はパケットキャプチャと、本番で公開されていた Source Map からのソース復元で API を解析し、JWT の payload を書き換えても署名が無効なままリクエストが通ることを見つけた。payload を空や無効な値にしても受理された。さらにレート制限が IP やエンドポイントではなく JWT 内のユーザー情報に対して掛かっていたため、ユーザー情報を偽装するだけで制限を実質無効化できた。想定脅威として、認証なしの API 利用、ユーザー ID の総当たりによる他人の履歴閲覧、なりすまし、DoS を挙げている (報告後に修正済み)。「署名を検証しない」が Academy の言う impact (なりすまし・権限昇格) に直結する実物。
+- **自分の診断で試すこと**:
+  - **トークンを見分ける**: Cookie・`Authorization: Bearer`・ボディを Proxy で見て、`eyJ` で始まり `.` が 2 つある値を探す。Decoder で header と payload を base64url デコードし、`alg` と、セッション/認可に効く claim (`sub`・`role`・`isAdmin` など) を控える。
+  - **署名を見ているかの一撃**: payload の無害な claim を 1 文字だけ変え、署名はそのままで送る。通れば署名を検証していない (最優先の重大所見)。
+  - **どの claim で引いているか**: `sub`/`username` を自分の別アカウントの値に、`role`/`isAdmin` を昇格方向に変えて応答の違いを見る (この先は (2)(3) で署名を越えてから)。
+  - **漏れやすい前提を潰す**: Source Map やフロントの JS に鍵や発行ロジックが出ていないか、トークンが URL パラメータに載っていないかを確認する。
+- 出典: [Web Security Academy: JWT attacks](https://portswigger.net/web-security/jwt) / [Zenn (il2cpp)](https://zenn.dev/il/articles/9ac239f9426984)
+
+### [2026-12-04] JWT (2): 署名検証の不備。`decode()` と `verify()` の取り違え、`alg:none` の無署名トークン
+- **種類**: JWT / 署名検証 / alg:none
+- **今日の範囲**: Exploiting flawed JWT signature verification の節 (Accepting arbitrary signatures / Accepting tokens with no signature)。
+- **仕組みの肝**: サーバーは発行したトークンを覚えていない (自己完結型) ので、署名検証を外すと改ざんを止めるものが何も無くなる。検証不備は大きく 2 パターン。
+  - **検証関数の取り違え**: ライブラリは「検証する関数」と「デコードするだけの関数」を分けて持つ。Academy の例は Node.js の `jsonwebtoken` の `verify()` と `decode()`。開発者が受信トークンを誤って `decode()` だけに渡すと署名が一切確認されない。
+  - **`alg:none` (無署名)**: header の `alg` が検証アルゴリズムを指定する。ここは「まだ検証していない利用者入力をサーバーが信じる」点で本質的に危うい。`alg` を `none` にすると unsecured JWT として署名無しにできる。
+  - **フィルタの回避**: `none` を弾く実装は多いが、判定が文字列比較なので `None`・`nOnE` のような大文字小文字の混在や、想定外のエンコードですり抜けることがある。
+  - **無署名の形**: 署名を外しても payload の後ろの `.` (末尾のドット) は残す必要がある、と Academy は注意している。
+- **実例で見ると**: **`jsonwebtoken` ライブラリ (CVE-2022-23529、Unit 42、2023 年 1 月公開)**: Auth0 が保守する超定番の Node.js ライブラリ (当時 週 900 万 DL 超) の `verify()` に、検証関数そのものの穴が見つかった例。options で許可アルゴリズムを渡さない呼び方だと、`secretOrPublicKey` が正当な PEM か確認する前に、未検証のオブジェクトの `toString()` が呼ばれる。攻撃者がそのオブジェクトを制御できれば任意コード実行に至る (PoC でファイル書き込みを実証、`child_process` に変えれば RCE)。CVSS 7.6、影響は 8.5.1 以前、修正 9.0.0 で型チェックを追加。ただし前提 (攻撃者がシークレットマネージャ経由で鍵オブジェクトを握る) が厳しく、後にコミュニティの指摘で CVE 自体は撤回された。「検証関数を正しく呼べているか」を疑う教訓として有効。
+- **自分の診断で試すこと**:
+  - **任意署名の受理**: payload の `role`/`isAdmin` 等を変え、署名部分を適当な値 (または元のまま) にして送る。通れば `decode()` 相当で署名未検証。
+  - **`alg` を `none` に**: header を `{"alg":"none",...}` に書き換え、署名を空にし、末尾の `.` は残して送る。JWT Editor (無料拡張) の "Remove signature" が楽。
+  - **フィルタ回避**: `none` を弾かれたら `None`・`NONE`・`nOnE` など大文字小文字を変えて再送する。
+  - **許可アルゴリズムの固定を確認**: サーバーが期待する `alg` を固定しているか。`HS256` を別の値に変えてエラーの出方を見て、受理する `alg` の幅を把握する (RS256⇄HS256 の混同は (4) で扱う)。
+- 出典: [Web Security Academy: Exploiting flawed JWT signature verification](https://portswigger.net/web-security/jwt#exploiting-flawed-jwt-signature-verification) / [Unit 42 (Artur Oleyarsh)](https://unit42.paloaltonetworks.com/ja/jsonwebtoken-vulnerability-cve-2022-23529/)
+
+### [2026-12-04] JWT (3): 弱い HMAC 秘密鍵をオフラインで総当たり。既定値・サンプル鍵を hashcat で割る
+- **種類**: JWT / 秘密鍵 / 総当たり
+- **今日の範囲**: Brute-forcing secret keys と、下位の Brute-forcing secret keys using hashcat。
+- **仕組みの肝**: HS256 (HMAC+SHA-256) 等は「任意の文字列」を秘密鍵に使う。パスワードと同じで、短い・既定値・サンプルのままだと推測・総当たりで割れ、割れれば任意の header/payload を正しい署名付きで作れる。
+  - **割れる原因**: 既定値やプレースホルダを変え忘れる、ハードコードされたサンプル鍵付きのコード片をコピペする、といった運用ミス。
+  - **オフライン攻撃**: 署名検証はローカルで完結するので、サーバーに 1 回もリクエストせず手元で総当たりできる。防御側は気づけず、レート制限も効かない。
+  - **hashcat の使い方**: 有効な JWT 1 本とワードリストがあれば `hashcat -a 0 -m 16500 <jwt> <wordlist>` (`-m 16500` が JWT)。各候補で署名し直して元の署名と突き合わせ、一致すれば `<jwt>:<秘密鍵>` を表示する。Academy は既知の弱い鍵の一覧として Wallarm の `jwt.secrets.list` を挙げる。
+  - **その後**: 鍵が分かれば `role`/`isAdmin` 等を書き換えて再署名すればよい。鍵が極端に弱ければ 1 文字ずつの総当たりも成立する。
+- **実例で見ると**: **演習アプリ OopsSec Store の弱鍵チャレンジ (kOaDT 氏、2026 年 1 月公開。実サービスではなく意図的に脆弱な教材)**: 一般会員「Alice」でログインすると `authToken` という HTTP-only Cookie にセッション JWT が入り、jwt.io でデコードすると HS256・`role:"CUSTOMER"` が見えた。トークンをファイルに保存し、hashcat の attack mode 0 / hash mode 16500 を `rockyou.txt` に対して流すと、よくある単語だった秘密鍵がすぐ割れた (`jwt_tool -C` + rockyou でも同じ)。`role` を `CUSTOMER`→`ADMIN` に変え、割れた鍵で PyJWT により再署名して Cookie に戻すと `/admin` に到達できた。弱鍵→再署名→権限昇格の流れを手で再現できる例。対策として `openssl rand -base64 32` 相当の強いランダム鍵、環境変数での保管、`role` を DB 側で確認することが挙げられている。
+- **自分の診断で試すこと**:
+  - **HS 系かを確認**: header の `alg` が `HS256`/`HS384`/`HS512` なら総当たりの対象。RS/ES なら (4) の混同攻撃へ回す。
+  - **オフラインで総当たり**: 有効なトークン 1 本を保存し、`hashcat -m 16500` を弱い鍵の一覧 (Wallarm `jwt.secrets.list`) や `rockyou.txt` で流す。サーバーへは投げないので安全・高速。
+  - **割れたら最小限で確認**: 鍵が出たら JWT Editor に対称鍵として入れ、`sub`/`role`/`isAdmin` を 1 つだけ変えて再署名し、権限の違いが出るかを 1 回だけ確かめる。
+  - **誤検知を除く**: 短期間で期限切れになる値や、そもそも認可に使われていない claim を変えても意味が無い。どの claim がアクセス判断に効くかを先に切り分ける。
+- 出典: [Web Security Academy: Brute-forcing secret keys](https://portswigger.net/web-security/jwt#brute-forcing-secret-keys) / [kOaDT (OopsSec Store 演習)](https://koadt.github.io/oss-oopssec-store/posts/jwt-weak-secret-admin-bypass)
+
+<!-- bounty:end -->
+
 ## 日本国内のセキュリティ動向
 
 ### 国内インシデント・事故
