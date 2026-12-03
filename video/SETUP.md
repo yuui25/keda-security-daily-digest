@@ -20,14 +20,15 @@
 
 ### 1-1. API を有効化し OAuth クライアントを作る
 1. https://console.cloud.google.com/ でプロジェクトを作成（名前は何でも可）。
-2. 「API とサービス」→「ライブラリ」→ **YouTube Data API v3** を **有効化**。
-3. 「OAuth 同意画面」を **外部** で作成 → テストユーザーに **自分の Google アカウント** を追加（公開申請は不要）。
-4. 「認証情報」→「認証情報を作成」→ **OAuth クライアント ID** → 種類 **デスクトップアプリ**。
-5. 表示される **クライアント ID** と **クライアント シークレット** を控える。
+2. 検索窓で **YouTube Data API v3** を開いて **有効化**（請求先アカウント不要・無料。1 本のアップロード ≈ 1600 単位／既定 10,000 単位/日）。
+3. 「Google Auth Platform」→ **対象者を「外部」** で構成し、**「対象」→ テストユーザー**に **自分の Google アカウント** を追加（公開申請は不要）。
+4. 「クライアント」→「クライアントを作成」→ 種類 **ウェブ アプリケーション**（※ OAuth Playground を使うのでデスクトップではなく **ウェブ**）。
+   - **承認済みのリダイレクト URI** に `https://developers.google.com/oauthplayground` を**完全一致**（末尾スラッシュ無し）で追加。
+5. 表示される **クライアント ID** と **クライアント シークレット** を控える（この Web クライアントの値を 1-2・1-3 の両方で使う）。
 
 ### 1-2. リフレッシュトークンを取得する
 1. https://developers.google.com/oauthplayground/ を開く。
-2. 右上の歯車 ⚙ →「**Use your own OAuth credentials**」にチェック → 1-1 の ID／シークレットを入力。
+2. 右上の歯車 ⚙ →「**Use your own OAuth credentials**」にチェック → 1-1 の ID／シークレットを入力。あわせて **Access type = Offline** にする（リフレッシュトークンが出る）。
 3. 左の入力欄に次のスコープを貼って **Authorize APIs**：
    `https://www.googleapis.com/auth/youtube.upload`
 4. 自分の Google でログイン・許可 → 「**Exchange authorization code for tokens**」を押す。
