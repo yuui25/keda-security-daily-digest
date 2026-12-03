@@ -1,0 +1,161 @@
+{
+  "title": "JWTの署名を見ていないサーバーで管理者になるまで",
+  "date": "2026-12-04",
+  "voice": "ja-JP-NanamiNeural",
+  "scenes": [
+    {
+      "type": "title",
+      "series": "JWT ATTACKS",
+      "eyebrow": "SIGNATURE NOT VERIFIED",
+      "title": "署名を見ていないと、どうなるか",
+      "chips": ["alg", "署名検証", "権限昇格"],
+      "narration": "ジェイダブリューティー、ジョットは、署名だけが安全の頼りです。もしサーバーが署名を正しく確かめていなければ、トークンの中身を書き換えて、管理者になれてしまう。最初のリクエストから、そこまでを実際の手順で追います。",
+      "captions": ["JWTの信頼は署名だけ", "署名を見ていないと中身を書き換えられる", "最初の要求から権限昇格まで"]
+    },
+    {
+      "title": "最初のリクエストを見る",
+      "series": "JWT ATTACKS",
+      "chips": ["偵察"],
+      "eyebrow": "RECON",
+      "log": {
+        "head": "Burp Proxy · GET /api/me",
+        "rows": [
+          "GET /api/me HTTP/1.1",
+          {"t": "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJtZSIsInJvbGUiOiJ1c2VyIn0.<sig>", "hl": true},
+          "Host: app.example"
+        ]
+      },
+      "narration": "ログイン後のリクエストを見ます。手がかりは、オーソライゼーション・ベアラーの値。イーワイジェイで始まり、ドットが二つあれば、ジョットです。これを三つに分けてデコードします。",
+      "captions": ["Authorization: Bearer の値に注目", "eyJ で始まり . が2つ＝JWT", "header . payload . signature"]
+    },
+    {
+      "title": "トークンの中身をデコードする",
+      "series": "JWT ATTACKS",
+      "chips": ["デコード"],
+      "eyebrow": "DECODE",
+      "log": {
+        "head": "Decoder / JWT Editor",
+        "rows": [
+          "header  : {\"alg\":\"HS256\",\"typ\":\"JWT\"}",
+          {"t": "payload : {\"sub\":\"me\",\"role\":\"user\"}", "hl": true},
+          "signature: <base64url>（鍵がないと作れないはず）"
+        ]
+      },
+      "narration": "デコーダーや、無料の拡張ジョット・エディターで開くと、ヘッダーにアルゴリズム、エイチエス256。ペイロードに、利用者を表すサブと、権限を表すロール・ユーザーが入っていました。署名は、本来は秘密鍵がないと作れないはずの部分です。狙い目は、このロールの値です。",
+      "captions": ["header に alg=HS256", "payload に role=user", "署名は鍵がないと作れないはず", "狙いは role の値"]
+    },
+    {
+      "title": "本来あるべき姿と比べる",
+      "series": "JWT ATTACKS",
+      "chips": ["OK vs NG"],
+      "eyebrow": "GOOD vs BAD",
+      "note": "<div class=\"cmp\"><div class=\"col ok\"><div class=\"h\">本来あるべき姿</div><div class=\"it\">毎回 署名を verify で検証</div><div class=\"it\">期待する alg を固定</div><div class=\"it\">role は改ざん不可</div></div><div class=\"col ng\"><div class=\"h\">弱い実装</div><div class=\"it\">decode だけで署名を見ない</div><div class=\"it\">alg=none を受理</div><div class=\"it\">秘密鍵が弱い</div></div></div>",
+      "narration": "本来あるべき姿と比べます。安全な実装は、受け取ったトークンを毎回ベリファイで検証し、期待するアルゴリズムを固定し、ロールは改ざんできません。ところが弱い実装は、デコードだけで署名を見ない、アルゴリズム・ノンを受け入れる、あるいは秘密鍵が弱い、のどれかです。この三つが、今日の攻撃の入口になります。",
+      "captions": ["OK：毎回 verify・alg固定・改ざん不可", "NG：decode だけ・alg=none・弱い鍵", "3つのどれかが入口"]
+    },
+    {
+      "title": "なぜ署名だけが頼りなのか",
+      "series": "JWT ATTACKS",
+      "chips": ["仕組み"],
+      "eyebrow": "WHY IT MATTERS",
+      "chars": "hacker",
+      "note": "header と payload は <b>base64url でエンコードしただけ</b>（暗号化ではない）。<br>トークンを持つ者は中身を<b>読めて、書き換えもできる</b>。改ざんを止めているのは<b>署名の検証</b>だけ。<br>サーバーは発行したトークンを覚えていない＝<b>検証を外すと止める物が何も無い</b>。",
+      "narration": "なぜ署名だけが頼りなのか。ヘッダーとペイロードは、ベース64で符号化しただけで、暗号化ではありません。だからトークンを持つ者は、中身を読めるし、書き換えもできます。改ざんを止めているのは、署名の検証ただ一つ。しかもサーバーは、発行したトークンを覚えていないので、検証さえ外れれば、改ざんを止める物が何もなくなります。",
+      "captions": ["header/payload はエンコードだけ", "読めて書き換えもできる", "止めているのは署名の検証だけ", "検証を外すと止める物が無い"]
+    },
+    {
+      "title": "何を試すか",
+      "series": "JWT ATTACKS",
+      "chips": ["手口"],
+      "eyebrow": "WHAT TO TRY",
+      "note": "<div class=\"tlist\"><div><span class=\"n\">①</span>署名を見ているか：payload を<b>1文字だけ</b>変え、署名はそのまま送る</div><div><span class=\"n\">②</span><code>alg=none</code>：署名を空にし、末尾の<code>.</code>は残す（弾かれたら <code>None</code>/<code>nOnE</code>）</div><div><span class=\"n\">③</span>弱い鍵：HS系なら手元で<b>オフライン総当たり</b></div></div>",
+      "narration": "試すのは三つ。一つ、署名を見ているか。ペイロードを1文字だけ変えて、署名はそのまま送ります。二つ、アルゴリズム・ノン。署名を空にし、末尾のドットは残します。弾かれたら、大文字小文字を混ぜて再送します。三つ、鍵が弱ければ、手元でオフラインの総当たり。順にやってみます。",
+      "captions": ["①payload を1文字変え署名そのまま", "②alg=none（末尾の . は残す）", "③HS系なら鍵をオフライン総当たり"]
+    },
+    {
+      "title": "試す①：payload を書き換える",
+      "series": "JWT ATTACKS",
+      "chips": ["改ざん"],
+      "eyebrow": "TRY IT",
+      "chars": "hacker",
+      "log": {
+        "head": "Burp Repeater · GET /api/me",
+        "rows": [
+          "Authorization: Bearer <header>.<payload>.<signature>"
+        ],
+        "edit": {"before": "payload: {\"sub\":\"me\",\"role\":\"user\"}", "after": "payload: {\"sub\":\"me\",\"role\":\"admin\"}", "inject": "  ← 署名は元のまま（直さない）"}
+      },
+      "narration": "まず一つ目。ジョット・エディターで、ロールをユーザーからアドミンに変えます。ここで大事なのは、署名を直さないこと。もし署名を検証していれば、ここで必ずはじかれるはずです。そのまま送ってみます。",
+      "captions": ["role を user → admin に", "署名は元のまま直さない", "検証していれば弾かれるはず"]
+    },
+    {
+      "title": "結果と、alg=none も試す",
+      "series": "JWT ATTACKS",
+      "chips": ["当たり"],
+      "eyebrow": "RESULT",
+      "log": {
+        "head": "Response",
+        "rows": [
+          {"t": "200 OK  {\"role\":\"admin\", ...}", "hl": true},
+          "→ 署名を検証していない（decode 相当）",
+          "alg=none でも受理されれば同じ結論"
+        ]
+      },
+      "note": "署名を直していないのに<code>200</code>で管理者扱い＝<b>署名未検証</b>。<br>別経路として、header を <code>{\"alg\":\"none\"}</code> にして署名を空にし、末尾の<code>.</code>を残す「無署名トークン」も試す。弾かれたら <code>None</code>・<code>NONE</code>・<code>nOnE</code>（文字列判定の回避）。",
+      "narration": "結果です。署名を直していないのに、200が返り、管理者として扱われました。これで、署名を検証していないと分かります。別の経路として、ヘッダーのアルゴリズムをノンにして、署名を空にした無署名トークンも試します。弾かれたら、ノンの大文字小文字を混ぜる。文字列での判定なら、これですり抜けることがあります。",
+      "captions": ["200 で管理者扱い＝署名未検証", "alg=none の無署名も試す", "弾かれたら None/NONE/nOnE"]
+    },
+    {
+      "title": "鍵が弱いとき：オフライン総当たり",
+      "series": "JWT ATTACKS",
+      "chips": ["弱い鍵"],
+      "eyebrow": "WEAK SECRET",
+      "log": {
+        "head": "手元（Burp外） · hashcat",
+        "rows": [
+          "alg が HS256/384/512 なら対象",
+          {"t": "hashcat -a 0 -m 16500 <jwt> <wordlist>", "hl": true},
+          "→ 一致で  <jwt>:<秘密鍵>  を表示（再実行は --show）"
+        ]
+      },
+      "narration": "署名をきちんと検証していても、エイチエス系で秘密鍵が弱ければ、まだ崩せます。有効なトークンを1本保存し、手元のハッシュキャットで、既定値やよくある鍵の一覧に対して総当たりします。署名の検証はローカルで完結するので、サーバーには1回も送りません。だから安全で、速い。鍵が出れば、あとは自由に再署名できます。",
+      "captions": ["HS系＋弱い鍵なら崩せる", "hashcat -m 16500 でオフライン総当たり", "サーバーに送らず安全・高速", "鍵が出れば自由に再署名"]
+    },
+    {
+      "title": "奪った「管理者トークン」の実体",
+      "series": "JWT ATTACKS",
+      "chips": ["実体"],
+      "eyebrow": "WHAT YOU GOT",
+      "note": "手に入ったのは<b>サーバーが本物として受け取るジョット</b>。<br><code>role=admin</code> に加え、<code>sub</code> を他人の値にすれば<b>なりすまし</b>、<code>isAdmin=true</code> で<b>権限昇格</b>。<br>サーバーが状態を持たない分、<b>ログアウトでも無効化されにくい</b>のが怖い点。",
+      "narration": "奪ったものの実体は、サーバーが本物として受け取るジョットです。ロールをアドミンにするだけでなく、サブを他人の値にすればなりすまし、イズアドミンを真にすれば権限昇格。しかもサーバーが状態を持たないので、相手がログアウトしても無効になりにくい。ここが怖い点です。",
+      "captions": ["本物として通る JWT が手に入る", "sub 差し替えでなりすまし", "isAdmin=true で権限昇格", "ログアウトでも無効化されにくい"]
+    },
+    {
+      "title": "現実では：署名未検証の実例",
+      "series": "JWT ATTACKS",
+      "chips": ["実例"],
+      "eyebrow": "IN THE WILD",
+      "note": "<b>無料AI提供サービスのAPI</b>（il2cpp氏・2025年8月公開）：公開されていた Source Map からソースを復元し、<b>payload を改ざんしても署名が無効なまま通る</b>ことを確認。payload を空や無効値にしても受理された。<br>さらに<b>レート制限がJWT内のユーザー情報基準</b>だったため、情報を偽装して制限を実質無効化。報告後に修正。",
+      "narration": "現実の例です。ある無料のエーアイ提供サービスのエーピーアイで、調査者が、公開されていたソースマップからソースを復元し、ペイロードを改ざんしても署名が無効なまま通ることを突き止めました。ペイロードを空にしても受理されたそうです。しかもレート制限が、ジョットの中のユーザー情報を基準にしていたため、情報を偽装するだけで制限を実質無効化できました。報告後に修正されています。",
+      "captions": ["無料AI API（il2cpp氏・2025/08）", "payload 改ざんが署名無効でも通った", "レート制限がJWT内の情報基準", "偽装で制限を無効化"]
+    },
+    {
+      "title": "直し方（防御）",
+      "series": "JWT ATTACKS",
+      "chips": ["防御"],
+      "eyebrow": "HOW TO FIX",
+      "note": "<div class=\"tlist\"><div><span class=\"n\">1</span>受信ジョットは<b>毎回 verify</b>（decode だけで終えない）</div><div><span class=\"n\">2</span><b>期待する alg を固定</b>し、<code>none</code>と想定外のアルゴリズムを拒否</div><div><span class=\"n\">3</span>秘密鍵は<b>長くランダム</b>（例：32バイト以上）、既定値を使わない</div><div><span class=\"n\">4</span>最新のライブラリを使い、<code>exp</code>と<code>aud</code>も検証する</div></div>",
+      "narration": "直し方です。一つ、受け取ったジョットは毎回ベリファイで検証し、デコードだけで終えない。二つ、期待するアルゴリズムを固定し、ノンや想定外のアルゴリズムは拒否する。三つ、秘密鍵は長くランダムにし、既定値のまま使わない。四つ、最新のライブラリを使い、期限のイーエックスピーと、宛先のオーディエンスも検証する。",
+      "captions": ["①毎回 verify（decodeで終えない）", "②期待する alg を固定し none を拒否", "③鍵は長くランダム・既定値を使わない", "④exp と aud も検証する"]
+    },
+    {
+      "title": "チェックリスト",
+      "series": "JWT ATTACKS",
+      "chips": ["まとめ"],
+      "eyebrow": "CHECKLIST",
+      "note": "<div class=\"tlist\"><div><span class=\"n\">1</span>payload を1文字変え<b>署名そのまま</b>で通るか（署名未検証）</div><div><span class=\"n\">2</span><code>alg=none</code>・大文字小文字違いの無署名が通るか</div><div><span class=\"n\">3</span>HS系なら<b>弱い鍵をオフライン</b>で総当たり（Wallarm一覧/rockyou）</div><div><span class=\"n\">4</span>効くのは<b>認可に使う claim</b>か（role/isAdmin/sub）を先に見分ける</div></div>",
+      "narration": "最後にチェックリストです。一つ、ペイロードを1文字変え、署名そのままで通るか。二つ、アルゴリズム・ノンや、大文字小文字違いの無署名が通るか。三つ、エイチエス系なら、弱い鍵をオフラインで総当たりできるか。四つ、変えて効くのは、認可に使われる値、ロールやイズアドミン、サブかどうか。これを先に見分けると、誤検知を減らせます。詳しい手順は、ギットハブのプレイブックにまとめています。",
+      "captions": ["①署名そのままで通るか", "②alg=none・大文字小文字違い", "③HS系は弱い鍵をオフライン総当たり", "④効く claim を先に見分ける"]
+    }
+  ]
+}
