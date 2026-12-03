@@ -205,7 +205,42 @@ git push origin HEAD:main
 - 競合・権限エラーは手順 6・7 と同じ対処 (`git pull --rebase` / `add_repo`)。force push、`--no-verify` は禁止。
 - この手順は手順 7 (日報への追記) のあとに行う。失敗してもページと日報は更新済みなので、やり直さずに報告に書く。
 
-## 9. 最後の報告 (短く)
+## 9. 動画の台本を書く (main の video/narration/)
+
+毎朝、ニュースと勉強 (ポートスウィガー) の解説動画の台本を 2 本、JSON で書く。GitHub Actions が、この台本の push で自動的に動画化し、(設定済みなら) YouTube へ非公開アップロードする。**この手順ですることは台本を書いて main に push するだけ。** 動画化・音声合成・アップロードはしない (この環境では音声合成も YouTube も使えないため)。
+
+書くファイル (`repo/` = main):
+- `repo/video/narration/<today>_news.json` … ニュース解説 (横型)。道具 `video/build_videos.py` 用。
+- `repo/video/narration/<today>_portswigger_neon.json` … 実践 (勉強) のシナリオ (ネオン縦型)。道具 `video/build_neon.py` 用。
+
+### 書き方 (共通)
+- **体裁は既存の見本をそのまま真似る。** 見本: `repo/video/narration/2026-12-02_news.json` と `repo/video/narration/2026-12-02_portswigger_neon.json`。scenes の種類・キーは変えず、中身を今日の内容に差し替える。
+- JSON として正しいこと (`python3 -m json.tool` で確認)。`date` は today、`voice` は `ja-JP-NanamiNeural`。
+- 本文を読んでいない事実・推測は書かない (日報と、手順 3 で書いた実践欄の範囲で書く)。動く攻撃コード・完全なペイロードは書かない (プレースホルダのドメイン例・ダミー値で手法レベルに留める)。
+
+### ニュース (`<today>_news.json`)
+- 見本と同じく、タイトル + 「今日の要点」+「まず見る」+ 分野別 (AI セキュリティ / 国内 など) の数シーン。各シーンに `narration` (その場を説明する 1〜3 文) と `captions` (短い字幕 3〜4 行)。
+- 内容は日報のサマリと「まず見る」から。5 分前後。
+
+### 勉強シナリオ (`<today>_portswigger_neon.json`)
+- 手順 3 で深掘りした Academy のトピックを、1 つの診断シナリオにする。見本 (OAuth) と同じ流れ: タイトル → 最初のリクエスト (Burp ログ) → 本来あるべき姿と比較 → なぜ起きるか → 何を試すか (具体値) → 試す (値→値の before/after) → 奪った値の実体と使い方 → 実例 (日報か実践欄の実例) → 直し方 → チェックリスト。8 分前後。
+- `build_neon.py` のシーン部品を使う: `log` (Burp 風。`rows` と `edit` / `edits` で値→値)、`note` (説明・比較 `cmp`・手口リスト `tlist`)、`chars` ("hacker"/"both" は必要な場面だけ)、`diagram` / `delivery` (OAuth 系のときだけ)。トピックに合うシーンを選ぶ。
+- その日のトピックが OAuth 系でなければ、`diagram` / `delivery` は使わず、`log` + `note` + 比較中心でよい (見本 `repo/video/narration/sample_idor_neon.json` が例)。各シーンに `series` (画面上部のバッジ。例「ACCESS CONTROL」) を付ける。
+
+### push
+```
+cd repo
+git add video/narration/<today>_news.json video/narration/<today>_portswigger_neon.json
+git status --short
+git commit -m "video: <today> の台本"
+git push origin HEAD:main
+```
+- **main に足してよいのは `video/narration/<today>_*.json` だけ。** `git status --short` にそれ以外が出たら commit せず報告に書く。`video/` の道具 (`build_videos.py` / `build_neon.py` / `upload_youtube.py` / ワークフロー) は変更しない。
+- この push が、GitHub Actions の動画生成を自動で起動する (こちらでは起動も確認もしない)。失敗してもページ・日報は更新済みなので、やり直さず報告に書く。
+- 権限・競合は手順 6・7 と同じ対処。force push、`--no-verify` は禁止。
+- この手順は手順 8 のあとに行う。実践欄が 0 件だった日は、勉強シナリオは無理に作らず、ニュースの台本だけ書いて、報告にその旨を書く。
+
+## 10. 最後の報告 (短く)
 
 タスクの指示に最後のメッセージの形式が書かれている場合は、そちらに従う。無ければ次だけを書く。作業経過の説明は不要。
 
@@ -214,4 +249,5 @@ git push origin HEAD:main
 - 実践欄で扱った Web Security Academy のトピックと範囲、絡めた実例の取得先
 - GitHub の日報に実践欄を書き込めたか
 - PLAYBOOK.md (実践プレイブック) を更新できたか
+- 動画の台本 2 本 (ニュース / 勉強シナリオ) を書いて push できたか
 - 問題があった点 (取得できなかった巡回先、公開や push の失敗、実践欄が 0 件だった理由)
