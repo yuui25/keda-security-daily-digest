@@ -65,6 +65,16 @@ svg.scene{width:100%;height:auto;max-height:560px}
 .cap-note code{font-family:"Noto Sans Mono CJK JP","DejaVu Sans Mono",monospace;background:#0c0a1c;border:1px solid #4b3f7a;border-radius:6px;padding:2px 10px;color:#8df0b0;font-size:.92em;word-break:break-all}
 .cap-note .chk{margin-top:8px;color:#ffd9a0;font-size:31px}
 .cap-note .chk b{color:#ffcf87}
+.cap-note .cmp{display:flex;gap:18px}
+.cap-note .col{flex:1;border-radius:14px;padding:18px 20px;font-size:28px;line-height:1.45;background:#0d0a1a}
+.cap-note .col.ok{border:2px solid #39f0a0}
+.cap-note .col.ng{border:2px solid #ff6b6b}
+.cap-note .col .h{font-weight:900;font-size:30px;margin-bottom:12px}
+.cap-note .col.ok .h{color:#8df0b0}
+.cap-note .col.ng .h{color:#ff8a8a}
+.cap-note .col .it{margin-top:10px;color:#dfe6ff}
+.cap-note .col.ok .it::before{content:"○ ";color:#39f0a0}
+.cap-note .col.ng .it::before{content:"× ";color:#ff6b6b}
 /* キャラ(任意) */
 .charsrow{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
 .charsrow.one{justify-content:center}
@@ -118,6 +128,26 @@ def diagram_svg(sc):
             f'<circle class="pulse" r="11"><animateMotion dur="2.2s" begin="1.4s" repeatCount="indefinite"><mpath href="#cable"/></animateMotion></circle>'
             f'{atk}</svg>')
 
+def delivery_svg(sc):
+    return ('<svg class="scene" viewBox="0 0 1080 560" preserveAspectRatio="xMidYMid meet">'
+            '<rect class="boxr" x="56" y="110" rx="16" width="220" height="100"></rect>'
+            '<text class="dlabel" x="166" y="168" text-anchor="middle" fill="#ffd6d6">ハッカー</text>'
+            '<rect class="box" x="804" y="110" rx="16" width="220" height="100"></rect>'
+            '<text class="dlabel" x="914" y="168" text-anchor="middle">被害者</text>'
+            '<rect class="boxr" x="388" y="430" rx="16" width="304" height="100"></rect>'
+            '<text class="dlabel" x="540" y="488" text-anchor="middle" fill="#ffd6d6">attacker.test</text>'
+            '<path id="L" class="draw" d="M276 150 C470 96 620 96 804 150" fill="none" stroke="#8fb0ff" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"></path>'
+            '<path id="T" d="M900 210 C840 330 700 420 640 440" fill="none" stroke="#ff6b6b" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" opacity="0.5"></path>'
+            '<text class="dlabel" x="540" y="84" text-anchor="middle" fill="#bfe6ff" font-size="26">① 細工リンクを送る</text>'
+            '<text class="dlabel" x="804" y="332" fill="#ff9d9d" font-size="26">② トークンが届く</text>'
+            '<g><rect x="-30" y="-20" width="60" height="40" rx="5" fill="#15132e" stroke="#8fb0ff" stroke-width="2.5"/>'
+            '<path d="M-30 -16 L0 6 L30 -16" fill="none" stroke="#8fb0ff" stroke-width="2.5"/>'
+            '<animateMotion dur="2.6s" begin="0.3s" repeatCount="indefinite"><mpath href="#L"/></animateMotion></g>'
+            '<g><rect x="-62" y="-22" width="124" height="44" rx="22" fill="#241320" stroke="#ff6b6b" stroke-width="2.5"/>'
+            '<text x="0" y="9" text-anchor="middle" fill="#ff9d9d" font-size="24" font-family="monospace">#token</text>'
+            '<animateMotion dur="2.3s" begin="1.8s" repeatCount="indefinite"><mpath href="#T"/></animateMotion></g>'
+            '</svg>')
+
 def log_html(sc):
     lg = sc["log"]
     rows = ""
@@ -152,6 +182,7 @@ def note_html(sc):
 def scene_html(sc):
     main = ""
     if sc.get("diagram"): main += diagram_svg(sc)
+    if sc.get("delivery"): main += delivery_svg(sc)
     if sc.get("log"): main += log_html(sc)
     if sc.get("note"): main += note_html(sc)
     main += chars_html(sc)

@@ -46,6 +46,21 @@
       ]
     },
     {
+      "title": "本来あるべき姿と比べる",
+      "chips": [
+        "OK vs NG"
+      ],
+      "eyebrow": "GOOD vs BAD",
+      "note": "<div class=\"cmp\"><div class=\"col ok\"><div class=\"h\">本来あるべき姿</div><div class=\"it\">redirect_uri は完全一致で検証</div><div class=\"it\">state はランダムな値</div><div class=\"it\">response_type=code（裏で交換）</div></div><div class=\"col ng\"><div class=\"h\">このサイト</div><div class=\"it\">redirect_uri の検証が甘い</div><div class=\"it\">state が空</div><div class=\"it\">response_type=token（露出）</div></div></div>",
+      "narration": "本来あるべき姿と比べます。安全な実装では、リダイレクトユーアールアイは登録した値と完全一致で確かめ、ステートにはランダムな値が入り、レスポンスタイプはコードで、トークンは裏側で交換します。ところがこのサイトは、リダイレクトユーアールアイの検証が甘く、ステートが空、しかもレスポンスタイプがトークンで、トークンがブラウザにむき出しです。この三つのズレが、攻撃の入口になります。",
+      "captions": [
+        "本来あるべき姿と比べる",
+        "OK：完全一致・ランダムstate・code",
+        "NG：甘い検証・空state・token露出",
+        "3つのズレが入口になる"
+      ]
+    },
+    {
       "title": "なぜ state が空だと危ないか",
       "chips": [
         "state = CSRF対策"
@@ -124,14 +139,14 @@
       ]
     },
     {
-      "title": "攻撃者はこう仕掛ける",
+      "title": "細工リンクを作る",
       "chips": [
         "配送"
       ],
-      "eyebrow": "HOW IT'S DELIVERED",
+      "eyebrow": "CRAFT THE LINK",
       "chars": "hacker",
       "log": {
-        "head": "被害者に送られるログインURL",
+        "head": "被害者に送るログインURL",
         "rows": [
           "https://provider.example/authorize?",
           "response_type=token&client_id=1a2b3c",
@@ -141,13 +156,26 @@
           }
         ]
       },
-      "note": "<div class=\"tlist\"><div><span class=\"n\">①</span>改ざんした redirect_uri で <b>ログインURL</b> を 1 本組み立てる</div><div><span class=\"n\">②</span>その 1 本のリンクを <b>DM・メール・偽ページ</b>で被害者に送る</div><div><span class=\"n\">③</span>被害者は Google にログイン済み → 踏むと <code>#access_token</code> が <b>attacker.test</b> に届く</div></div>",
-      "narration": "攻撃者の仕掛けは単純です。まず、改ざんしたリダイレクトユーアールアイを使って、ログインのURLを一本組み立てます。あとは、そのリンクを、ディーエムやメール、偽のページで被害者に送るだけ。被害者はすでにグーグルにログイン済みなので、リンクを踏むと同意も自動で通り、トークンがフラグメントに乗って、攻撃者のサイトに届きます。攻撃者のページには、そのフラグメントを読んで記録する、小さなスクリプトが置いてあります。",
+      "narration": "攻撃者はまず、改ざんしたリダイレクトユーアールアイを使って、ログインのURLを一本組み立てます。これが、被害者に送る細工したリンクです。",
       "captions": [
-        "攻撃者の仕掛けは単純",
-        "改ざんしたredirect_uriでログインURLを作る",
-        "DM・メール・偽ページで送る",
-        "踏むとトークンがattacker.testへ"
+        "細工したログインURLを作る",
+        "改ざんしたredirect_uriを埋め込む",
+        "これが被害者に送るリンク"
+      ]
+    },
+    {
+      "title": "送って、踏ませる",
+      "chips": [
+        "配送"
+      ],
+      "eyebrow": "DELIVER",
+      "delivery": true,
+      "narration": "あとは、そのリンクを、ディーエムやメール、偽のページで被害者に送ります。被害者はすでにグーグルにログイン済みなので、踏むだけで同意も自動で通り、トークンがフラグメントに乗って、攻撃者のサイトに届きます。攻撃者のページには、そのフラグメントを読んで記録する、小さなスクリプトが置いてあります。",
+      "captions": [
+        "リンクをDM・メールで送る",
+        "被害者はログイン済み",
+        "踏むとトークンが攻撃者へ",
+        "攻撃者ページが#tokenを記録"
       ]
     },
     {
