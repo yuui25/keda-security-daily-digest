@@ -62,6 +62,12 @@ jobs:
           D="${{ steps.pick.outputs.date }}"
           python video/build_videos.py --json "video/narration/${D}_news.json" --out "out/${D}_news.mp4"
           python video/build_neon.py   --json "video/narration/${D}_portswigger_neon.json" --out "out/${D}_portswigger.mp4"
+          # 横展開サンプル(別トピック)。narration/sample_*_neon.json があればネオン形式で作る
+          for f in video/narration/sample_*_neon.json; do
+            [ -e "$f" ] || continue
+            base=$(basename "$f" .json)
+            python video/build_neon.py --json "$f" --out "out/${base}.mp4"
+          done
 
       - name: Upload to YouTube (private) if configured
         env:
