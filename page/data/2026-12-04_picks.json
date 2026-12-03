@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["system_input", "Gemini 4 Argon"],
+  "aisec": ["MIOU", "ReLeak", "mcp-server-git"],
+  "sec": ["Acronis Backup", "TeamCity", "conntrack", "Huntress"],
+  "cve": [],
+  "jp": ["KARTE の侵害", "ミズノ", "291JOBS"],
+  "jvn": ["JVN#12986769"]
+}

@@ -270,7 +270,25 @@
       "topic": "OAuth 2.0",
       "url": "https://portswigger.net/web-security/oauth/preventing",
       "section": "How to prevent OAuth authentication vulnerabilities のページ全体 (service providers / client applications)。OAuth 2.0 はここまでで完了"
+    },
+    {
+      "date": "2026-12-04",
+      "topic": "JWT",
+      "url": "https://portswigger.net/web-security/jwt",
+      "section": "トピック先頭: What are JWTs? / JWT format / JWT signature / JWT vs JWS vs JWE / What are JWT attacks? / impact / How do vulnerabilities to JWT attacks arise?"
+    },
+    {
+      "date": "2026-12-04",
+      "topic": "JWT",
+      "url": "https://portswigger.net/web-security/jwt",
+      "section": "Exploiting flawed JWT signature verification (Accepting arbitrary signatures / Accepting tokens with no signature = alg:none)"
+    },
+    {
+      "date": "2026-12-04",
+      "topic": "JWT",
+      "url": "https://portswigger.net/web-security/jwt",
+      "section": "Brute-forcing secret keys / Brute-forcing secret keys using hashcat"
     }
   ],
-  "next": "次のトピック JWT に入る: 最初のページ (https://portswigger.net/web-security/jwt) を開いて節と下位ページの並びを確かめ、冒頭 (What are JWTs? / JWT format / JWT signature / JWT vs JWS vs JWE / What are JWT attacks? / impact / How do vulnerabilities arise?) から順に進む。そのあと Exploiting flawed JWT signature verification 以降の節と、下位ページ (Working with JWTs in Burp Suite、algorithm confusion など) へ。"
+  "next": "JWT の続き: JWT header parameter injections (jwk / jku / kid / Other interesting header parameters cty・x5c) から。そのあと下位ページ JWT algorithm confusion (https://portswigger.net/web-security/jwt/algorithm-confusion: 対称/非対称・なぜ起きるか・公開鍵の入手と変換・JWT の改変と署名・既存トークンからの公開鍵導出) と How to prevent JWT attacks。JWT を終えたら次トピック ビジネスロジック (https://portswigger.net/web-security/logic-flaws) へ。"
 }
