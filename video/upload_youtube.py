@@ -21,8 +21,6 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
-SCOPES = ["https://www.googleapis.com/auth/youtube"]
-
 
 def find_or_create_playlist(yt, title):
     """title に一致する(自分の)再生リストを探し、無ければ非公開で作る。id を返す。"""
@@ -79,10 +77,12 @@ def main():
     path = sys.argv[3]
     playlist_title = sys.argv[4] if len(sys.argv) > 4 else ""
 
+    # scopes はあえて指定しない。指定するとトークンの保有権限と食い違ったとき
+    # 更新が invalid_scope で失敗する。未指定なら、そのトークンが実際に持つ権限
+    # (upload 専用 or youtube 全体) がそのまま使われる。
     creds = Credentials(
         token=None, refresh_token=rtok, client_id=cid, client_secret=csec,
         token_uri="https://oauth2.googleapis.com/token",
-        scopes=SCOPES,
     )
     yt = build("youtube", "v3", credentials=creds)
     body = {
