@@ -91,9 +91,23 @@ def main():
     }
     media = MediaFileUpload(path, chunksize=-1, resumable=True, mimetype="video/mp4")
     req = yt.videos().insert(part="snippet,status", body=body, media_body=media)
-    resp = None
-    while resp is None:
-        _, resp = req.next_chunk()
+    try:
+        resp = None
+        while resp is None:
+            _, resp = req.next_chunk()
+    except HttpError as e:
+        # YouTube の「1日のアップロード本数上限」等は、致命扱いにせず警告で流す
+        # (動画は artifact に残り、翌日の実行で再アップされる)。
+        reason = ""
+        try:
+            reason = e.error_details[0].get("reason", "") if e.error_details else ""
+        except Exception:
+            pass
+        if "uploadLimitExceeded" in str(e) or reason == "uploadLimitExceeded":
+            print("[upload] 警告: 本日のアップロード上限に達したためスキップ"
+                  "(動画は artifact に保存。翌日の実行で再アップされます)。")
+            return 0
+        raise
     vid = resp["id"]
     print(f"[upload] done: https://youtu.be/{vid}  (private)")
 
