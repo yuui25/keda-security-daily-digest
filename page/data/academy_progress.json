@@ -288,7 +288,25 @@
       "topic": "JWT",
       "url": "https://portswigger.net/web-security/jwt",
       "section": "Brute-forcing secret keys / Brute-forcing secret keys using hashcat"
+    },
+    {
+      "date": "2026-12-05",
+      "topic": "JWT",
+      "url": "https://portswigger.net/web-security/jwt",
+      "section": "JWT header parameter injections の冒頭 / Injecting self-signed JWTs via the jwk parameter / via the jku parameter"
+    },
+    {
+      "date": "2026-12-05",
+      "topic": "JWT",
+      "url": "https://portswigger.net/web-security/jwt",
+      "section": "Injecting self-signed JWTs via the kid parameter / Other interesting JWT header parameters (cty・x5c)"
+    },
+    {
+      "date": "2026-12-05",
+      "topic": "JWT",
+      "url": "https://portswigger.net/web-security/jwt/algorithm-confusion",
+      "section": "Algorithm confusion attacks のページ全体 (対称/非対称・なぜ起きるか・攻撃の 4 段階・既存トークンからの公開鍵導出)"
     }
   ],
-  "next": "JWT の続き: JWT header parameter injections (jwk / jku / kid / Other interesting header parameters cty・x5c) から。そのあと下位ページ JWT algorithm confusion (https://portswigger.net/web-security/jwt/algorithm-confusion: 対称/非対称・なぜ起きるか・公開鍵の入手と変換・JWT の改変と署名・既存トークンからの公開鍵導出) と How to prevent JWT attacks。JWT を終えたら次トピック ビジネスロジック (https://portswigger.net/web-security/logic-flaws) へ。"
+  "next": "JWT の残り: How to prevent JWT attacks / Additional best practice for JWT handling (https://portswigger.net/web-security/jwt の最後の 2 節。1 件にまとめる)。これで JWT は完了。続けて次トピック ビジネスロジック (https://portswigger.net/web-security/logic-flaws) の最初のページから 2 件 (最初のページを開いて節と下位ページ examples の並びを確かめ、順に進む)。"
 }

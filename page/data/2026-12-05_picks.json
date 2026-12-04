@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Qwen4-35B-A3B", "依存パッケージの脆弱性"],
+  "aisec": ["Alibaba Cloud の公式 CLI", "Bito", "run-gemini-cli"],
+  "sec": ["Azure API Management", "TeamCity", "Veeam Service Provider Console", "Metasploit の週次"],
+  "cve": [],
+  "jp": ["楽天証券", "大創産業", "CJDoor"],
+  "jvn": []
+}
