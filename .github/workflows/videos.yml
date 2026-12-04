@@ -5,6 +5,8 @@ name: KEDA 解説動画
 #  - 自動: 毎朝 cron（台本 JSON がその日付で存在するときだけ動画を作る）
 # YouTube Secrets（YT_CLIENT_ID / YT_CLIENT_SECRET / YT_REFRESH_TOKEN）が設定済みなら
 # 「非公開」でアップロード。未設定なら動画は Artifact として保存（手動DLで確認可）。
+# アップロード後、ニュース/実践それぞれの再生リストに自動で振り分ける
+# （再生リストは無ければ自動作成。youtube スコープのトークンが必要）。
 
 on:
   workflow_dispatch:
