@@ -101,14 +101,17 @@ def render_pngs(htmls, outdir):
         br.close()
     return paths
 
-def tts(text, voice, out_mp3, silent):
+def tts(text, voice, out_mp3, silent, rate="+0%"):
     if silent:
         dur = max(4.0, round(len(text) * 0.16, 2))
         subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono",
                         "-t", f"{dur}", "-q:a", "9", out_mp3], check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return dur
-    subprocess.run(["edge-tts", "--voice", voice, "--text", text, "--write-media", out_mp3], check=True)
+    cmd = ["edge-tts", "--voice", voice, "--text", text, "--write-media", out_mp3]
+    if rate and rate != "+0%":
+        cmd += ["--rate", rate]
+    subprocess.run(cmd, check=True)
     return probe_dur(out_mp3)
 
 def probe_dur(path):
@@ -160,6 +163,7 @@ def main():
 
     data = json.load(open(a.json, encoding="utf-8"))
     voice = data.get("voice", "ja-JP-NanamiNeural")
+    rate = data.get("rate", "+15%")   # ニュースは少しテンポ早め。JSON の "rate" で上書き可
     fdate = data.get("date", "")
     scenes = data["scenes"][:a.scenes] if a.scenes else data["scenes"]
     jdir = os.path.dirname(os.path.abspath(a.json))
@@ -176,7 +180,7 @@ def main():
         for i, sc in enumerate(scenes):
             group = pngs[idx:idx + counts[i]]; idx += counts[i]
             mp3 = os.path.join(work, f"a{i:02d}.mp3")
-            d = tts(sc["narration"], voice, mp3, a.silent)
+            d = tts(sc["narration"], voice, mp3, a.silent, rate)
             clip = os.path.join(work, f"c{i:02d}.mp4")
             scene_clip(group, mp3, clip, d)
             clips.append(clip)
