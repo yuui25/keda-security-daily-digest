@@ -39,6 +39,70 @@ AI セキュリティでは、Alibaba Cloud の公式 CLI がエラー応答で 
   - 横展開のコード検索: PHP の案件で `grep -rnE "ORDER BY .*\\\$_(POST|GET|REQUEST)|order by .*\\\$" --include=*.php` と、`file_path` / `filename` をそのまま `file_get_contents` / `file_put_contents` に渡すハンドラを洗い出す。
 - 出典: [VulnCheck「OpenEMR Under Siege」](https://www.vulncheck.com/blog/openemr-under-siege) / [BleepingComputer](https://www.bleepingcomputer.com/news/security/openemr-healthcare-software-bugs-exploited-for-credential-theft/) / [GHSA-cg8c-2v5q-29g7](https://github.com/openemr/openemr/security/advisories/GHSA-cg8c-2v5q-29g7) / [OpenEMR v8.5.0](https://github.com/openemr/openemr/releases/tag/v8_5_0)
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2026-12-05] JWT (4): ヘッダーの `jwk` / `jku` で「検証に使う鍵」を攻撃者が差し出せるかを確かめる
+- **種類**: JWT / jwk / jku / 署名検証
+- **今日の範囲**: JWT header parameter injections の冒頭と、Injecting self-signed JWTs via the jwk parameter / via the jku parameter の 2 節。
+- **仕組みの肝**: JWS の仕様で必須のヘッダーは `alg` だけだが、`jwk`・`jku`・`kid` のように「どの鍵で検証するか」をサーバーに伝える任意のヘッダーがある。ここは署名を検証する前の利用者入力なので、サーバーが鵜呑みにすると、攻撃者が自分の鍵で検証させられる。
+  - **`jwk` (鍵の埋め込み)**: 公開鍵を JWK 形式 (`kty`・`e`・`n`・`kid`) でトークン自身に埋め込める。本来は信頼する公開鍵の許可リストと照合すべきだが、設定を誤ったサーバーは埋め込まれた鍵をそのまま検証に使う。攻撃者は自分の RSA 鍵で署名し、対になる公開鍵を `jwk` に入れるだけでよい。
+  - **`jku` (鍵セットの URL)**: 鍵そのものではなく、JWK Set (`keys` という配列に JWK を並べた JSON) を置いた URL を指す。サーバーがその URL へ取りに行く実装だと、攻撃者が用意した鍵セットを読ませられる。正規の鍵セットは `/.well-known/jwks.json` に置かれることが多い。
+  - **ドメイン制限の抜け**: 堅い実装は信頼するドメインからしか取得しないが、URL の解釈の食い違いでこの制限を抜けられることがある (Academy は SSRF の許可リスト回避の節を参照先にしている)。
+  - **`kid` の整合**: 手で組むときは、ヘッダーの `kid` を埋め込んだ鍵の `kid` に合わせる必要がある場合がある。JWT Editor の Attack →「Embedded JWK」はこれを自動で合わせる。
+- **実例で見ると**:
+  - **Authlib (CVE-2026-27962、CVSS 9.1、2026 年 3 月公開)**: Python の OAuth / OIDC ライブラリ Authlib の JWS 実装で、デシリアライズ関数に `key=None` を渡すと、攻撃者が制御できる `jwk` ヘッダーの鍵で署名を検証していた。自分の鍵で署名して公開鍵を埋め込めば、認証・認可を回避できる。1.6.9 で修正。Academy の `jwk` の節そのままの欠陥が、2026 年にも広く使われるライブラリで出た例。
+  - **Cisco node-jose (CVE-2018-0114、CVSS 7.5)**: 0.11.0 より前は、JWS ヘッダーに埋め込まれた公開鍵を信頼して検証していた。未認証の攻撃者が元の署名を外し、自分の公開鍵を入れて自分の秘密鍵で署名し直せば受理された。同じ型の古典。
+  - **PyJWT の `PyJWKClient` (CVE-2026-48522、2.13.0 で修正)**: 鍵セットの URI をそのまま `urllib.request.urlopen()` に渡しており、`file://`・`ftp://`・`data:` も取得できた。アプリが `jku` の値をこのクライアントに渡す作りだと SSRF の面が広がり、さらに別の欠陥 (書き込める場所がある等) と組むとトークン偽造に届く、と勧告は条件付きで説明している。`jku` の取得先を絞らないと何が起きるかの実物。
+- **自分の診断で試すこと**:
+  - **ヘッダーを読む**: トークンの header をデコードし、`jwk`・`jku`・`kid`・`x5c` があるか、`alg` が RS / ES 系かを控える。無くても次の 2 つは試す (付けたら読む実装がある)。
+  - **`jwk` の埋め込み**: JWT Editor Keys で RSA 鍵を新規に作り、Repeater の JSON Web Token タブで自分のアカウントの無害な claim を 1 つ変え、Attack →「Embedded JWK」で署名して送る。受理されれば、埋め込み鍵を信頼している (重大)。
+  - **`jku` の取得**: 自分が管理するサーバーに自作の JWK Set を置き、`jku` をその URL にして同じ鍵で署名して送る。Community 版は Collaborator が無いので、自分のサーバーのアクセスログで「取りに来たか」を見る。取りに来て受理されれば当たり、取りに来るだけでも SSRF の入口として記録する。
+  - **ドメイン制限の強さ**: 弾かれたら、許可されていそうな正規ドメインを含む URL の書き方を変えて、判定と実際の取得先がずれないかを見る (SSRF の許可リスト回避と同じ観点)。
+  - **公開鍵の場所を控える**: `/.well-known/jwks.json` と `/jwks.json` を開き、鍵セットが公開されていれば保存する。(6) のアルゴリズム混同で使う。
+- 出典: [Web Security Academy: JWT header parameter injections](https://portswigger.net/web-security/jwt#jwt-header-parameter-injections) / [OSV (CVE-2026-27962 Authlib)](https://osv.dev/vulnerability/CVE-2026-27962) / [GitHub Advisory (CVE-2018-0114 node-jose)](https://github.com/advisories/GHSA-jfxm-w8g2-4rcv) / [OSV (CVE-2026-48522 PyJWT)](https://osv.dev/GHSA-993g-76c3-p5m4)
+
+### [2026-12-05] JWT (5): `kid` は開発者が決めたただの文字列。ファイルパスや SQL に流れていないか、`cty` / `x5c` も併せて見る
+- **種類**: JWT / kid / パストラバーサル
+- **今日の範囲**: Injecting self-signed JWTs via the kid parameter と、Other interesting JWT header parameters (`cty`・`x5c`) の 2 節。
+- **仕組みの肝**: `kid` (Key ID) は複数の鍵から 1 つを選ぶための識別子だが、JWS の仕様は中身の形を決めていない。開発者が DB の行やファイル名として使っていれば、そこが普通の入力値の脆弱性の入口になる。
+  - **`kid` でパストラバーサル**: `kid` をファイル名として鍵を読む実装で、ディレクトリをさかのぼる値を通すと、サーバー上の任意のファイルを検証鍵として使わせられる。
+  - **対称鍵 (HMAC) も受けると危険が増す**: サーバーが HS 系の署名も受け付けるなら、中身が予測できる固定のファイルを `kid` で指し、その中身を秘密鍵として署名すれば検証が通る。Academy は、Linux にほぼ必ずあり、読むと空文字列になる `/dev/null` を例に挙げる (空の鍵で署名すれば有効な署名になる)。
+  - **`kid` で SQL インジェクション**: 鍵を DB に置き `kid` で引く実装なら、`kid` が SQL インジェクションの入口になりうる。
+  - **`cty` (Content Type)**: 署名検証を越えたあと、`cty` を `text/xml` や `application/x-java-serialized-object` に変えると、パースするライブラリによっては XXE やデシリアライズの経路が開くことがある。
+  - **`x5c` (X.509 証明書チェーン)**: `jwk` と同じ発想で自己署名証明書を差し込めることがあり、X.509 のパース自体が脆弱性を生むこともある。Academy は詳細を範囲外とし、CVE-2017-2800 と CVE-2018-2633 を挙げるにとどめている。
+- **自分の診断で試すこと**:
+  - **`kid` の形を読む**: 値が UUID か、連番か、拡張子の付いたファイル名風か、パスの区切りを含むかを見る。ファイル名風・パス風ならファイル参照、短い ID なら DB 参照を疑う。
+  - **存在しない値を入れる**: `kid` を存在しない値に変えて送り、エラーの文言と応答時間の違いを見る。ファイルが無い旨のエラーやスタックトレースが出れば、参照先の種類が分かる。
+  - **さかのぼりの確認**: JWT Editor Keys で対称鍵を作り、`alg` を HS 系にして、`kid` を上位ディレクトリをさかのぼって空のファイルを指す値にし、空の鍵で署名して送る。自分のアカウントの claim のままで受理されれば当たり (拡張によっては空の鍵を登録できないので、その場合は代わりの値の入れ方を拡張の説明で確認する)。
+  - **SQL の確認**: `kid` に引用符を 1 つ足してエラーや応答差を見る。差が出たら、通常の SQL インジェクションの確認手順 (真偽で応答が変わるか) に進む。破壊的な文は送らない。
+  - **`cty` / `x5c` は「越えたあと」**: 署名検証を越えられた場合だけ、`cty` を付けて応答の変化を見る。変化があれば XXE・デシリアライズの確認に引き継ぐ。`x5c` があるトークンは証明書の検証 (発行者・チェーン) をしているかを報告の観点に入れる。
+- 出典: [Web Security Academy: Injecting self-signed JWTs via the kid parameter](https://portswigger.net/web-security/jwt#injecting-self-signed-jwts-via-the-kid-parameter)
+
+### [2026-12-05] JWT (6): アルゴリズム混同。RS256 のサーバーに「公開鍵を HMAC の秘密鍵にした HS256」を送って通るかを確かめる
+- **種類**: JWT / アルゴリズム混同 / RS256 / HS256
+- **今日の範囲**: 下位ページ Algorithm confusion attacks の全体 (対称 / 非対称、なぜ起きるか、攻撃の 4 段階、既存トークンからの公開鍵の導出)。
+- **仕組みの肝**: 開発者が想定したのと違うアルゴリズムで署名を検証させる攻撃 (key confusion とも呼ぶ)。成立すると、サーバーの秘密鍵を知らないまま任意の中身の有効なトークンを作れる。秘密鍵が強くても関係ない。
+  - **原因はライブラリの作り**: 多くのライブラリは、アルゴリズムを問わない 1 つの `verify(token, secretOrPublicKey)` を持ち、トークンの `alg` を読んで、RS256 なら渡された鍵を RSA 公開鍵として、HS256 なら HMAC の秘密鍵として使う。
+  - **開発者の思い込み**: 「うちは RS256 しか使わない」と考え、常にサーバーの公開鍵を `verify()` に渡す。そこへ `alg` を HS256 にしたトークンが来ると、公開鍵が HMAC の秘密鍵として使われる。公開鍵は公開情報なので、攻撃者も同じ鍵で署名できる。
+  - **4 段階**: (1) 公開鍵を手に入れる (`/jwks.json`・`/.well-known/jwks.json`) → (2) サーバーが手元に持つ形式に変換する → (3) payload を変え `alg` を HS256 にする → (4) その公開鍵を秘密鍵として HS256 で署名する。
+  - **1 バイトでも違うと通らない**: サーバーが検証に使うのは手元のコピー (ファイルや DB) で、公開している JWK とは形式が違うことがある。X.509 PEM か PKCS1 か、末尾の改行など見えない文字まで一致させる必要があり、形式を変えて試すことになる。
+  - **公開鍵が見つからないとき**: 既存のトークン 2 本から公開鍵を計算で導ける。Academy は silentsignal の `rsa_sign2n` にある `jwt_forgery.py` と、それを 1 コマンドにした Docker イメージ `portswigger/sig2n` を挙げる。`n` の候補ごとに X.509 と PKCS1 の鍵と確認用のトークンが出るので、Repeater で順に送り、受理された 1 つが正しい鍵。
+- **実例で見ると**:
+  - **PyJWT (CVE-2022-29217、2.4.0 で修正)**: PyJWT は HMAC の鍵として公開鍵らしい文字列 (`-----BEGIN PUBLIC KEY-----`・`ssh-rsa` など) を拒否していたが、この拒否リストに OpenSSH 形式の `ssh-ed25519` などが入っていなかった。アプリが `algorithms=jwt.algorithms.get_default_algorithms()` のように全アルゴリズムを許可していると、公開鍵のバイト列を HMAC の秘密鍵にした HS256 トークンが検証を通る。勧告の回避策は「受け付けるアルゴリズムを必ず明示する」。対策を入れたライブラリでも、鍵の形式の列挙漏れで混同が残った例。
+  - **C ライブラリ cjwt (CVE-2024-54150、PentesterLab の解説、2024 年 12 月)**: `cjwt_decode()` はアルゴリズムの引数を取らず、鍵をただのバイト列で受け取る。検証はトークンの `alg` で分岐し、HS256 なら同じバイト列を HMAC の鍵として使い、公開鍵が渡されたことを検出する確認が無かった。Academy の疑似コードと同じ構造がそのまま実在した例で、著者は「公開鍵は数本の署名から導けるので危険がさらに増す」とも指摘している。
+- **自分の診断で試すこと**:
+  - **対象かを決める**: header の `alg` が RS / ES 系なら対象。(2) で見た「受理する `alg` の幅」で HS 系が弾かれないサーバーは優先して試す。
+  - **公開鍵を集める**: `/jwks.json`・`/.well-known/jwks.json` を開き、`keys` 配列の JWK を保存する。見つからなければ、ログインし直して得たトークン 2 本から手元で導出する (`portswigger/sig2n`。サーバーへは送らないオフライン作業)。
+  - **鍵を変換して署名**: JWT Editor Keys で「New RSA Key」に JWK を貼り PEM で写す → Decoder で Base64 にする → 「New Symmetric Key」で作った鍵の `k` をその値に置き換えて保存。Repeater で `alg` を HS256 にし、自分のアカウントの無害な claim を 1 つ変えて、この対称鍵で署名して送る。
+  - **通らないときは形式を疑う**: X.509 PEM と PKCS1、末尾の改行の有無を変えて数通り試す。どれかで受理されれば当たり。全部駄目なら混同は成立しない可能性が高いと判断して記録する。
+  - **ソースがあれば 1 行で確認**: 検証の呼び出しで、受け付けるアルゴリズムを明示して固定しているか (許可リストを渡しているか)、同じ鍵の変数を HS と RS の両方に流していないかを見る。
+- 出典: [Web Security Academy: Algorithm confusion attacks](https://portswigger.net/web-security/jwt/algorithm-confusion) / [GitHub Advisory (CVE-2022-29217 PyJWT)](https://github.com/jpadilla/pyjwt/security/advisories/GHSA-ffqj-6fqr-9h24) / [PentesterLab (Louis Nyffenegger)](https://pentesterlab.com/blog/another-jwt-algorithm-confusion-cve-2024-54150)
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2026-12-04] MiniMax、2.74 兆パラメーターのマルチモーダル MoE「MiniMax M4」を発表。KV キャッシュの大半を SSD に置き、Huawei 950DT で稼働
