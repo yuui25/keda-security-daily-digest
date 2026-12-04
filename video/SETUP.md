@@ -30,7 +30,8 @@
 1. https://developers.google.com/oauthplayground/ を開く。
 2. 右上の歯車 ⚙ →「**Use your own OAuth credentials**」にチェック → 1-1 の ID／シークレットを入力。あわせて **Access type = Offline** にする（リフレッシュトークンが出る）。
 3. 左の入力欄に次のスコープを貼って **Authorize APIs**：
-   `https://www.googleapis.com/auth/youtube.upload`
+   `https://www.googleapis.com/auth/youtube`
+   （※ アップロードに加えて「再生リストへの自動振り分け」も行うため、`youtube.upload` ではなく、より広い `youtube` を使います。すでに `youtube.upload` だけで取得済みの場合は、このスコープで取り直して `YT_REFRESH_TOKEN` を更新してください。）
 4. 自分の Google でログイン・許可 → 「**Exchange authorization code for tokens**」を押す。
 5. 表示された **Refresh token** を控える。
 
