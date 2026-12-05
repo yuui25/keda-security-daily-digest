@@ -1,0 +1,28 @@
+{
+  "hide": [
+    "cve",
+    "deep"
+  ],
+  "ai": [
+    "Browser Use",
+    "Sierra"
+  ],
+  "aisec": [
+    "MCPJungle",
+    "LangChain4j",
+    "承認回避"
+  ],
+  "sec": [
+    "G.SKILL",
+    "dotCMS、SAML",
+    "Apache Solr",
+    "GL.iNet"
+  ],
+  "cve": [],
+  "jp": [
+    "バリュー HR",
+    "オートバックスセブン",
+    "LINE ヤフー"
+  ],
+  "jvn": []
+}

@@ -306,7 +306,25 @@
       "topic": "JWT",
       "url": "https://portswigger.net/web-security/jwt/algorithm-confusion",
       "section": "Algorithm confusion attacks のページ全体 (対称/非対称・なぜ起きるか・攻撃の 4 段階・既存トークンからの公開鍵導出)"
+    },
+    {
+      "date": "2026-12-06",
+      "topic": "JWT",
+      "url": "https://portswigger.net/web-security/jwt",
+      "section": "How to prevent JWT attacks / Additional best practice for JWT handling (ページの最後の 2 節)。JWT はここまでで完了"
+    },
+    {
+      "date": "2026-12-06",
+      "topic": "ビジネスロジック",
+      "url": "https://portswigger.net/web-security/logic-flaws",
+      "section": "最初のページ全体 (What are business logic vulnerabilities? / How do they arise? / impact / examples の案内 / How to prevent)"
+    },
+    {
+      "date": "2026-12-06",
+      "topic": "ビジネスロジック",
+      "url": "https://portswigger.net/web-security/logic-flaws/examples",
+      "section": "Examples のページの冒頭 / Excessive trust in client-side controls / Failing to handle unconventional input"
     }
   ],
-  "next": "JWT の残り: How to prevent JWT attacks / Additional best practice for JWT handling (https://portswigger.net/web-security/jwt の最後の 2 節。1 件にまとめる)。これで JWT は完了。続けて次トピック ビジネスロジック (https://portswigger.net/web-security/logic-flaws) の最初のページから 2 件 (最初のページを開いて節と下位ページ examples の並びを確かめ、順に進む)。"
+  "next": "ビジネスロジックの続き: https://portswigger.net/web-security/logic-flaws/examples の残り。(1) Making flawed assumptions about user behavior の 3 小節 (Trusted users won't always remain trustworthy / Users won't always supply mandatory input / Users won't always follow the intended sequence) を 1〜2 件、(2) Domain-specific flaws、(3) Providing an encryption oracle / Email address parser discrepancies。3 件に分けて進め、終われば次トピック 競合状態 (https://portswigger.net/web-security/race-conditions) へ。"
 }
