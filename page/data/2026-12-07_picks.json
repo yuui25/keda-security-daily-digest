@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["DeepSeek、初の正式な安全方針", "AI SDK 7.1"],
+  "aisec": ["LiteLLM プロキシ", "Obot", "SiYuan の AI 機能"],
+  "sec": ["Mixpanel", "GeoVision", "OpenSSH、開発版", "Principal Financial Group"],
+  "cve": [],
+  "jp": ["109 シネマズ", "アララメッセージ", "日本テニス協会"],
+  "jvn": []
+}
