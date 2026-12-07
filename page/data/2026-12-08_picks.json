@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Copilot Fusion", "Interoperable Context", "Harness Adapters"],
+  "aisec": ["CrowdStrike", "mcp-atlassian", "LiteLLM", "Pydantic AI"],
+  "sec": ["HashiCorp", "TeamViewer", "Formbox", "Apache Submarine"],
+  "cve": [],
+  "jp": ["SEIBU PRINCE CLUB", "applog", "Supabase"],
+  "jvn": []
+}
