@@ -342,7 +342,25 @@
       "topic": "ビジネスロジック",
       "url": "https://portswigger.net/web-security/logic-flaws/examples",
       "section": "Providing an encryption oracle / Email address parser discrepancies (ページの最後の 2 節)。ビジネスロジックはここまでで完了"
+    },
+    {
+      "date": "2026-12-08",
+      "topic": "競合状態 (Race conditions)",
+      "url": "https://portswigger.net/web-security/race-conditions",
+      "section": "ページ冒頭 (競合状態とは・race window) / Limit overrun race conditions (クーポン二重適用の例・TOCTOU・ギフト券/評価/残高/CAPTCHA/レート制限の変種)"
+    },
+    {
+      "date": "2026-12-08",
+      "topic": "競合状態 (Race conditions)",
+      "url": "https://portswigger.net/web-security/race-conditions",
+      "section": "Detecting and exploiting limit overrun race conditions with Burp Repeater (並列送信・HTTP/2 単一パケット攻撃・20〜30 件) / with Turbo Intruder (BURP2 エンジン・gate)"
+    },
+    {
+      "date": "2026-12-08",
+      "topic": "競合状態 (Race conditions)",
+      "url": "https://portswigger.net/web-security/race-conditions",
+      "section": "Hidden multi-step sequences (隠れた途中状態・2FA の例) / Methodology (predict / probe / prove)"
     }
   ],
-  "next": "次トピック 競合状態 (Race conditions): https://portswigger.net/web-security/race-conditions の先頭から。最初のページを開いて節の並びを確かめ、(1) 冒頭 / Limit overrun race conditions、(2) Detecting and exploiting limit overrun race conditions with Burp Repeater / Turbo Intruder、(3) Hidden multi-step sequences / Methodology の順に 3 件ずつ進める。Stripe の割引の実例 (12/06・12/07 で使用済み) は繰り返さない。"
+  "next": "競合状態の続き: https://portswigger.net/web-security/race-conditions を、(1) Multi-endpoint race conditions (basket の例・aligning race windows・connection warming・rate/resource limit の悪用)、(2) Single-endpoint race conditions / Session-based locking mechanisms、(3) Partial construction race conditions / Time-sensitive attacks / How to prevent の順に 3 件ずつ進める。GitLab CVE-2022-4037 と Worldcoin の実例 (12/08 で使用済み) は繰り返さない。"
 }
