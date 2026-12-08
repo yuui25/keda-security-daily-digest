@@ -360,7 +360,25 @@
       "topic": "競合状態 (Race conditions)",
       "url": "https://portswigger.net/web-security/race-conditions",
       "section": "Hidden multi-step sequences (隠れた途中状態・2FA の例) / Methodology (predict / probe / prove)"
+    },
+    {
+      "date": "2026-12-09",
+      "topic": "競合状態 (Race conditions)",
+      "url": "https://portswigger.net/web-security/race-conditions",
+      "section": "Multi-endpoint race conditions / Aligning multi-endpoint race windows / Connection warming / Abusing rate or resource limits"
+    },
+    {
+      "date": "2026-12-09",
+      "topic": "競合状態 (Race conditions)",
+      "url": "https://portswigger.net/web-security/race-conditions",
+      "section": "Single-endpoint race conditions / Session-based locking mechanisms"
+    },
+    {
+      "date": "2026-12-09",
+      "topic": "競合状態 (Race conditions)",
+      "url": "https://portswigger.net/web-security/race-conditions",
+      "section": "Partial construction race conditions / Time-sensitive attacks / How to prevent race condition vulnerabilities。競合状態トピックはここまでで完了"
     }
   ],
-  "next": "競合状態の続き: https://portswigger.net/web-security/race-conditions を、(1) Multi-endpoint race conditions (basket の例・aligning race windows・connection warming・rate/resource limit の悪用)、(2) Single-endpoint race conditions / Session-based locking mechanisms、(3) Partial construction race conditions / Time-sensitive attacks / How to prevent の順に 3 件ずつ進める。GitLab CVE-2022-4037 と Worldcoin の実例 (12/08 で使用済み) は繰り返さない。"
+  "next": "競合状態 (Race conditions) のトピックは完了。次は order の次のトピック『SSRF』 https://portswigger.net/web-security/ssrf に進む。(1) ページ冒頭 (SSRF とは・影響) と Server-side request forgery against the server itself、(2) against other back-end systems、(3) Circumventing common SSRF defenses (ブラックリスト回避・ホワイトリスト回避・オープンリダイレクト経由) の順に 3 件ずつ。実例は GitLab CVE-2022-4037・Worldcoin・Pinterest・Logto・Stripe (競合状態で使用済み) を繰り返さず、SSRF の報告を新たに探す。"
 }
