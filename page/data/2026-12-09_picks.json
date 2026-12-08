@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["SWE-Fuzz", "SQLite 3.55.0"],
+  "aisec": ["531 ドメイン", "MCP サーバー・エージェント関連", "プロンプトインジェクションも"],
+  "sec": ["Microsoft の 12 月の月例更新", "Exchange の OWA のゼロデイ", "Fortra", "Linux カーネルに 9 年前"],
+  "cve": [],
+  "jp": ["PAL CLOSET", "PWM 日本証券", "i-entry"],
+  "jvn": ["41107759"]
+}
