@@ -89,7 +89,8 @@ jobs:
           # 第4引数 = 再生リスト名（無ければ自動作成）。実践とペネトレで振り分け
           # ニュース解説は一旦停止（再開するときは次の行のコメントを外す）
           # python video/upload_youtube.py "KEDA ニュース解説 ${D}" "KEDA Daily Digest のニュース解説（自動生成・非公開）" "out/${D}_news.mp4" "KEDA ニュース解説"
-          python video/upload_youtube.py "$PS_TITLE" "Web Security Academy の実践解説（自動生成・非公開）｜${D}" "out/${D}_portswigger.mp4" "KEDA 実践解説（PortSwigger）"
+          # [一時] 2026-12-09 のみ: 実践は既にアップ済みのため再アップしない（直後の commit で戻す）
+          # python video/upload_youtube.py "$PS_TITLE" "Web Security Academy の実践解説（自動生成・非公開）｜${D}" "out/${D}_portswigger.mp4" "KEDA 実践解説（PortSwigger）"
           # ペネトレ・シナリオ 最大 3 本（その日の動画があるものだけ。再生リストは「KEDA ペネトレ」）
           for suf in "" 2 3; do
             mp4="out/${D}_adpentest${suf}.mp4"; js="video/narration/${D}_adpentest${suf}_neon.json"
