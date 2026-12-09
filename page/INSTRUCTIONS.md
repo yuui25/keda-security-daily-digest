@@ -207,34 +207,35 @@ git push origin HEAD:main
 
 ## 9. 動画の台本を書く (main の video/narration/)
 
-毎朝、解説動画の台本を 3 本、JSON で書く。GitHub Actions が、この台本の push で自動的に動画化し、(設定済みなら) YouTube へ非公開アップロードする。**この手順ですることは台本を書いて main に push するだけ。** 動画化・音声合成・アップロードはしない (この環境では音声合成も YouTube も使えないため)。
+毎朝、解説動画の台本を **4 本** (実践 1 + ペネトレ 3)、JSON で書く。GitHub Actions が、この台本の push で自動的に動画化し、(設定済みなら) YouTube へ非公開アップロードする。**この手順ですることは台本を書いて main に push するだけ。** 動画化・音声合成・アップロードはしない (この環境では音声合成も YouTube も使えないため)。
 
 書くファイル (`repo/` = main):
-- `repo/video/narration/<today>_news.json` … ニュース解説 (横型)。道具 `video/build_videos.py` 用。
-- `repo/video/narration/<today>_portswigger_neon.json` … 実践 (勉強) のシナリオ (ネオン縦型)。道具 `video/build_neon.py` 用。
-- `repo/video/narration/<today>_adpentest_neon.json` … ペネトレ・シナリオ (ネオン縦型)。道具 `video/build_neon.py` 用。再生リストは「KEDA ペネトレ」。
+- `repo/video/narration/<today>_portswigger_neon.json` … 実践 (勉強) のシナリオ (ネオン縦型)。道具 `video/build_neon.py` 用。再生リストは「KEDA 実践解説（PortSwigger）」。
+- `repo/video/narration/<today>_adpentest_neon.json` … ペネトレ・シナリオ 1 本目 (ネオン縦型)。再生リストは「KEDA ペネトレ」。
+- `repo/video/narration/<today>_adpentest2_neon.json` … ペネトレ・シナリオ 2 本目。
+- `repo/video/narration/<today>_adpentest3_neon.json` … ペネトレ・シナリオ 3 本目。
+- **ニュース解説 (`<today>_news.json`) は一旦停止中 (2026-12-09〜、本人の希望)。** 書かない。ニュースの中身はページと GitHub 日報に残る。再開したくなったら、この欄とワークフロー (`.github/workflows/videos.yml`) のニュース行のコメントを戻す。
 
 ### 書き方 (共通)
 - **体裁は既存の見本をそのまま真似る。** 見本: `repo/video/narration/2026-12-02_news.json` と `repo/video/narration/2026-12-02_portswigger_neon.json`。scenes の種類・キーは変えず、中身を今日の内容に差し替える。
 - JSON として正しいこと (`python3 -m json.tool` で確認)。`date` は today、`voice` は `ja-JP-NanamiNeural`。
 - 本文を読んでいない事実・推測は書かない (日報と、手順 3 で書いた実践欄の範囲で書く)。動く攻撃コード・完全なペイロードは書かない (プレースホルダのドメイン例・ダミー値で手法レベルに留める)。
 
-### ニュース (`<today>_news.json`)
-- 見本と同じく、タイトル + 「今日の要点」+「まず見る」+ 分野別 (AI セキュリティ / 国内 など) の数シーン。各シーンに `narration` (その場を説明する 1〜3 文) と `captions` (短い字幕 3〜4 行)。
-- 内容は日報のサマリと「まず見る」から。5 分前後。
+### ニュース (`<today>_news.json`) — 一旦停止中
+- 2026-12-09 から停止 (本人の希望で、ペネトレを 1 日 3 本にするため)。**この台本は書かない。** 再開する場合のみ: タイトル + 「今日の要点」+「まず見る」+ 分野別の数シーン、内容は日報のサマリから、5 分前後 (見本 `2026-12-02_news.json`)。あわせてワークフローのニュース行のコメントを戻すこと。
 
 ### 勉強シナリオ (`<today>_portswigger_neon.json`)
 - 手順 3 で深掘りした Academy のトピックを、1 つの診断シナリオにする。見本 (OAuth) と同じ流れ: タイトル → 最初のリクエスト (Burp ログ) → 本来あるべき姿と比較 → なぜ起きるか → 何を試すか (具体値) → 試す (値→値の before/after) → 奪った値の実体と使い方 → 実例 (日報か実践欄の実例) → 直し方 → チェックリスト。8 分前後。
 - `build_neon.py` のシーン部品を使う: `log` (Burp 風。`rows` と `edit` / `edits` で値→値)、`note` (説明・比較 `cmp`・手口リスト `tlist`)、`chars` ("hacker"/"both" は必要な場面だけ)、`diagram` / `delivery` (OAuth 系のときだけ)。トピックに合うシーンを選ぶ。
 - その日のトピックが OAuth 系でなければ、`diagram` / `delivery` は使わず、`log` + `note` + 比較中心でよい (見本 `repo/video/narration/sample_idor_neon.json` が例)。各シーンに `series` (画面上部のバッジ。例「ACCESS CONTROL」) を付ける。
 
-### ペネトレ・シナリオ (`<today>_adpentest_neon.json`)
-『マルウェア感染を想定した AD 環境への assumed-breach ペネトレ』を題材に、偵察→列挙→初期侵入→権限昇格→横展開→永続化→証跡/持ち出し を **1 つの完結したシナリオ**にして 1 日 1 本。勉強シナリオ (ポートスウィガー) とは別物で、日報・Academy の内容とも重ならない独立の連載。
+### ペネトレ・シナリオ (`<today>_adpentest_neon.json` / `_adpentest2_neon.json` / `_adpentest3_neon.json`)
+『マルウェア感染を想定した AD 環境への assumed-breach ペネトレ』を題材に、偵察→列挙→初期侵入→権限昇格→横展開→永続化→証跡/持ち出し を **1 つの完結したシナリオ**にして、**1 日 3 本** (本人の希望, 2026-12-09〜)。勉強シナリオ (ポートスウィガー) とは別物で、日報・Academy の内容とも重ならない独立の連載。
 
-**視聴者は AD 診断・ペネトレの基礎をまだ固めていない。** だから「手法の流れ」を駆け足で見せるのではなく、**基礎用語・ツールの使い方・出力の読み方を、図とサンプル出力で、ゆっくり噛み砕く**ことを最優先にする (本人の希望, 2026-12-09 改訂)。文字だけの説明にしない。
+**視聴者は AD 診断・ペネトレの基礎をまだ固めていない。** だから「手法の流れ」を駆け足で見せるのではなく、**基礎用語・ツールの使い方・出力の読み方を、図とサンプル出力で、ゆっくり噛み砕く**ことを最優先にする。文字だけの説明にしない。
 
 - **冒頭に個人的な背景や日付の話 (「1 月の業務に向けて」など) は入れない。** タイトルの次は、その日の技術トピックと assumed-breach の前提から淡々と入る。
-- **進み具合は `viewer/page/data/adpentest_progress.json` で管理する。** `order` の先頭から順に 1 日 1 シナリオ。毎回これを読み、済んだものは繰り返さない。1 シナリオが大きいときは 1 つの手法 (例: Kerberoasting だけ) に絞って、その分みっちり基礎と出力を見せてよい。
+- **進み具合は `viewer/page/data/adpentest_progress.json` で管理する (`per_day` = 3)。** `order` の先頭から順に、**1 日 3 シナリオ**を選ぶ。毎回これを読み、`done` に入っているものは繰り返さない。3 本はそれぞれ別ファイル (`_adpentest_neon.json`・`_adpentest2_neon.json`・`_adpentest3_neon.json`) に書き、**各本ごとに、そのシナリオの `refs` を WebSearch の結果から開いて読んでから**書く (3 本まとめて記憶で書かない)。`order` の最後 (36 本) まで終えたら、`next` の指示どおり新しいシナリオを足して続ける。1 シナリオが大きいときは 1 つの手法に絞って、その分みっちり基礎と出力を見せてよい。
 - **素材は必ず自分で読む。** その日のシナリオの `refs` (MITRE ATT&CK などの URL) を、WebSearch (`allowed_domains: ["attack.mitre.org"]` など) の結果から開いて読み、**読めた内容だけ**で書く。記憶で手法や値を書かない。実例は、読めた公開ケース (MITRE の Group ページなど) があれば 1 つ添える。無ければ省く。
 
 #### 基礎と「見方」を必ず図とサンプル出力で見せる (この欄の肝)
@@ -251,28 +252,29 @@ git push origin HEAD:main
   - ドメイン名・ユーザー名・ホスト名・値はすべてプレースホルダ (`CORP.LOCAL` / `jdoe` / `svc-sql` / `SQL01` など)。必ず「許可を得た演習環境で」と明示する。
 
 - 流れの目安 (1 本): タイトル → 今日の狙いと前提 (assumed-breach) → **基礎用語の図 (diagram)** → 偵察とツールの使い方＋**出力サンプル (log)** → 列挙＋**出力サンプル** → 初期の鍵 (手法の仕組み＋出力の読み方) → 当たりと精査 (`cmp`) → 横展開 → ドメイン支配 → 永続化の芽 → 実例 (読めれば) → **青チーム: どのログ・イベント ID で気付くか** → まとめ (ツール早見表)。基礎と出力に時間を使うので **10〜13 分**でよい。使う部品: `diagram` (基礎フロー図)・`log` (サンプル出力)・`note` (`cmp` 比較・`tlist` 箇条)・`chars`。各シーンに `series` バッジ (例「BASICS」「RECON」「ENUM」「DETECTION」)。
-- **検知の節 (青チーム視点) を必ず 1 枚入れる** — どのイベント ID・ログで気付くか。ペネトレ報告の価値を上げるため。
+- 3 本それぞれが独立した 1 本。`title`・`series`・中身はシナリオごとに変える。`date` は 3 本とも today。
+- **検知の節 (青チーム視点) を各本に必ず 1 枚入れる** — どのイベント ID・ログで気付くか。ペネトレ報告の価値を上げるため。
 - 旧 Day 1 (`2026-12-09_adpentest_neon.json`) は流れの参考用。ただし Day 1 は基礎・図・出力サンプルが薄いので、**体裁は踏襲しつつ、上の「基礎と見方」を必ず厚くする**こと。
-- 書き終えたら `adpentest_progress.json` の `done` に今日のシナリオを足し、`next` を書き直して **page-viewer に push** する (`page/data/` なので可):
+- 書き終えたら `adpentest_progress.json` の `done` に今日の **3 シナリオ**を足し、`next` を書き直して **page-viewer に push** する (`page/data/` なので可):
 ```
 cd viewer
 git add page/data/adpentest_progress.json
-git commit -m "adpentest: <today> の進捗"
+git commit -m "adpentest: <today> の進捗 (3 本)"
 git push origin page-viewer
 ```
 
-### push (3 本まとめて 1 回)
+### push (4 本まとめて 1 回)
 ```
 cd repo
-git add video/narration/<today>_news.json video/narration/<today>_portswigger_neon.json video/narration/<today>_adpentest_neon.json
+git add video/narration/<today>_portswigger_neon.json video/narration/<today>_adpentest_neon.json video/narration/<today>_adpentest2_neon.json video/narration/<today>_adpentest3_neon.json
 git status --short
 git commit -m "video: <today> の台本"
 git push origin HEAD:main
 ```
-- **main に足してよいのは `video/narration/<today>_*.json` だけ。** `git status --short` にそれ以外が出たら commit せず報告に書く。`video/` の道具 (`build_videos.py` / `build_neon.py` / `upload_youtube.py` / ワークフロー) は変更しない (これらは本人の指示があったときだけ変える)。
+- **main に足してよいのは `video/narration/<today>_*.json` (実践 1 + ペネトレ 3) だけ。** ニュース (`_news.json`) は一旦停止中なので書かない。`git status --short` にそれ以外が出たら commit せず報告に書く。`video/` の道具 (`build_videos.py` / `build_neon.py` / `upload_youtube.py` / ワークフロー) は変更しない (これらは本人の指示があったときだけ変える)。
 - この push が、GitHub Actions の動画生成を自動で起動する (こちらでは起動も確認もしない)。失敗してもページ・日報は更新済みなので、やり直さず報告に書く。
 - 権限・競合は手順 6・7 と同じ対処。force push、`--no-verify` は禁止。
-- この手順は手順 8 のあとに行う。実践欄が 0 件だった日は、勉強シナリオは無理に作らず、ニュースとペネトレの台本を書いて、報告にその旨を書く。ペネトレの `refs` が 1 件も読めなかった日は、その回は無理に作らず `adpentest_progress.json` を進めずに報告に書く。
+- この手順は手順 8 のあとに行う。実践欄が 0 件だった日は、勉強シナリオは無理に作らず、ペネトレ 3 本だけ書いて、報告にその旨を書く。ペネトレも、`refs` を読めた本だけ作る (3 本未満になった日・0 本の日は、`adpentest_progress.json` を読めた本数だけ進め、報告にその旨を書く)。
 
 ## 10. 最後の報告 (短く)
 
@@ -283,6 +285,6 @@ git push origin HEAD:main
 - 実践欄で扱った Web Security Academy のトピックと範囲、絡めた実例の取得先
 - GitHub の日報に実践欄を書き込めたか
 - PLAYBOOK.md (実践プレイブック) を更新できたか
-- 動画の台本 3 本 (ニュース / 勉強シナリオ / ペネトレ・シナリオ) を書いて push できたか
-- ペネトレ・シナリオで扱ったシナリオと参照先、絡めた実例
+- 動画の台本 4 本 (勉強シナリオ 1 + ペネトレ 3。ニュースは一旦停止中) を書いて push できたか
+- ペネトレ・シナリオ 3 本で扱ったシナリオと参照先、絡めた実例
 - 問題があった点 (取得できなかった巡回先、公開や push の失敗、実践欄が 0 件だった理由)
