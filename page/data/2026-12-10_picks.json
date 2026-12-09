@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Minis」を追加", "Devin を使い"],
+  "aisec": ["AI Guardrails", "OpenCode", "deny しても"],
+  "sec": ["BIG-IP APM", "Cisco Secure Email Gateway", "Ivanti ITSM"],
+  "cve": [],
+  "jp": ["モンベル", "国民民主党", "NHN テコラス"],
+  "jvn": ["47533099"]
+}

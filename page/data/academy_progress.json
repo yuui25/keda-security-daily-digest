@@ -378,7 +378,25 @@
       "topic": "競合状態 (Race conditions)",
       "url": "https://portswigger.net/web-security/race-conditions",
       "section": "Partial construction race conditions / Time-sensitive attacks / How to prevent race condition vulnerabilities。競合状態トピックはここまでで完了"
+    },
+    {
+      "date": "2026-12-10",
+      "topic": "SSRF",
+      "url": "https://portswigger.net/web-security/ssrf",
+      "section": "ページ冒頭 (SSRF とは・影響・信用関係) / SSRF attacks against the server (loopback で localhost/admin に到達・ローカル要求を信用する 3 つの理由)"
+    },
+    {
+      "date": "2026-12-10",
+      "topic": "SSRF",
+      "url": "https://portswigger.net/web-security/ssrf",
+      "section": "SSRF attacks against other back-end systems (私用 IP 192.168.0.68/admin・169.254 のメタデータ・ネットワーク位置だけの防御)"
+    },
+    {
+      "date": "2026-12-10",
+      "topic": "SSRF",
+      "url": "https://portswigger.net/web-security/ssrf",
+      "section": "Circumventing common SSRF defenses (ブラックリスト回避: 2130706433/017700000001/127.1・解決ドメイン・リダイレクト / ホワイトリスト回避: @・#・サブドメイン前置き・二重エンコード / オープンリダイレクト経由)。SSRF の本体ページはここまで"
     }
   ],
-  "next": "競合状態 (Race conditions) のトピックは完了。次は order の次のトピック『SSRF』 https://portswigger.net/web-security/ssrf に進む。(1) ページ冒頭 (SSRF とは・影響) と Server-side request forgery against the server itself、(2) against other back-end systems、(3) Circumventing common SSRF defenses (ブラックリスト回避・ホワイトリスト回避・オープンリダイレクト経由) の順に 3 件ずつ。実例は GitLab CVE-2022-4037・Worldcoin・Pinterest・Logto・Stripe (競合状態で使用済み) を繰り返さず、SSRF の報告を新たに探す。"
+  "next": "SSRF の本体ページ (https://portswigger.net/web-security/ssrf) の 3 節 (サーバー自身 / 他バックエンド / 防御の回避) は完了。次は SSRF の下位ページ『Blind SSRF』 https://portswigger.net/web-security/ssrf/blind に進む。(1) Blind SSRF とは・検知の考え方 (帯域外 OAST、Burp Community は Collaborator 無しなので自前 DNS/HTTP ログ)、(2) どう悪用するか (内部スキャン・既知の脆弱性の連鎖)、(3) 余力があれば URL validation bypass cheat sheet (https://portswigger.net/web-security/ssrf/url-validation-bypass-cheat-sheet) の要点、の順に 3 件。SSRF を終えたら order の次『パストラバーサル』へ。実例は GitLab CVE-2022-4037・Worldcoin・Pinterest・Logto・Stripe・Capital One・F5 AI Guardrails(CVE-2026-144435)・CutCorner を繰り返さず、新しい SSRF/ブラインド SSRF の報告を探す。"
 }

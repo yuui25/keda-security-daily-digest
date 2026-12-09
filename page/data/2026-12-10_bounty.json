@@ -1,0 +1,70 @@
+{
+  "id": "bb",
+  "title": "バグバウンティ・実践",
+  "items": [
+    {
+      "date": "12/10", "pick": true,
+      "title": "SSRF (1): サーバー自身への SSRF — URL を受け取る機能で `http://localhost/admin` に届かないか",
+      "tags": ["SSRF", "アクセス制御"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "Web Security Academy「Server-side request forgery (SSRF)」の冒頭 (SSRF とは・影響) と「SSRF attacks against the server」。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "SSRF は、サーバー側のアプリに「本来行かせたくない宛先」へリクエストを送らせる欠陥。まずはアプリ自身 (ループバック) を狙う。", "sub": [
+          "**入口**: 在庫確認のような機能が、URL をそのまま受け取る。Academy の例は `POST /product/stock` の本文 `stockApi=` に内部 URL が入る形。",
+          "**攻撃**: その値を `http://localhost/admin` (または `http://127.0.0.1/admin`) に差し替えると、サーバーが自分の `/admin` を取りに行き、応答が返る。",
+          "**なぜ通るか (Academy が挙げる 3 つ)**: ①アクセス制御がアプリの手前の層にあり、サーバー発の接続はそこを通らない、②障害復旧用にローカルからの管理アクセスを無認証で許している、③管理画面が別ポートで、利用者からは直接届かない。",
+          "**影響**: 無認証の操作・データ取得、場合によっては任意コマンド実行。外部システムへ飛ばせば踏み台にもなる。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "Capital One (2019、米)。公表された原因は WAF の設定ミスだが、広く分析されているのは「SSRF でサーバーからしか届かないエンドポイントに到達した」点。到達先のクラウドのインスタンスメタデータサービスは Cloudflare の Evan Johnson いわく「認証も認可もない (no authentication and no authorization)」。そこから得た権限で 700 以上のストレージ領域を列挙・取得され、1 億人超が影響を受けた。『手前で止めているはず』『内部からしか来ないはず』という信用がそのまま穴になる、というこの節の教訓そのもの。", "sub": []},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**URL を受ける所を洗う**: webhook、画像/PDF 取り込み、プレビュー生成、在庫・配送の連携など、パラメータに URL やホスト名が入る機能を全部拾う。",
+          "**ループバックに向ける**: その値を `http://127.0.0.1/` や `http://localhost/` に変える。アプリのエラーでなく、何らかの HTTP 応答やタイムアウトの差が返れば、サーバーがアクセスしている合図。",
+          "**管理面を狙う**: `http://127.0.0.1/admin` や既知の管理パスを指す。外からは 403/ログイン要求なのに、SSRF 経由だと中身が返れば当たり。",
+          "**別ポートを総当たりしすぎない**: Burp Community は Intruder が遅いので、まず代表的なポート (80/8080/8000/443) と既知の管理パスに絞って、応答長・時間の差を見る。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: SSRF](https://portswigger.net/web-security/ssrf) / [TechTarget (Rob Wright, Chris Kanaracus)](https://www.techtarget.com/searchsecurity/news/252467901/Capital-One-hack-highlights-SSRF-concerns-for-AWS)"
+    },
+    {
+      "date": "12/10", "pick": true,
+      "title": "SSRF (2): 別のバックエンドへの SSRF — 内部ネットワークと、認証のない内部サービス",
+      "tags": ["SSRF", "内部ネットワーク"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "同じページの「SSRF attacks against other back-end systems」。狙いはサーバー自身ではなく、同じ内部網にある別のホスト。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "内部のバックエンドは、ネットワークの位置だけで守られていて、認証が甘かったり機微な機能が無認証だったりすることが多い。", "sub": [
+          "**非ルーティングの私用アドレス**: Academy の例は管理画面が `http://192.168.0.68/admin` にあり、`stockApi=http://192.168.0.68/admin` で到達する。",
+          "**狙う帯**: `10.0.0.0/8`・`172.16.0.0/12`・`192.168.0.0/16` の私用 IP と、クラウドのメタデータの `169.254.169.254` (リンクローカル)。",
+          "**Academy の注意**: このページ自体は『バックエンドのホストをどう見つけるか』の手順までは書いていない (当たりを付けて試す段階)。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "F5 の「AI Guardrails」「AI Red Team」製品の Web 画面の SSRF (CVE-2026-144435、12/9 に CISA KEV 入り・悪用確認)。非既定の設定 `CAI_MODERATOR_ALLOW_WORKFLOW_PRIVATE_URL=True` のとき、強い権限を持つ攻撃者が内部ネットワークのサービスへ HTTP リクエストを送らせられた。『AI を守る製品』自体が内部網への踏み台になった例で、AI ゲートウェイは内部のモデルサーバーや API キーへの経路を持つぶん優先度が高い。", "sub": []},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**私用 IP に向ける**: SSRF が成立する入口から `192.168.x.x` や `10.x.x.x` を順に指す。応答長・ステータス・時間の差で『生きているホスト』を絞る。",
+          "**メタデータを試す**: クラウド上なら `http://169.254.169.254/` を指す。何か返れば、認証なしでメタデータに届いている疑い (IMDSv2 ならトークンが要るので差が出る)。",
+          "**内部の既知サービス**: `:6379`(Redis) `:9200`(Elasticsearch) `:8500`(Consul) など、無認証になりがちな内部サービスのポート/パスに当てて、特徴的な応答が返らないか見る。",
+          "**ブラインドも疑う**: 応答が返らなくても、自分の管理するホスト名を指して DNS/HTTP の着信があれば SSRF 成立。Burp Community は Collaborator が無いので、自前の DNS/HTTP ログで受ける。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: SSRF](https://portswigger.net/web-security/ssrf) / [CVE Record: CVE-2026-144435](https://www.cve.org/CVERecord?id=CVE-2026-144435) / [F5 K000163962](https://my.f5.com/manage/s/article/K000163962)"
+    },
+    {
+      "date": "12/10", "pick": true,
+      "title": "SSRF (3): 防御の回避 — ブラックリスト・ホワイトリスト・オープンリダイレクト",
+      "tags": ["SSRF", "フィルタ回避"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "同じページの「Circumventing common SSRF defenses」(ブラックリスト型・ホワイトリスト型のフィルタ回避と、オープンリダイレクト経由)。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "入力フィルタは、URL の書き方の多さと、解析のずれで抜ける。Academy が挙げる型は次のとおり。", "sub": [
+          "**ブラックリスト回避**: `127.0.0.1` を別表記にする (`2130706433`・`017700000001`・`127.1`)、`127.0.0.1` に解決する独自ドメインを使う、ブロック語を URL エンコードや大文字小文字で隠す、自分が用意した URL でリダイレクトさせる (途中で `http:`→`https:` に変えると抜けた例あり)。",
+          "**ホワイトリスト回避 (URL 解析の食い違い)**: `@` で資格情報として前置き (`https://expected-host:x@evil-host`)、`#` フラグメント (`https://evil-host#expected-host`)、自分のドメイン下に許可ホスト名を置く (`https://expected-host.evil-host`)、URL エンコード/二重エンコード、これらの組み合わせ。フィルタと取得側でデコードの仕方が違うほど通る。",
+          "**オープンリダイレクト経由**: 許可ドメイン上のリダイレクト機能 (`...&path=http://192.168.0.68/admin`) に飛ばす。フィルタは許可ドメインを見て通し、取得側がリダイレクトを追って内部 URL に届く。取得 API がリダイレクトを追う設定のときに成立。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "CTF 系の演習記事 (CutCorner、kelvin-0110、2026-05)。`url=` パラメータで `http://127.0.0.1` を送ると『Private/loopback addresses not allowed』で弾かれたが、末尾の 0 を 1 つ落とした `127.0.01` が同じ `127.0.0.1` に解決し、文字列一致のフィルタをすり抜けた。ループバックのポート 3000 の内部サービスに到達し、ディレクトリ一覧から `creds.txt` などが見えた。『文字列一致のブラックリスト』が別表記 1 つで崩れる、この節のそのままの形 (実環境の事案ではなく演習)。", "sub": []},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**別表記を順に**: `127.0.0.1` が弾かれたら `2130706433`・`017700000001`・`127.1`・`127.0.01` などを順に送り、弾かれ方 (エラー文言・応答長) の違いを見る。",
+          "**解析のずれを突く**: ホワイトリストには `@`・`#`・サブドメイン前置き (`allowed.evil.example`) を試し、どこを『ホスト』と見ているかの食い違いを探す。",
+          "**エンコードを重ねる**: ブロック語を 1 回/2 回 URL エンコードして送り、フィルタと取得側でデコード回数が違わないか確かめる。",
+          "**リダイレクトに乗せる**: 許可ドメイン上のリダイレクト機能を見つけ、その行き先に内部 URL を入れる。Burp の『Follow redirects』で追って、内部の応答が返れば当たり。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: SSRF](https://portswigger.net/web-security/ssrf) / [kelvin-0110 (CutCorner writeup)](https://kelvin-0110.github.io/posts/ssrf-blocklist-bypass-internal-file-disclosure-cutcorner/)"
+    }
+  ]
+}
