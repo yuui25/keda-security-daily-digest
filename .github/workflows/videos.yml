@@ -64,6 +64,10 @@ jobs:
           D="${{ steps.pick.outputs.date }}"
           python video/build_videos.py --json "video/narration/${D}_news.json" --out "out/${D}_news.mp4"
           python video/build_neon.py   --json "video/narration/${D}_portswigger_neon.json" --out "out/${D}_portswigger.mp4"
+          # ペネトレ・シナリオ(ネオン縦型)。その日の台本があるときだけ作る
+          if [ -e "video/narration/${D}_adpentest_neon.json" ]; then
+            python video/build_neon.py --json "video/narration/${D}_adpentest_neon.json" --out "out/${D}_adpentest.mp4"
+          fi
           # 横展開サンプル(別トピック)。narration/sample_*_neon.json があればネオン形式で作る
           for f in video/narration/sample_*_neon.json; do
             [ -e "$f" ] || continue
@@ -83,6 +87,11 @@ jobs:
           # 第4引数 = 再生リスト名（無ければ自動作成）。ニュースと実践で振り分け
           python video/upload_youtube.py "KEDA ニュース解説 ${D}" "KEDA Daily Digest のニュース解説（自動生成・非公開）" "out/${D}_news.mp4" "KEDA ニュース解説"
           python video/upload_youtube.py "$PS_TITLE" "Web Security Academy の実践解説（自動生成・非公開）｜${D}" "out/${D}_portswigger.mp4" "KEDA 実践解説（PortSwigger）"
+          # ペネトレ・シナリオ（その日の台本/動画があるときだけ。再生リストは「KEDA ペネトレ」）
+          if [ -e "out/${D}_adpentest.mp4" ]; then
+            AP_TITLE=$(python -c "import json,sys; print(json.load(open(sys.argv[1],encoding='utf-8')).get('title','KEDA ペネトレ解説'))" "video/narration/${D}_adpentest_neon.json")
+            python video/upload_youtube.py "$AP_TITLE" "AD ペネトレ・シナリオの解説（自動生成・非公開）｜${D}" "out/${D}_adpentest.mp4" "KEDA ペネトレ"
+          fi
 
       - name: Save videos as artifact
         uses: actions/upload-artifact@v4
