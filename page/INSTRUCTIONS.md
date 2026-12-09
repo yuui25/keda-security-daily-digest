@@ -207,11 +207,12 @@ git push origin HEAD:main
 
 ## 9. 動画の台本を書く (main の video/narration/)
 
-毎朝、ニュースと勉強 (ポートスウィガー) の解説動画の台本を 2 本、JSON で書く。GitHub Actions が、この台本の push で自動的に動画化し、(設定済みなら) YouTube へ非公開アップロードする。**この手順ですることは台本を書いて main に push するだけ。** 動画化・音声合成・アップロードはしない (この環境では音声合成も YouTube も使えないため)。
+毎朝、解説動画の台本を 3 本、JSON で書く。GitHub Actions が、この台本の push で自動的に動画化し、(設定済みなら) YouTube へ非公開アップロードする。**この手順ですることは台本を書いて main に push するだけ。** 動画化・音声合成・アップロードはしない (この環境では音声合成も YouTube も使えないため)。
 
 書くファイル (`repo/` = main):
 - `repo/video/narration/<today>_news.json` … ニュース解説 (横型)。道具 `video/build_videos.py` 用。
 - `repo/video/narration/<today>_portswigger_neon.json` … 実践 (勉強) のシナリオ (ネオン縦型)。道具 `video/build_neon.py` 用。
+- `repo/video/narration/<today>_adpentest_neon.json` … ペネトレ・シナリオ (ネオン縦型)。道具 `video/build_neon.py` 用。再生リストは「KEDA ペネトレ」。
 
 ### 書き方 (共通)
 - **体裁は既存の見本をそのまま真似る。** 見本: `repo/video/narration/2026-12-02_news.json` と `repo/video/narration/2026-12-02_portswigger_neon.json`。scenes の種類・キーは変えず、中身を今日の内容に差し替える。
@@ -227,18 +228,33 @@ git push origin HEAD:main
 - `build_neon.py` のシーン部品を使う: `log` (Burp 風。`rows` と `edit` / `edits` で値→値)、`note` (説明・比較 `cmp`・手口リスト `tlist`)、`chars` ("hacker"/"both" は必要な場面だけ)、`diagram` / `delivery` (OAuth 系のときだけ)。トピックに合うシーンを選ぶ。
 - その日のトピックが OAuth 系でなければ、`diagram` / `delivery` は使わず、`log` + `note` + 比較中心でよい (見本 `repo/video/narration/sample_idor_neon.json` が例)。各シーンに `series` (画面上部のバッジ。例「ACCESS CONTROL」) を付ける。
 
-### push
+### ペネトレ・シナリオ (`<today>_adpentest_neon.json`)
+「1 月開始予定の『マルウェア感染を想定した AD 環境への assumed-breach ペネトレ』業務に向け、偵察→列挙→初期侵入→権限昇格→横展開→永続化→証跡/持ち出し を **1 つの完結したシナリオ**にして 1 日 1 本」。本人の希望で追加した欄 (2026-12-09 開始)。勉強シナリオ (ポートスウィガー) とは別物で、日報・Academy の内容とも重ならない独立の連載。
+- **進み具合は `viewer/page/data/adpentest_progress.json` で管理する。** `order` の先頭から順に 1 日 1 シナリオ。毎回これを読み、済んだものは繰り返さない。
+- **素材は必ず自分で読む。** その日のシナリオの `refs` (MITRE ATT&CK などの URL) を、WebSearch (`allowed_domains: ["attack.mitre.org"]` など) の結果から開いて読み、**読めた内容だけ**で書く。記憶で手法や値を書かない。実例は、読めた公開ケース (MITRE の Group ページなど) があれば 1 つ添える。無ければ省く。
+- **手法レベルに留める。** ツール名 (SharpHound / BloodHound / Rubeus / Impacket / Mimikatz など、MITRE が procedure example に挙げるもの) と「何のために使うか・何が返れば当たりか・誤検知の除き方」は書いてよい。**動く攻撃コード・そのまま使える完全なコマンド列・ラボ解答は書かない。** ドメイン名・ユーザー名・ホスト名はすべてプレースホルダ (例: `CORP.LOCAL` / `jdoe` / `svc-sql` / `SQL01`)。必ず「許可を得た演習環境で」と明示する。
+- 見本は `repo/video/narration/2026-12-09_adpentest_neon.json` (Day 1)。流れ: タイトル → 前提 (assumed-breach) → 偵察 → 列挙 → 初期の鍵 → 当たりと精査 → 横展開 → ドメイン支配 → 永続化 → 実例 → 青チーム (検知イベント ID・対策) → まとめ/ツール。8〜10 分前後。`log` / `note` (`cmp` 比較・`tlist` 手順リスト) / `chars` を使う (OAuth 用の `diagram` / `delivery` は使わない)。各シーンに `series` バッジ (例「RECON」「DOMAIN DOMINANCE」「BLUE TEAM」)。
+- **検知の節 (青チーム視点) を必ず 1 枚入れる** — どのイベント ID・ログで気付くか。ペネトレ報告の価値を上げるため。
+- 書き終えたら `adpentest_progress.json` の `done` に今日のシナリオを足し、`next` を書き直して **page-viewer に push** する (`page/data/` なので可):
+```
+cd viewer
+git add page/data/adpentest_progress.json
+git commit -m "adpentest: <today> の進捗"
+git push origin page-viewer
+```
+
+### push (3 本まとめて 1 回)
 ```
 cd repo
-git add video/narration/<today>_news.json video/narration/<today>_portswigger_neon.json
+git add video/narration/<today>_news.json video/narration/<today>_portswigger_neon.json video/narration/<today>_adpentest_neon.json
 git status --short
 git commit -m "video: <today> の台本"
 git push origin HEAD:main
 ```
-- **main に足してよいのは `video/narration/<today>_*.json` だけ。** `git status --short` にそれ以外が出たら commit せず報告に書く。`video/` の道具 (`build_videos.py` / `build_neon.py` / `upload_youtube.py` / ワークフロー) は変更しない。
+- **main に足してよいのは `video/narration/<today>_*.json` だけ。** `git status --short` にそれ以外が出たら commit せず報告に書く。`video/` の道具 (`build_videos.py` / `build_neon.py` / `upload_youtube.py` / ワークフロー) は変更しない (これらは本人の指示があったときだけ変える)。
 - この push が、GitHub Actions の動画生成を自動で起動する (こちらでは起動も確認もしない)。失敗してもページ・日報は更新済みなので、やり直さず報告に書く。
 - 権限・競合は手順 6・7 と同じ対処。force push、`--no-verify` は禁止。
-- この手順は手順 8 のあとに行う。実践欄が 0 件だった日は、勉強シナリオは無理に作らず、ニュースの台本だけ書いて、報告にその旨を書く。
+- この手順は手順 8 のあとに行う。実践欄が 0 件だった日は、勉強シナリオは無理に作らず、ニュースとペネトレの台本を書いて、報告にその旨を書く。ペネトレの `refs` が 1 件も読めなかった日は、その回は無理に作らず `adpentest_progress.json` を進めずに報告に書く。
 
 ## 10. 最後の報告 (短く)
 
@@ -249,5 +265,6 @@ git push origin HEAD:main
 - 実践欄で扱った Web Security Academy のトピックと範囲、絡めた実例の取得先
 - GitHub の日報に実践欄を書き込めたか
 - PLAYBOOK.md (実践プレイブック) を更新できたか
-- 動画の台本 2 本 (ニュース / 勉強シナリオ) を書いて push できたか
+- 動画の台本 3 本 (ニュース / 勉強シナリオ / ペネトレ・シナリオ) を書いて push できたか
+- ペネトレ・シナリオで扱ったシナリオと参照先、絡めた実例
 - 問題があった点 (取得できなかった巡回先、公開や push の失敗、実践欄が 0 件だった理由)
