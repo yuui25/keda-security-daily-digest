@@ -15,11 +15,41 @@
    古いアップロード専用トークンだと 403 になるが、その場合も
    アップロード自体は成功済みなので、警告だけ出して正常終了する。
 """
-import os, sys
+import os, sys, time
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
+
+
+# YouTube 側の一時的エラー (混雑・一時停止) は数回リトライする。
+# 例: HttpError 409 "The operation was aborted." / SERVICE_UNAVAILABLE、
+#     429 rateLimitExceeded、500/502/503。権限不足 (403) 等は一時的でないので即あきらめる。
+_TRANSIENT_STATUS = {409, 429, 500, 502, 503}
+_TRANSIENT_HINTS = ("SERVICE_UNAVAILABLE", "operation was aborted",
+                    "backendError", "internalError", "transient")
+
+
+def _is_transient(e):
+    status = getattr(getattr(e, "resp", None), "status", None)
+    if status in _TRANSIENT_STATUS:
+        return True
+    s = str(e)
+    return any(h in s for h in _TRANSIENT_HINTS)
+
+
+def _run_with_retry(fn, what, tries=4, base_delay=3):
+    """fn() を実行し、一時的エラーなら指数バックオフで最大 tries 回まで再試行する。"""
+    for i in range(1, tries + 1):
+        try:
+            return fn()
+        except HttpError as e:
+            if _is_transient(e) and i < tries:
+                delay = base_delay * (2 ** (i - 1))
+                print(f"[upload] {what} が一時エラー ({i}/{tries})、{delay}s 後に再試行: {e}")
+                time.sleep(delay)
+                continue
+            raise
 
 
 def find_or_create_playlist(yt, title):
@@ -48,21 +78,28 @@ def find_or_create_playlist(yt, title):
 
 def add_to_playlist(yt, playlist_title, video_id):
     try:
-        pid = find_or_create_playlist(yt, playlist_title)
-        yt.playlistItems().insert(
-            part="snippet",
-            body={
-                "snippet": {
-                    "playlistId": pid,
-                    "resourceId": {"kind": "youtube#video", "videoId": video_id},
-                }
-            },
-        ).execute()
+        pid = _run_with_retry(
+            lambda: find_or_create_playlist(yt, playlist_title),
+            "再生リストの取得/作成")
+
+        def _insert():
+            return yt.playlistItems().insert(
+                part="snippet",
+                body={
+                    "snippet": {
+                        "playlistId": pid,
+                        "resourceId": {"kind": "youtube#video", "videoId": video_id},
+                    }
+                },
+            ).execute()
+
+        _run_with_retry(_insert, "再生リストへの追加")
         print(f"[upload] 再生リストに追加: {playlist_title}")
     except HttpError as e:
         print(f"[upload] 警告: 再生リスト追加に失敗(アップロードは成功済み): {e}")
-        print("[upload] → トークンの権限不足の可能性。YT_REFRESH_TOKEN を "
-              "youtube スコープで取り直すと振り分けが有効になります。")
+        print("[upload] → 一時エラーが続いたか、トークンの権限不足の可能性。"
+              "動画自体は非公開でアップ済みなので、手動で再生リストに追加できます。"
+              "権限不足なら YT_REFRESH_TOKEN を youtube スコープで取り直してください。")
 
 
 def main():
