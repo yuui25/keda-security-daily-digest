@@ -396,7 +396,25 @@
       "topic": "SSRF",
       "url": "https://portswigger.net/web-security/ssrf",
       "section": "Circumventing common SSRF defenses (ブラックリスト回避: 2130706433/017700000001/127.1・解決ドメイン・リダイレクト / ホワイトリスト回避: @・#・サブドメイン前置き・二重エンコード / オープンリダイレクト経由)。SSRF の本体ページはここまで"
+    },
+    {
+      "date": "2026-12-11",
+      "topic": "SSRF",
+      "url": "https://portswigger.net/web-security/ssrf/blind",
+      "section": "Blind SSRF: 定義・影響 (一方向性) / 検知 (OAST・Burp Collaborator・DNS のみ着信する現象・Referer 等の注入点)"
+    },
+    {
+      "date": "2026-12-11",
+      "topic": "SSRF",
+      "url": "https://portswigger.net/web-security/ssrf/blind",
+      "section": "Blind SSRF の悪用 (内部 IP 空間の掃き出しと既知脆弱性の連鎖 / 攻撃者サーバーへの誘導によるクライアント側 RCE)"
+    },
+    {
+      "date": "2026-12-11",
+      "topic": "SSRF",
+      "url": "https://portswigger.net/research/introducing-the-url-validation-bypass-cheat-sheet",
+      "section": "URL validation bypass cheat sheet: parser discrepancy・IP 別表記 (8進/16進/DWORD 2130706433/IPv6マップ)・Unicode 正規化・regex アンカー不備。SSRF トピックはここで完了"
     }
   ],
-  "next": "SSRF の本体ページ (https://portswigger.net/web-security/ssrf) の 3 節 (サーバー自身 / 他バックエンド / 防御の回避) は完了。次は SSRF の下位ページ『Blind SSRF』 https://portswigger.net/web-security/ssrf/blind に進む。(1) Blind SSRF とは・検知の考え方 (帯域外 OAST、Burp Community は Collaborator 無しなので自前 DNS/HTTP ログ)、(2) どう悪用するか (内部スキャン・既知の脆弱性の連鎖)、(3) 余力があれば URL validation bypass cheat sheet (https://portswigger.net/web-security/ssrf/url-validation-bypass-cheat-sheet) の要点、の順に 3 件。SSRF を終えたら order の次『パストラバーサル』へ。実例は GitLab CVE-2022-4037・Worldcoin・Pinterest・Logto・Stripe・Capital One・F5 AI Guardrails(CVE-2026-144435)・CutCorner を繰り返さず、新しい SSRF/ブラインド SSRF の報告を探す。"
+  "next": "SSRF (本体・防御回避・Blind・URL validation bypass cheat sheet) は完了。order の次『パストラバーサル』https://portswigger.net/web-security/file-path-traversal に進む。(1) パストラバーサルとは・基本 (`filename=../../../etc/passwd` 等、読み取りの入口)、(2) よくある防御の回避 (絶対パス・多重トラバーサル `....//`・URL エンコード/二重エンコード・先頭の正当パス要求・拡張子チェックの null byte)、(3) 余力があれば書き込み系/関連 (ファイルアップロードとの境界) の順に 3 件。実例は読めた新しいパストラバーサルの報告 (今日の日報の FortiWeb CVE-2026-142383 GUI パストラバーサルや Zimbra 等が使えるか確認) を探す。実例が読めなければ実例欄は省く。"
 }

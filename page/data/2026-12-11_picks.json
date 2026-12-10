@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Gemini in Chrome の「スキル」", "認可の標準「WAG」"],
+  "aisec": ["Claude Cowork のサンドボックスから脱出", "VerticalExploit", "公開された安全性研究のデータが事前学習に入り"],
+  "sec": ["FortiManager / FortiAnalyzer の管理画面に認証回避", "PAN-OS の SAML 認証に署名検証の不備", "NemesIIS (CVE-2026-142748) が大規模な悪用の段階に", "Zimbra 調査の第 3 部", "中国系の「PLUME CASTLE」を報告"],
+  "cve": [],
+  "jp": [],
+  "jvn": []
+}
