@@ -31,6 +31,60 @@ AI 側では、Black Hat Europe で **Claude Cowork のサンドボックス脱�
   - 移行先を決める: 標準の `json`、`pydantic_core`、または `meteorjson` (`meteorjson[orjson]` の import フックあり)。
 - 出典: [Trail of Bits (2026-12-10)](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/) / [The Hacker News (2026-12-10)](https://thehackernews.com/2026/12/python-library-with-238-million-monthly.html) / [CERT/CC VU#691395](https://kb.cert.org/vuls/id/691395) / [meteorjson](https://github.com/trailofbits/meteorjson)
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2026-12-11] SSRF (4): ブラインド SSRF — 応答が返らない SSRF を、帯域外 (OAST) の着信で検知する
+- **種類**: SSRF / ブラインド SSRF / OAST
+- **今日の範囲**: Web Security Academy「Blind SSRF vulnerabilities」ページ全体と、Burp の手引き「Testing for blind SSRF」。
+- **仕組みの肝**: ブラインド SSRF は、アプリにバックエンドの HTTP リクエストを送らせられるのに、その応答がフロント側の応答に返ってこない型。応答が読めない分、Academy いわく影響は『一方向性 (one-way)』で通常の SSRF より低いが、状況によっては RCE まで届く。
+  - **検知の基本は OAST (帯域外)**: 自分が管理する外部システムへ HTTP リクエストを飛ばさせ、そこへの着信を監視する。応答本文ではなく『接続が来たか』で判定する。
+  - **Burp の手順**: Collaborator が一意のドメインを生成する。それを対象の値 (手引きの例では `Referer` ヘッダー) に入れて Send し、Collaborator タブの `Poll now` で着信を確認する。着信があれば SSRF 成立。
+  - **DNS だけ来て HTTP が来ない現象**: Academy が明記。アプリは HTTP を試みたが、ネットワーク層のフィルタで外向き HTTP だけ止められていることが多い (外向き DNS は通りがち)。『DNS だけ』でも、サーバーがその値を解決しに行った証拠になる。
+  - **注入点**: URL パラメータに限らず、`Referer` のようにサーバー側で後から取得・処理されるヘッダーも狙う。
+- **自分の診断で試すこと**:
+  - **自前の受け口を用意する**: Burp Community は Collaborator が無い。自分の管理する DNS/HTTP ログ (権限のある検証用ドメイン) を立て、そこへの着信で判定する。
+  - **着信の内容を見る**: DNS クエリだけか、HTTP まで来るかを分けて記録する。DNS だけなら外向き HTTP が遮断されている合図で、内部宛ての OAST には別の手が要る。
+  - **疑わしい入口を一通り**: webhook・PDF/画像の取り込み・リンクのプレビュー・`Referer` を保存/取得する機能など、値をサーバーが後で取りに行く箇所に自前ドメインを入れて着信を待つ。
+  - **撃つ先は自分の資産だけ**: 実在の第三者ホストや内部の書き込み系には向けない。着信を 1 回確認したら止める。
+- 出典: [Web Security Academy: Blind SSRF](https://portswigger.net/web-security/ssrf/blind) / [Burp: Testing for blind SSRF](https://portswigger.net/burp/documentation/desktop/testing-workflow/ssrf/testing-for-blind-ssrf)
+
+### [2026-12-11] SSRF (5): ブラインド SSRF の悪用 — 内部 IP の掃き出しと、攻撃者サーバーへ誘導してのクライアント側 RCE
+- **種類**: SSRF / ブラインド SSRF / 内部ネットワーク
+- **今日の範囲**: 同じ「Blind SSRF vulnerabilities」ページの、悪用の 2 つの道筋 (内部の脆弱性の探索／攻撃者サーバーへの誘導) の節。
+- **仕組みの肝**: 着信が確認できても、応答が読めないので『中身を覗く』探索はできない。Academy が挙げる悪用は次の 2 つ。
+  - **① 内部 IP 空間の掃き出し**: 内部アドレスに向けて、既知の脆弱性に反応するペイロードを順に当てる。そのペイロード自体が帯域外 (OAST) で結果を返す作りなら、応答が読めなくても『未修正の内部サーバーに当たった』ことが分かる。
+  - **② 攻撃者サーバーへの誘導**: アプリ自身に、攻撃者が用意したサーバーへ接続させ、悪意のある応答を返す。サーバー側の HTTP クライアント実装に深刻なクライアント側の欠陥があれば、そのインフラ内で RCE に至りうる。
+- **実例で見ると**:
+  - **PAN-OS の SAML の署名検証不備 (CVE-2026-0342、12/11 号)**: 未認証の攻撃者が細工した SAML 応答を送ると、ファイアウォール自身から内部サービスへの SSRF が起きる。応答は攻撃者に返らない『一方向』の SSRF だが、繰り返すと FW の再起動とメンテナンスモード入り (DoS) まで至る。境界機器が内部への踏み台になり、しかも DoS を起こせる、ブラインド SSRF の実害の例。KEV 入り・悪用試行が観測済み。
+  - **GeoServer の GDAL VRT 経由 SSRF (CVE-2026-120706、12/11 号)**: WPS の inline 入力で `image/tiff` を名乗らせた GDAL VRT が、形式判定のためネイティブ GDAL に渡り、`/vsicurl/` やローカルパスの参照が URL チェックを経ずに解決される。匿名 WPS なら未認証で、内部宛ての SSRF と任意ファイルの読み取りになる。『どの層で URL を解決するか』が検証とずれると SSRF になる例。
+- **自分の診断で試すこと**:
+  - **内部 IP を掃く**: SSRF の入口から `192.168.x.x`・`10.x.x.x` や、クラウドのメタデータ (`169.254.169.254`) に当て、応答長・ステータス・応答時間の差で『生きているホスト』を絞る (読み取りはブラインドなので差分で判断)。
+  - **攻撃者サーバーへ誘導できるか**: 自前サーバーの URL を入れ、アプリが実際に接続しに来るか、リダイレクト (`302`) を追うかを着信ログで確認する。応答を返して挙動が変わるかまで見る。
+  - **境界機器は DoS に注意**: FW・プロキシの SSRF は、繰り返すと再起動や停止を招きうる。到達の確認は最小限にし、本番に負荷をかけない。
+  - **撃つ先は許可範囲だけ**: 内部の書き込み系・メタデータの資格情報の悪用には踏み込まず、到達の確認までで止める。
+- 出典: [Web Security Academy: Blind SSRF](https://portswigger.net/web-security/ssrf/blind) / [Palo Alto Advisory: CVE-2026-0342](https://security.paloaltonetworks.com/CVE-2026-0342) / [GeoServer GHSA-5v3x-f56f-2xm8](https://github.com/geoserver/geoserver/security/advisories/GHSA-5v3x-f56f-2xm8)
+
+### [2026-12-11] SSRF (6): URL 検証の回避 — 検証器と実行器の『解析のずれ』を突く (URL validation bypass cheat sheet)
+- **種類**: SSRF / URL 検証 / パーサー差
+- **今日の範囲**: PortSwigger Research「Introducing the URL validation bypass cheat sheet」(Zakhar Fedotkin)。SSRF・CORS 設定不備・オープンリダイレクトの根にある URL 検証回避を体系化した記事。
+- **仕組みの肝**: 記事の核は『あいまいな URL で、検証するコンポーネントと、後で実際にリクエストするコンポーネントの解析を食い違わせる』こと。チートシートは、絶対 URL・ホスト名のみ・CORS Origin の 3 文脈ごとに既知の回避ワードリストを生成する道具。
+  - **ドメイン許可リストの回避 (parser discrepancy)**: 検証器と取得器が『どこがホストか』を別に解釈する。許可ドメインと攻撃者ドメインを混ぜた文字列で、照合だけ通して接続先はずらす。
+  - **ループバックの別表記**: 検証器がドット 10 進しか見ないと、同じアドレスの別表記が抜ける。記事が挙げるのは 8 進 (`0177.0000.0000.0001`)、16 進 (`0x7F...`)、2 進、部分 10 進 (`127.0.1`)、DWORD (`2130706433`)、オーバーフロー付き DWORD、IPv6 マップ (`[::FFFF:7F00:0001]`)。
+  - **Unicode 正規化**: 空文字に正規化される文字 (ゼロ幅空白・`U+2060` word joiner・`U+00AD` soft hyphen) を挟んで WAF をすり抜ける。
+  - **正規表現のアンカー不備**: `^allowed$` が行頭/行末に緩いと、行区切り (`U+2028`) や段落区切り (`U+2029`) を挟んで許可ドメインと攻撃者ドメインを両立させられる。
+- **実例で見ると**: imgproxy の SSRF 修正漏れ (CVE-2026-115582、12/11 号)。SSRF ガードを Go の `net.IP.IsPrivate()` 1 つに頼っていたため、CGNAT の `100.64.0.0/10` (および IPv6 埋め込み形式) を『private でない』と判定し、内部宛ての dial が通った。CVE-2025-24354 の修正漏れ系。まさに『検証器 (IsPrivate) が見落とすアドレス表記/レンジがある』という、このチートシートの主題そのもの。Go 製のプロキシや Webhook 送信機能で `IsPrivate()` を grep するだけで候補を拾える、と 12/11 号も指摘している。
+- **自分の診断で試すこと**:
+  - **別表記を順に**: `127.0.0.1` が弾かれたら、DWORD (`2130706433`)・8 進・16 進・部分 10 進・IPv6 マップを 1 つずつ Repeater で送り、どれかがフィルタを抜けるか見る。
+  - **レンジの穴を疑う**: ガードが `IsPrivate()` 等の『代表的な私用帯』だけなら、CGNAT (`100.64.0.0/10`)・リンクローカル (`169.254.0.0/16`)・IPv6 の 6to4/NAT64/Teredo が抜けていないか試す。
+  - **許可リストのずれ**: `@` 混在・`#` 以降・サブドメイン前置き・行区切り文字を入れ、『検証は通るが接続先は別』にならないか。文言差で『どこをホストと見たか』を推定する。
+  - **Unicode と二重エンコード**: 空文字正規化される文字や、ブロック語の 1 回/2 回 URL エンコードで検証を抜けないか。撃つ先は自前資産に限る。
+- 出典: [PortSwigger Research: URL validation bypass cheat sheet (Zakhar Fedotkin)](https://portswigger.net/research/introducing-the-url-validation-bypass-cheat-sheet) / [imgproxy GHSA-8w7m-q6hg-mfqm](https://github.com/imgproxy/imgproxy/security/advisories/GHSA-8w7m-q6hg-mfqm)
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2026-12-09] Google、AI Ultra の個人プランで Gemini 4 を他社のコーディングエージェント 7 種から使える試験提供を開始 (2027/1/9 まで)
