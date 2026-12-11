@@ -279,3 +279,21 @@
 - **手順**: `127.0.0.1` が弾かれたら Repeater で別表記を 1 つずつ（DWORD `2130706433`・8 進 `0177.0000.0000.0001`・16 進 `0x7F.0x00.0x00.0x01`・部分 10 進 `127.0.1`・IPv6 マップ `[::FFFF:7F00:0001]`）。許可リストには `@`（`https://allowed:x@evil.example`）・`#`（`https://evil.example#allowed`）・サブドメイン前置き・行区切り `U+2028` を挟む。Decoder でブロック語を 1 回/2 回 URL エンコード。撃つ先は自前資産のみ。
 - **当たり**: 別表記の 1 つがフィルタを抜けて内部に到達する。エラー文言・応答長が『弾かれた』と変わる。許可リストが『どこをホストと見たか』食い違う。
 - **精査**: ガードが `IsPrivate()` 等の代表的な私用帯だけなら CGNAT (`100.64.0.0/10`)・リンクローカル (`169.254.0.0/16`)・IPv6 の 6to4/NAT64/Teredo の抜けを試す。報告は『文字列/表記一致の検証の不足・解析のずれ』で書き、修正案は『解決後の IP で判定・内部帯の遮断』を添える。
+
+### パストラバーサル (1): ファイル読み取りの入口。`filename=` 系に `../` を入れて任意ファイルを読む
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/file-path-traversal) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-12_security_digest.md#バグバウンティ実践)
+- **手順**: Proxy でファイル名/パスを受ける箇所（`filename`・`file`・`path`・`doc`・`template`・画像/PDF/添付のダウンロード）を拾い、1 本を Repeater へ。値を `../`・`../../`・…と段数を増やして `/etc/passwd`（Linux）や `..\..\..\windows\win.ini`（Windows）を狙う。認証後の管理・設定画面のパス指定も必ず試す（FortiWeb CVE-2025-53609 は認証後の機能だった）。対象は許可範囲のみ。
+- **当たり**: 応答に `root:x:0:0:`（passwd）や `[fonts]`/`[extensions]`（win.ini）が返る。エラーが『入力不正』から『ファイルなし』へ変わるのも、パスが連結されている傍証。
+- **精査**: 読めたファイル名と先頭数行を証跡にする。基点ディレクトリを応答やエラーから推定し、段数の根拠を書く。読み取り専用か、書き込み系にも波及しうるかを分けて評価する。
+
+### パストラバーサル (2): `../` が弾かれても通す。入れ子・URL エンコード・二重エンコード
+`機能` Proxy・Repeater・Decoder ・ [Academy](https://portswigger.net/web-security/file-path-traversal) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-12_security_digest.md#バグバウンティ実践)
+- **手順**: 素の `../` が弾かれたら Repeater で段階を上げる。入れ子 `....//`・`....\/` → URL エンコード `%2e%2e%2f` → 二重エンコード `%252e%252e%252f` → 非標準 `..%c0%af`・`..%ef%bc%8f`。Decoder で包む範囲（スラッシュだけ `..%2f`・ドットだけ `%2e%2e/`・全部）を作り分けて 1 本ずつ送る（Intruder のリスト『Fuzzing - path traversal』は Pro 専用。Community は候補を絞って手で）。
+- **当たり**: いずれかの表記で目的ファイルの中身（`root:x:0:0:` など）が返る。エラー文言が『拒否』から『ファイルなし』へ変わる。Apache CVE-2021-41773/42013 は `.%2e/`・`%%32%65` のデコード回数のずれが抜け道だった。
+- **精査**: 通った表記（どのエンコード・どの段数）を記録する。防御が見ている文字がどれか（`.`・`/`・組み合わせ）を、通った形から推定して報告に書く。
+
+### パストラバーサル (3): 先頭パス要求・拡張子チェックの回避と、正しい塞ぎ方
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/file-path-traversal) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-12_security_digest.md#バグバウンティ実践)
+- **手順**: 素の `../` が『パス不正』で弾かれたら、応答やドキュメントから推測した基点（`/var/www/images/`・`C:\inetpub\...`）を頭に付け、その後ろに `../` を続ける（`/var/www/images/../../../etc/passwd`）。末尾拡張子が `.png`/`.pdf` に固定されそうなら、`%00.png` や `?.png`・`/.png` で拡張子条件を満たしつつパスを通せないか試す。対象は許可範囲のみ。
+- **当たり**: 基点を付けた途端に読めるようになる。拡張子エラーが消えて成功/別エラーへ変わる。null バイトが効くのは主に古い処理系。
+- **精査**: 回避できた表記と読めたファイルを証跡にする。修正案は『正規化（`getCanonicalPath` 等）してから基点配下で始まるか確認する順序』『ファイルシステム API へ生入力を渡さない／許可リスト』を具体に書く。
