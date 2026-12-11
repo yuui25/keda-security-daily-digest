@@ -194,9 +194,14 @@ def main():
     data['cve_notes'] = notes
 
     # 国内
+    # 日報の見出し階層は 2 形式を許容する:
+    #   旧 (〜2026-12-04): ### 小見出し → #### [日付] 項目
+    #   新 (2026-12-05〜): ### 小見出し → ### [日付] 項目 (項目が ### に変わった)
+    # どちらでも、小見出しごとのグループに項目を束ねる。
     jp = []
     jvn = []
     jvn_note = ''
+    cur = None
     for head, body in split_by(find('日本国内'), '### '):
         if 'JVN' in head:
             for c in parse_table(body):
@@ -205,8 +210,17 @@ def main():
                                 'summary': c[3], 'cvss': c[4], 'link': c[5]})
             q = [ln[2:].strip() for ln in body if ln.startswith('> ')]
             jvn_note = ' '.join(q)
+            cur = None
+        elif head.startswith('['):
+            # 新形式: 日付つき見出しは「項目」。直前の小見出しグループに束ねる。
+            if cur is None:
+                cur = {'title': '国内インシデント・事故', 'items': []}
+                jp.append(cur)
+            cur['items'].append(parse_item(head, body))
         else:
-            jp.append({'title': head, 'items': parse_items(body, '#### ')})
+            # 小見出し。旧形式では本文に #### 項目が入るので、それも拾う。
+            cur = {'title': head, 'items': parse_items(body, '#### ')}
+            jp.append(cur)
     data['jp'] = jp
     data['jvn'] = jvn
     data['jvn_note'] = jvn_note
