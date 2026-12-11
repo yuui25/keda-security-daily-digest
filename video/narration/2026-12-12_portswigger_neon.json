@@ -1,0 +1,123 @@
+{
+  "title": "パストラバーサルで任意のファイルを読む",
+  "date": "2026-12-12",
+  "voice": "ja-JP-NanamiNeural",
+  "scenes": [
+    {
+      "type": "title",
+      "series": "PATH TRAVERSAL",
+      "eyebrow": "ARBITRARY FILE READ",
+      "title": "パストラバーサルで任意のファイルを読む",
+      "chips": ["パストラバーサル", "../", "ファイル読み取り"],
+      "narration": "今日のテーマは、パストラバーサル、ディレクトリトラバーサルとも呼ばれる脆弱性です。アプリが利用者の入力をファイルパスにそのまま連結すると、ドット・ドット・スラッシュでフォルダの外へ抜け、サーバー上の任意のファイルを読めてしまいます。入口の見つけ方から、防御の回避、実例まで、一本で追います。",
+      "captions": ["パストラバーサル", "入力をパスに連結すると", "../ でフォルダの外へ抜ける"]
+    },
+    {
+      "series": "PATH TRAVERSAL",
+      "eyebrow": "RECON",
+      "title": "最初のリクエストを見る",
+      "chips": ["偵察"],
+      "log": {
+        "head": "Burp Proxy · GET /loadImage",
+        "rows": [
+          "GET /loadImage?filename=218.png HTTP/1.1",
+          "Host: shop.example",
+          {"t": "→ サーバーは /var/www/images/218.png を読んで返す", "hl": true}
+        ]
+      },
+      "narration": "ショップの画像表示です。ファイルネームというパラメータに画像のファイル名が入っています。サーバーはこれを、基点ディレクトリ、バー・バー・ダブリュー・ダブリュー・イメージズに連結して読み込み、画像を返します。注目は、どのファイルを読むかを、リクエストの値がそのまま決めている点です。",
+      "captions": ["画像表示の filename パラメータ", "基点 /var/www/images/ に連結", "読むファイルを値が決めている"]
+    },
+    {
+      "series": "PATH TRAVERSAL",
+      "eyebrow": "WHY IT MATTERS",
+      "title": "なぜ外のファイルが読めるのか",
+      "chips": ["仕組み"],
+      "note": "<b>相対パスの解決</b>：連結後のパスを OS が正規化するとき、<code>../</code> は「一つ上の階層へ」を意味する。<br>防御が無いと、<code>filename=../../../etc/passwd</code> は <code>/var/www/images/../../../etc/passwd</code> に連結され、<code>../</code> 三段でルートまで戻って <b>/etc/passwd</b> に届く。<br>Windows では <code>../</code> と <code>..\\</code> の両方が有効（例 <code>..\\..\\..\\windows\\win.ini</code>）。",
+      "narration": "なぜ外のファイルが読めるのか。連結したパスを OS が正規化するとき、ドット・ドット・スラッシュは、一つ上の階層へ、という意味になります。防御が無ければ、ファイルネームにドット・ドット・スラッシュを三つ入れるだけで、基点から三階層戻り、ルート直下の、イー・ティー・シー・パスワードに届きます。ウィンドウズでは、スラッシュだけでなくバックスラッシュのドット・ドット・バックスラッシュも効きます。",
+      "captions": ["../ は一つ上の階層へ", "三段戻ると /etc/passwd", "Windows は ..\\ も有効"]
+    },
+    {
+      "series": "PATH TRAVERSAL",
+      "eyebrow": "TAMPER",
+      "title": "試す：filename に ../ を入れる",
+      "chips": ["検証"],
+      "chars": "hacker",
+      "log": {
+        "head": "Burp Repeater · GET /loadImage",
+        "rows": [
+          "GET /loadImage?filename=218.png HTTP/1.1"
+        ],
+        "edit": {
+          "before": "filename=218.png",
+          "after": "filename=../../../etc/passwd",
+          "inject": "  ← 段数を増やしながら試す"
+        }
+      },
+      "narration": "リピーターで、ファイルネームの値を、ドット・ドット・スラッシュを増やしながら書き換えて送ります。許可を得た対象にだけ行う前提です。確かめるのは、画像ではなく、目的のファイルの中身が返ってくるかどうか。段数が足りなければ増やし、応答の長さや本文の変化を見ます。",
+      "captions": ["Repeater で値を書き換える", "../ を増やしながら送る", "返る本文の変化を見る"]
+    },
+    {
+      "series": "PATH TRAVERSAL",
+      "eyebrow": "HIT",
+      "title": "当たりのサイン",
+      "chips": ["成立"],
+      "log": {
+        "head": "Burp Repeater · 応答",
+        "rows": [
+          "HTTP/1.1 200 OK",
+          {"t": "root:x:0:0:root:/root:/bin/bash", "hl": true},
+          "daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin",
+          "..."
+        ]
+      },
+      "narration": "当たりのサインです。応答に、ルート・コロン・エックス・ゼロ・ゼロ、で始まる行が並べば、イー・ティー・シー・パスワードを読めています。ウィンドウズなら、ウィン・アイ・エヌ・アイに、角かっこフォンツ、角かっこエクステンションズ、といった節が出ます。エラーが、入力が不正、から、ファイルが見つからない、に変われば、パスが連結されている傍証です。",
+      "captions": ["root:x:0:0: が並べば成立", "win.ini なら [fonts] など", "エラーの変化も傍証"]
+    },
+    {
+      "series": "PATH TRAVERSAL",
+      "eyebrow": "BYPASS",
+      "title": "../ が弾かれたら：防御の回避",
+      "chips": ["回避"],
+      "note": "<b>素の ../ が弾かれたら段階を上げる</b><div class=\"tlist\"><div><span class=\"n\">①</span>入れ子：<code>....//</code>・<code>....\\/</code>（内側を一回剥がすと ../ に戻る）</div><div><span class=\"n\">②</span>URLエンコード：<code>%2e%2e%2f</code> → 二重：<code>%252e%252e%252f</code></div><div><span class=\"n\">③</span>非標準：<code>..%c0%af</code>・<code>..%ef%bc%8f</code></div><div><span class=\"n\">④</span>先頭パス要求：基点を付けてから <code>/var/www/images/../../../etc/passwd</code></div><div><span class=\"n\">⑤</span>拡張子要求：末尾に <code>%00.png</code>（主に古い処理系）</div></div>",
+      "narration": "素のドット・ドット・スラッシュが弾かれたら、段階を上げます。一つ、入れ子。ドットを四つとスラッシュ二つ、内側を一回だけ剥がす実装なら、剥がした残りがドット・ドット・スラッシュに戻ります。二つ、ユー・アール・エルエンコード、効かなければ二重エンコード。三つ、オーバーロングや全角の非標準表記。四つ、基点フォルダを先頭に付けてから、ドット・ドット・スラッシュを続ける。五つ、拡張子を求められたら、末尾にヌルバイト・ドット・ピング。これは主に古い処理系に効きます。",
+      "captions": ["① 入れ子 ....//", "② URL/二重エンコード", "③ 非標準エンコード", "④ 基点を付けて挟む ⑤ null バイト"]
+    },
+    {
+      "series": "PATH TRAVERSAL",
+      "eyebrow": "REAL WORLD",
+      "title": "実例：Apache のパストラバーサル",
+      "chips": ["実例"],
+      "note": "<b>Apache HTTP Server 2.4.49（CVE-2021-41773、悪用確認済み）</b>：パス正規化が URL エンコードを一文字ずつしか戻さず、二つ目のドットだけを <code>%2e</code> にした <code>.%2e/</code> が検査をすり抜けた（<code>Require all granted</code> の構成が条件）。<br>続く 2.4.50 の修正は<b>二重エンコード</b>を塞がず、<code>%2e</code>→<code>%%32%65</code> と包む <b>CVE-2021-42013</b> で再び回避された。<div class=\"chk\">本質は<b>デコードの回数と検査の順序のずれ</b></div>",
+      "narration": "実例です。アパッチ・エイチ・ティー・ティー・ピー・サーバー、二・四・四十九のパストラバーサル、シー・ブイ・イー二千二十一の四一七七三は、実際に悪用されました。パス正規化が、ユー・アール・エルエンコードを一文字ずつしか戻さなかったため、二つ目のドットだけをパーセント・ツー・イーにした表記が、検査をすり抜けたのです。続く修正版は二重エンコードを塞がず、ドットをさらに二重に包む四二〇一三で、また回避されました。回避の本質は、デコードの回数と、検査の順序のずれ、ここにあります。",
+      "captions": ["Apache 2.4.49 CVE-2021-41773", ".%2e/ が検査をすり抜けた", "二重エンコードで再び回避", "本質はデコード回数と順序のずれ"]
+    },
+    {
+      "series": "PATH TRAVERSAL",
+      "eyebrow": "REAL WORLD",
+      "title": "実例：認証後の機能にも残る",
+      "chips": ["実例"],
+      "note": "<b>FortiWeb（CVE-2025-53609、FG-IR-25-512）</b>：管理機能「policy scripting」に相対パストラバーサル（CWE-23）。<b>認証済み</b>の攻撃者が細工したリクエストで、基盤 OS 上の任意ファイルを読み取れる（CVSS 4.9・情報漏えい）。<div class=\"chk\">パス入力は<b>ログイン後の管理・設定画面</b>にこそ残りやすい</div>",
+      "narration": "もう一つの実例です。フォーティウェブのシー・ブイ・イー二千二十五の五三六〇九。管理機能のポリシー・スクリプティングに、相対パストラバーサルがありました。認証済みの攻撃者が、細工したリクエストで基盤の任意ファイルを読めます。パストラバーサルは、ログイン前だけでなく、認証後の管理画面や設定画面にこそ残りやすい。診断でログイン後の機能を飛ばさないこと、これが教訓です。",
+      "captions": ["FortiWeb CVE-2025-53609", "認証後の policy scripting", "認証後の機能を飛ばさない"]
+    },
+    {
+      "series": "PATH TRAVERSAL",
+      "eyebrow": "FIX",
+      "title": "正しい塞ぎ方",
+      "chips": ["防御"],
+      "note": "<div class=\"cmp\"><div class=\"col ng\"><div class=\"h\">弱い検証</div><div class=\"it\">文字列から ../ を一回だけ除去</div><div class=\"it\">先頭・末尾だけ確認</div></div><div class=\"col ok\"><div class=\"h\">正しい防御</div><div class=\"it\">FS API へ生入力を渡さない</div><div class=\"it\">許可リスト／英数字のみに制限</div><div class=\"it\">連結→<b>正規化</b>後に基点配下か確認（getCanonicalPath）</div></div></div>",
+      "narration": "正しい塞ぎ方です。弱い検証は、文字列からドット・ドット・スラッシュを一回だけ除去したり、先頭と末尾だけ確認したりするもので、これまでの回避で抜けます。推奨される防御は、第一にファイルシステムの関数へ生の入力を渡さないこと。渡す場合は、許可リストか英数字だけに制限したうえで、基点に連結してから正規化し、その絶対パスが基点配下で始まるかを確認する。順序が、正規化してから確認、であることが肝心です。",
+      "captions": ["弱い検証は一回除去・前後だけ", "生入力を FS API に渡さない", "正規化後に基点配下か確認"]
+    },
+    {
+      "series": "PATH TRAVERSAL",
+      "eyebrow": "CHECKLIST",
+      "title": "チェックリスト",
+      "chips": ["まとめ"],
+      "note": "<div class=\"tlist\"><div><span class=\"n\">1</span>ファイル名・パスを受ける箇所（filename / file / path / doc / ダウンロード）を洗う</div><div><span class=\"n\">2</span>素の <code>../</code> → 入れ子 → エンコード → 二重 → 基点付き → 拡張子回避、の順に試す</div><div><span class=\"n\">3</span><b>認証後</b>の管理・設定画面も必ず試す</div><div><span class=\"n\">4</span>当たりは目的ファイルの中身・エラー文言の変化で判定</div><div><span class=\"n\">5</span>必ず許可を得た対象で</div></div>",
+      "narration": "まとめのチェックリストです。一つ、ファイル名やパスを受ける箇所を洗い出す。二つ、素のドット・ドット・スラッシュから、入れ子、エンコード、二重エンコード、基点付き、拡張子回避の順に上げる。三つ、認証後の管理・設定画面も必ず試す。四つ、当たりは目的ファイルの中身か、エラー文言の変化で判定する。五つ、必ず許可を得た対象で行う。次回は、ファイルアップロードの脆弱性に進みます。",
+      "captions": ["入口を洗う", "回避は段階的に", "認証後も試す", "必ず許可を得た対象で"]
+    }
+  ]
+}
