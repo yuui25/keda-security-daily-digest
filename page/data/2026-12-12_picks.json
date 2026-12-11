@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["GPT-6.3 Astra", "LLM エージェントが攻撃を最後まで自動で実行"],
+  "aisec": ["見えない指示", "mcp-konnect", "ツールの呼び出しの前のフック"],
+  "sec": ["Vite の開発サーバー", "NetScaler ADC", "FortiGate 238 台", "出入国管理システム"],
+  "cve": [],
+  "jp": ["はてなブログ", "デリッシュキッチン", "e-Micro"],
+  "jvn": ["JVNDB-2026-047491"]
+}

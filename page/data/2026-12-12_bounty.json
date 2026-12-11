@@ -1,0 +1,128 @@
+{
+  "id": "bb",
+  "title": "バグバウンティ・実践",
+  "items": [
+    {
+      "date": "12/12",
+      "pick": true,
+      "title": "パストラバーサル (1): ファイル読み取りの入口 — `filename=` 系に `../` を入れて任意のファイルを読む",
+      "tags": ["パストラバーサル", "ファイル読み取り", "LFI"],
+      "fields": [
+        {
+          "label": "今日の範囲",
+          "inline": false,
+          "text": "Web Security Academy「What is path traversal?」ページの冒頭と「Reading arbitrary files via path traversal」節。SSRF を終え、order の次トピック『パストラバーサル』に入る。",
+          "sub": []
+        },
+        {
+          "label": "仕組みの肝",
+          "inline": false,
+          "text": "アプリが利用者の入力をファイルパスにそのまま連結し、防御なく読み出すと、`../` でベースディレクトリの外へ抜けてサーバー上の任意のファイルを読める (ディレクトリトラバーサルとも呼ぶ)。",
+          "sub": [
+            "**典型の入口**: 画像表示などの `GET /loadImage?filename=218.png`。サーバーは基点 `/var/www/images/` に `filename` を連結して読む。ここに `filename=../../../etc/passwd` を入れると、解決後のパスが `/var/www/images/../../../etc/passwd` となり、`../` 3 段でルートまで戻って `/etc/passwd` に届く。",
+            "**OS で区切り文字が違う**: Windows では `../` と `..\\` の両方が有効。Academy の例は `filename=..\\..\\..\\windows\\win.ini`。",
+            "**狙う対象**: Academy はアプリのコードとデータ、バックエンドの資格情報、OS の機微なファイルを挙げる。読み取りだけでなく、構成次第で任意ファイルの『書き込み』に発展する場合もある。"
+          ]
+        },
+        {
+          "label": "実例で見ると",
+          "inline": false,
+          "text": "FortiWeb の「policy scripting」機能に相対パストラバーサル (CWE-23) があった (CVE-2025-53609、FG-IR-25-512)。認証済みの攻撃者が細工したリクエストで、基盤 OS 上の任意ファイルを読み取れる (CVSS 3.1 は 4.9、情報漏えい、悪用報告は無し)。管理機能に認証後のファイル読み取りが残る典型で、診断では『認証後』の画面こそパス入力を試す価値があることを示す。",
+          "sub": []
+        },
+        {
+          "label": "自分の診断で試すこと",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**ファイル名・パスを受ける箇所を洗う**: `filename` / `file` / `path` / `doc` / `template` / `page` などの値、画像・PDF・添付のダウンロード、言語やテーマの読み込み。値をファイル名として使っていそうな箇所を列挙する。",
+            "**まず素の `../` を段数を変えて送る**: `../`、`../../`、…と増やし、`/etc/passwd` (Linux) か `..\\..\\windows\\win.ini` (Windows) を狙う。応答の本文・長さ・エラーの差分を見る。",
+            "**当たりのサイン**: `/etc/passwd` なら `root:x:0:0:` で始まる行、`win.ini` なら `[fonts]` や `[extensions]` の節。エラーが『そのパスが見つからない』に変わるのも、パスが連結されている傍証。",
+            "**認証後も必ず試す**: FortiWeb の例のように、管理・設定画面のファイル指定パラメータは認証後にしか出ない。ログイン後の機能を飛ばさない。"
+          ]
+        }
+      ],
+      "sources": "[Web Security Academy: Path traversal](https://portswigger.net/web-security/file-path-traversal) / [FortiGuard PSIRT FG-IR-25-512 (CVE-2025-53609)](https://www.fortiguard.com/psirt/FG-IR-25-512)"
+    },
+    {
+      "date": "12/12",
+      "pick": true,
+      "title": "パストラバーサル (2): `../` が弾かれても通す — 入れ子・URL エンコード・二重エンコード",
+      "tags": ["パストラバーサル", "エンコード回避", "多重エンコード"],
+      "fields": [
+        {
+          "label": "今日の範囲",
+          "inline": false,
+          "text": "同ページ「Common obstacles to exploiting path traversal vulnerabilities」節のうち、絶対パス・入れ子シーケンス・URL エンコード/二重エンコード・非標準エンコードの回避。",
+          "sub": []
+        },
+        {
+          "label": "仕組みの肝",
+          "inline": false,
+          "text": "多くのアプリは `../` を剥がす・拒否するなどの防御を持つが、剥がし方や正規化の順序が甘いと回避できる。Academy が挙げる主な回避は次のとおり。",
+          "sub": [
+            "**絶対パス**: トラバーサルを使わず、ルートからのパスを直接指定する (`filename=/etc/passwd`)。基点への連結をしていない実装に効く。",
+            "**入れ子シーケンス**: `....//` や `....\\/`。内側の `../` を 1 回だけ非再帰に剥がす実装だと、剥がした残りが `../` に戻る。",
+            "**URL エンコード/二重エンコード**: URL パスや `multipart/form-data` の `filename` では、Web サーバーが先にシーケンスを剥がすことがある。`../` を `%2e%2e%2f`、二重に `%252e%252e%252f` と包むと、剥がす段と読む段のデコード回数のずれを突ける。",
+            "**非標準エンコード**: `..%c0%af` や `..%ef%bc%8f` のような表記が通る実装もある (オーバーロングや全角スラッシュ)。"
+          ]
+        },
+        {
+          "label": "実例で見ると",
+          "inline": false,
+          "text": "Apache HTTP Server 2.4.49 のパストラバーサル (CVE-2021-41773、悪用確認済み) は、パス正規化が URL エンコードを 1 文字ずつしか戻さなかったため、2 つ目のドットだけを `%2e` にした `.%2e/` が検査をすり抜けた (`<Directory />` が `Require all granted` の構成が条件)。続く 2.4.50 の修正は二重エンコードを塞がず、ドットを `%2e`→`%%32%65` と二重に包む CVE-2021-42013 で再び回避された。『デコードの回数と検査の順序のずれ』が回避の本質だと分かる好例。",
+          "sub": []
+        },
+        {
+          "label": "自分の診断で試すこと",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**素の `../` が弾かれたら段階を上げる**: まず `....//` と `....\\/` で非再帰剥がしを試す。次に `%2e%2e%2f`、効かなければ `%252e%252e%252f` の二重エンコード。最後に `..%c0%af` などの非標準表記。",
+            "**包む範囲を変える**: スラッシュだけ (`..%2f`)、ドットだけ (`%2e%2e/`)、全部 (`%2e%2e%2f`) と組み合わせを変える。防御が見ている文字がどれかで通る形が変わる。",
+            "**当たりの判定は (1) と同じ**: 目的ファイルの中身 (`root:x:0:0:` など) が返るか、エラー文言が『入力拒否』から『ファイルなし』へ変わるか。",
+            "**Burp での送り方**: Community 版は Repeater で 1 本ずつ手で書き換えて差分を見る。Intruder のペイロードリスト『Fuzzing - path traversal』は Pro 専用で、Community では送信が遅いので候補を絞って手で試す。"
+          ]
+        }
+      ],
+      "sources": "[Web Security Academy: Path traversal](https://portswigger.net/web-security/file-path-traversal) / [Qualys: Apache Path Traversal & RCE (CVE-2021-41773 / 42013)](https://blog.qualys.com/vulnerabilities-threat-research/2021/10/27/apache-http-server-path-traversal-remote-code-execution-cve-2021-41773-cve-2021-42013)"
+    },
+    {
+      "date": "12/12",
+      "pick": true,
+      "title": "パストラバーサル (3): 先頭パス要求・拡張子チェックの回避と、正しい塞ぎ方",
+      "tags": ["パストラバーサル", "入力検証", "防御"],
+      "fields": [
+        {
+          "label": "今日の範囲",
+          "inline": false,
+          "text": "同ページ「Common obstacles...」の残り (先頭パスの要求・拡張子チェックの null バイト回避) と「How to prevent a path traversal attack」節。",
+          "sub": []
+        },
+        {
+          "label": "仕組みの肝",
+          "inline": false,
+          "text": "値の『前後』だけを見る検証は、途中にトラバーサルを挟めば抜ける。Academy の挙げる 2 つの回避と、正しい防御は次のとおり。",
+          "sub": [
+            "**先頭が基点フォルダであることを要求する防御**: 期待する基点 (例 `/var/www/images`) で始まることだけ確認する実装は、その基点を付けてから `../` を続ければ抜ける (`filename=/var/www/images/../../../etc/passwd`)。",
+            "**末尾の拡張子を要求する防御 (null バイト)**: `.png` で終わることを求める実装は、`filename=../../../etc/passwd%00.png` のように null バイトでパスを途中終端できる場合がある (主に古い処理系)。",
+            "**正しい防御 (Academy 推奨)**: 第 1 にファイルシステム API へ利用者入力を渡さない。渡す場合は二層で、(a) 入力を許可リスト、無理なら英数字など許可文字だけに制限、(b) 基点に連結後、OS の API で正規化した絶対パス (`getCanonicalPath` 等) が基点配下で始まることを確認する。",
+            "**順序が肝**: 『正規化してから基点配下か確認』の順でないと、(1)(2) の回避で抜ける。"
+          ]
+        },
+        {
+          "label": "自分の診断で試すこと",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**基点を付けて挟む**: 素の `../` が『パスが不正』で弾かれたら、応答やドキュメントから推測した基点 (`/var/www/...`、`C:\\inetpub\\...`) を頭に付け、その後ろに `../` を続ける。",
+            "**拡張子要求には末尾を足す**: 末尾が `.png`/`.pdf` 等に固定される様子なら、`%00.png` や、クエリ/セグメントで拡張子を満たす細工 (`?.png`、`/.png`) を試す。通れば古い実装の可能性。",
+            "**当たりの判定**: 目的ファイルの中身が返るか、拡張子エラーが消えて別のエラー/成功に変わるか。",
+            "**所見の書き方**: 回避できた表記 (どのエンコード・どの段数) と、読めたファイル名・先頭数行を証跡にする。修正提案は『正規化後に基点配下か確認する』を具体に書くと通りやすい。"
+          ]
+        }
+      ],
+      "sources": "[Web Security Academy: Path traversal](https://portswigger.net/web-security/file-path-traversal)"
+    }
+  ]
+}
