@@ -414,7 +414,25 @@
       "topic": "SSRF",
       "url": "https://portswigger.net/research/introducing-the-url-validation-bypass-cheat-sheet",
       "section": "URL validation bypass cheat sheet: parser discrepancy・IP 別表記 (8進/16進/DWORD 2130706433/IPv6マップ)・Unicode 正規化・regex アンカー不備。SSRF トピックはここで完了"
+    },
+    {
+      "date": "2026-12-12",
+      "topic": "パストラバーサル",
+      "url": "https://portswigger.net/web-security/file-path-traversal",
+      "section": "What is path traversal? (定義・影響: 任意ファイル読み取り、場合により書き込み) / Reading arbitrary files via path traversal (loadImage?filename= の例・../../../etc/passwd・Windows の ..\\win.ini)"
+    },
+    {
+      "date": "2026-12-12",
+      "topic": "パストラバーサル",
+      "url": "https://portswigger.net/web-security/file-path-traversal",
+      "section": "Common obstacles (前半): 絶対パス /etc/passwd・入れ子 ....// ....\\/ ・URL/二重エンコード %2e%2e%2f / %252e%252e%252f・非標準エンコード %c0%af %ef%bc%8f"
+    },
+    {
+      "date": "2026-12-12",
+      "topic": "パストラバーサル",
+      "url": "https://portswigger.net/web-security/file-path-traversal",
+      "section": "Common obstacles (後半): 先頭パス要求 /var/www/images/../../../etc/passwd・拡張子チェックの null バイト %00.png / How to prevent (許可リスト→連結→正規化後に基点配下か確認、getCanonicalPath)。パストラバーサル本体ページは完了"
     }
   ],
-  "next": "SSRF (本体・防御回避・Blind・URL validation bypass cheat sheet) は完了。order の次『パストラバーサル』https://portswigger.net/web-security/file-path-traversal に進む。(1) パストラバーサルとは・基本 (`filename=../../../etc/passwd` 等、読み取りの入口)、(2) よくある防御の回避 (絶対パス・多重トラバーサル `....//`・URL エンコード/二重エンコード・先頭の正当パス要求・拡張子チェックの null byte)、(3) 余力があれば書き込み系/関連 (ファイルアップロードとの境界) の順に 3 件。実例は読めた新しいパストラバーサルの報告 (今日の日報の FortiWeb CVE-2026-142383 GUI パストラバーサルや Zimbra 等が使えるか確認) を探す。実例が読めなければ実例欄は省く。"
+  "next": "パストラバーサル本体ページ (定義・読み取り・防御回避・防御) は完了。order の次『ファイルアップロード』https://portswigger.net/web-security/file-upload に進む。(1) ファイルアップロードの脆弱性とは・基本 (Web シェルのアップロード、Content-Type だけの検証の不備)、(2) 検証の回避 (拡張子ブラックリスト・多重拡張子・大文字小文字・特殊文字/末尾のドット・MIME 偽装・マジックバイト)、(3) パストラバーサルとの合わせ技 (アップロード先のパス制御) の順に 3 件。実例は読めた新しいファイルアップロード RCE の報告を探す (本体を読めなければ実例欄は省く)。"
 }
