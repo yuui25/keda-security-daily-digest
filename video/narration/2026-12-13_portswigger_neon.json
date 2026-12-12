@@ -1,0 +1,124 @@
+{
+  "title": "ファイルアップロードの脆弱性：Web シェルから RCE へ",
+  "date": "2026-12-13",
+  "voice": "ja-JP-NanamiNeural",
+  "scenes": [
+    {
+      "type": "title",
+      "series": "FILE UPLOAD",
+      "eyebrow": "WEB SHELL TO RCE",
+      "title": "ファイルアップロードの脆弱性",
+      "chips": ["Web シェル", "Content-Type", "RCE"],
+      "narration": "今日のテーマは、ファイルアップロードの脆弱性です。名前・種類・中身・サイズのどれかの検証が甘く、サーバーが実行する種類のファイルを置けると、ウェブシェルで完全な支配につながります。入口の見つけ方から、検証の回避、実例、防御まで、一本で追います。すべて、許可を得た対象で行う前提です。",
+      "captions": ["検証の甘いアップロード", "実行される種類を置ければ", "ウェブシェルで RCE へ"]
+    },
+    {
+      "series": "FILE UPLOAD",
+      "eyebrow": "RECON",
+      "title": "最初のリクエストを見る",
+      "chips": ["偵察"],
+      "log": {
+        "head": "Burp Proxy · POST /upload (multipart/form-data)",
+        "rows": [
+          "Content-Type: multipart/form-data; boundary=----x",
+          "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"",
+          {"t": "Content-Type: image/png   ← part 単位の宣言", "hl": true},
+          "(PNG のバイナリ …)"
+        ]
+      },
+      "narration": "プロフィール画像のアップロードです。マルチパート・フォームデータで、各パートにはコンテントディスポジションと、任意でパート単位のコンテントタイプが付きます。緑の行、画像ピーエヌジーという宣言が、サーバーが許可リストと照合する値です。ここで注目は、この種類の宣言を送っているのが、サーバーではなくクライアント側だという点です。",
+      "captions": ["multipart の各 part", "part 単位の Content-Type を宣言", "宣言しているのはクライアント"]
+    },
+    {
+      "series": "FILE UPLOAD",
+      "eyebrow": "WHY IT MATTERS",
+      "title": "なぜ Web シェルで奪えるのか",
+      "chips": ["仕組み"],
+      "note": "<b>ウェブシェルとは</b>：送った HTTP 要求に応じて<b>任意コマンドを実行</b>するスクリプト。Academy の例は <code>system($_GET['command'])</code> を読むだけの 1 行。<br>アップロード後にそのパスへ <code>?command=</code> 付きで GET すると、応答に実行結果が返る。<div class=\"chk\">part 単位の <code>Content-Type</code> を信じるだけで中身を確かめないと、Repeater で <code>image/png</code> のまま中身を差し替えて通せる</div>",
+      "narration": "なぜウェブシェルで奪えるのか。ウェブシェルとは、送ったエイチティーティーピー要求に応じて任意コマンドを実行するスクリプトです。アカデミーの例は、システム・ドル・ゲットのコマンド、を読むだけの一行です。アップロードした後、そのパスへコマンド付きでゲットすると、応答に実行結果が返ります。サーバーがパート単位のコンテントタイプを信じるだけで、中身を確かめないと、リピーターで画像ピーエヌジーの宣言を残したまま、中身をスクリプトに差し替えて通せてしまいます。",
+      "captions": ["Web シェル=要求で任意コマンド実行", "?command= 付き GET で結果が返る", "中身未検証なら差し替えで通る"]
+    },
+    {
+      "series": "FILE UPLOAD",
+      "eyebrow": "TAMPER",
+      "title": "試す：宣言はそのまま、中身を差し替える",
+      "chips": ["検証"],
+      "chars": "hacker",
+      "log": {
+        "head": "Burp Repeater · POST /upload",
+        "rows": [
+          "Content-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"",
+          "Content-Type: image/png"
+        ],
+        "edit": {
+          "before": "(PNG のバイナリ)",
+          "after": "<?php echo date('c'); ?>   ← 無害な 1 行で確認",
+          "inject": "  ← part の Content-Type は image/png のまま"
+        }
+      },
+      "narration": "リピーターで、パート単位のコンテントタイプは画像ピーエヌジーのまま、本文だけを差し替えて送ります。確認は、ウェブシェルではなく、現在時刻を出すだけの無害な一行で足ります。許可を得た対象にだけ行う前提です。確かめるのは、中身を変えても受理されるか、そして保存されたファイルが取得でき、実行されるかどうかです。",
+      "captions": ["Content-Type は残す", "本文だけ差し替える", "確認は無害な 1 行で"]
+    },
+    {
+      "series": "FILE UPLOAD",
+      "eyebrow": "HIT",
+      "title": "当たり：保存先で実行されるか",
+      "chips": ["成立"],
+      "log": {
+        "head": "GET /uploads/me.png · 応答",
+        "rows": [
+          "HTTP/1.1 200 OK",
+          {"t": "2026-12-13T12:00:00+09:00   ← PHP が実行された", "hl": true},
+          "(画像としてではなく、スクリプトの出力が返っている)"
+        ]
+      },
+      "narration": "当たりのサインです。保存されたパスへ取りに行き、画像のバイト列ではなく、先ほどの時刻の文字列が返れば、ピーエイチピーが実行されています。逆に、ソースがそのままテキストで返るなら、実行はされていません。分かれ目は、保存先のディレクトリが実行可能に設定されているかどうか。前段がリバースプロキシやロードバランサーで、背後のサーバーごとに設定が違う点も狙い目です。",
+      "captions": ["保存先に取りに行く", "出力が返れば実行成立", "分かれ目は保存先の実行設定"]
+    },
+    {
+      "series": "FILE UPLOAD",
+      "eyebrow": "BYPASS",
+      "title": "検証があっても通す：拡張子とマジックバイト",
+      "chips": ["回避"],
+      "note": "<div class=\"tlist\"><div><span class=\"n\">①</span>別の実行拡張子：<code>.php5</code>・<code>.shtml</code>・<code>.phtml</code></div><div><span class=\"n\">②</span>設定上書き：<code>.htaccess</code>（<code>AddType</code>）・<code>web.config</code>（<code>mimeMap</code>）を上げて任意拡張子を実行に</div><div><span class=\"n\">③</span>難読化：<code>x.pHp</code>・<code>x.php.jpg</code>・<code>x.php.</code>・<code>%2Ephp</code>／二重 <code>%252Ephp</code>・<code>x.asp%00.jpg</code></div><div><span class=\"n\">④</span>中身（signature）：先頭に <code>GIF89a</code> や JPEG の <code>FF D8 FF</code> を付けて MIME 判定を通す（ExifTool の polyglot）</div></div>",
+      "narration": "検証があっても通す回避です。一つ、ピーエイチピーだけを弾くなら、ピーエイチピーファイブやエスエイチティーエムエルなど別の実行拡張子。二つ、設定ファイル、ドットエイチティーアクセスやウェブ・コンフィグ自体を上げられるなら、任意の拡張子を実行に紐づけられます。三つ、大文字小文字・多重拡張子・末尾のドット・ユーアールエルの二重エンコード・ヌルバイトなどの難読化。四つ、中身を見る実装でも、ファイルの先頭にジフや、ジェイペグのエフエイト・ディーエイト・エフの署名を付けると、マイム判定を通せます。エグジフツールで作るポリグロットが典型です。",
+      "captions": ["① 別の実行拡張子", "② .htaccess/web.config の上書き", "③ 難読化（大文字/多重/null）", "④ magic byte で MIME を偽装"]
+    },
+    {
+      "series": "FILE UPLOAD",
+      "eyebrow": "REAL WORLD",
+      "title": "実例：検証も実行抑止も無い最悪ケース",
+      "chips": ["実例"],
+      "note": "<b>HortusFox（GHSA-8phf-v3xj-8jjg、6.2 で修正）</b>：認証後の添付追加（<code>PlantAttachmentModel</code>）が、クライアントの拡張子をそのまま使い、<b>許可リスト・ブロックリスト・MIME・magic byte のいずれも確認せず</b>、Web から見える <code>public/attachments/</code> に保存。<br>nginx / IIS / Docker では置いた PHP がそのまま実行され RCE。Apache の <code>.htaccess</code> 緩和は <b>大文字 <code>.PHP</code> などを取りこぼす</b>。",
+      "narration": "読めた実例です。植物管理アプリのホータスフォックス、ジーエイチエスエー・八・ピーエイチエフ系の脆弱性。認証後の添付追加の機能が、クライアントの拡張子をそのまま使い、許可リストもブロックリストもマイムもマジックバイトも確認しないまま、ウェブから見えるパブリック・アタッチメンツに保存していました。エヌジンエックスやアイアイエス、ドッカー構成では、置いたピーエイチピーがそのまま実行され、アールシーイーに至ります。アパッチのドットエイチティーアクセスによる緩和も、大文字のドットピーエイチピーなどを取りこぼしていました。",
+      "captions": ["HortusFox GHSA-8phf-v3xj-8jjg", "検証も実行抑止も無い", "webroot 保存で RCE・大文字取りこぼし"]
+    },
+    {
+      "series": "FILE UPLOAD",
+      "eyebrow": "REAL WORLD",
+      "title": "実例：MIME だけの検証を GIF で越える",
+      "chips": ["実例"],
+      "note": "<b>FacturaScripts（CVE-2026-42879 / GHSA-vf3q-frmr-vrr9、2025.81 以下）</b>：商品画像の追加の検証が「MIME が <code>image/</code> で始まるか」だけ（<code>strpos</code>）。<br>PHP ファイルの先頭に GIF の magic byte を付ければ <code>image/gif</code> と判定されて通り、<b>クライアントの元ファイル名をそのまま使う</b>ため <code>.php</code> が残り、Web から見える <code>MyFiles/YYYY/MM/</code> で実行された。",
+      "narration": "もう一つの実例です。会計オーエスエスのファクトゥラスクリプツ、シーブイイー・二〇二六・四二八七九。商品画像の追加の検証が、マイムが画像で始まるか、を見るだけでした。ピーエイチピーファイルの先頭にジフの署名を付ければ、画像ジフと判定されて通り、しかもクライアントの元ファイル名をそのまま使うので、ドットピーエイチピーの名前が残り、ウェブから見えるディレクトリで実行されました。中身の偽装と、拡張子の許可リストが無いことが重なった例です。",
+      "captions": ["FacturaScripts CVE-2026-42879", "MIME は image/ 始まりだけ確認", "GIF 署名で通り .php 名が残る"]
+    },
+    {
+      "series": "FILE UPLOAD",
+      "eyebrow": "FIX",
+      "title": "正しい塞ぎ方",
+      "chips": ["防御"],
+      "note": "<div class=\"cmp\"><div class=\"col ng\"><div class=\"h\">弱い検証</div><div class=\"it\">Content-Type / 拡張子ブラックリストだけ</div><div class=\"it\">クライアントのファイル名をそのまま保存</div><div class=\"it\">Web ルート直下に保存</div></div><div class=\"col ok\"><div class=\"h\">正しい防御</div><div class=\"it\">拡張子は<b>許可リスト</b></div><div class=\"it\">名前を無害化・サーバー側で改名</div><div class=\"it\">検証前に永続化しない／Web ルート外に置き controller 経由で配信</div><div class=\"it\">確立したライブラリを使う</div></div></div>",
+      "narration": "正しい塞ぎ方です。弱い検証は、コンテントタイプや拡張子のブラックリストだけに頼り、クライアントの名前のまま、ウェブルート直下に保存するものです。アカデミーが推奨する防御は、拡張子を許可リストで確認すること。ファイル名を無害化し、サーバー側で改名すること。検証が済むまで永続的な場所に書かず、できればウェブルートの外に置いてコントローラー経由で配信すること。そして、自作ではなく確立したライブラリを使うことです。",
+      "captions": ["ブラックリストでなく許可リスト", "名前を無害化・改名", "webroot 外に置き controller 経由", "確立したライブラリを使う"]
+    },
+    {
+      "series": "FILE UPLOAD",
+      "eyebrow": "CHECKLIST",
+      "title": "チェックリスト",
+      "chips": ["まとめ"],
+      "note": "<div class=\"tlist\"><div><span class=\"n\">1</span>part の <code>Content-Type</code> を残して中身を差し替え、受理されるか</div><div><span class=\"n\">2</span>保存 URL を割り出し、取得できるか・拡張子ごとに実行されるか</div><div><span class=\"n\">3</span>別の実行拡張子・難読化・magic byte を段階的に試す</div><div><span class=\"n\">4</span>RCE 以外：HTML/SVG のストアド XSS、XML の XXE、<code>PUT</code> 直書き（<code>OPTIONS</code> で探す）</div><div><span class=\"n\">5</span>必ず許可を得た対象で、確認は無害な 1 行で</div></div>",
+      "narration": "まとめのチェックリストです。一つ、パートのコンテントタイプを残して中身を差し替え、受理されるかを見る。二つ、保存ユーアールエルを割り出し、取得できるか、拡張子ごとに実行されるかを確かめる。三つ、別の実行拡張子、難読化、マジックバイトを段階的に試す。四つ、アールシーイー以外にも、エイチティーエムエルやエスブイジーのストアドエックスエスエス、エックスエムエルのエックスエックスイー、プットでの直書きを、オプションズで探す。五つ、必ず許可を得た対象で、確認は無害な一行で。次回は、オーエスコマンドインジェクションに進みます。",
+      "captions": ["中身差し替えで受理されるか", "保存先で実行されるか", "回避は段階的に", "RCE 以外と PUT も忘れず"]
+    }
+  ]
+}
