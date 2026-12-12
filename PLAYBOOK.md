@@ -297,3 +297,21 @@
 - **手順**: 素の `../` が『パス不正』で弾かれたら、応答やドキュメントから推測した基点（`/var/www/images/`・`C:\inetpub\...`）を頭に付け、その後ろに `../` を続ける（`/var/www/images/../../../etc/passwd`）。末尾拡張子が `.png`/`.pdf` に固定されそうなら、`%00.png` や `?.png`・`/.png` で拡張子条件を満たしつつパスを通せないか試す。対象は許可範囲のみ。
 - **当たり**: 基点を付けた途端に読めるようになる。拡張子エラーが消えて成功/別エラーへ変わる。null バイトが効くのは主に古い処理系。
 - **精査**: 回避できた表記と読めたファイルを証跡にする。修正案は『正規化（`getCanonicalPath` 等）してから基点配下で始まるか確認する順序』『ファイルシステム API へ生入力を渡さない／許可リスト』を具体に書く。
+
+### ファイルアップロード (1): Web シェルで RCE に至る道。Content-Type だけの検証と保存先の実行可否
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/file-upload) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-13_security_digest.md#バグバウンティ実践)
+- **手順**: 画像アップロードを Repeater に送り、multipart の part 単位 `Content-Type` を `image/png` のまま中身を別種類に差し替えて Send。応答や画面から保存 URL (ディレクトリ・ファイル名の付け方) を割り出し、無害なファイルを置いて取得できるか・拡張子ごとに実行されるかを見る。実行確認は時刻表示など無害な 1 行で足り、完全な Web シェルは置かない。
+- **当たり**: 中身を変えても受理される (中身未検証)。置いたファイルが実際に取得でき、`.php` 等が plain text でなく実行される。別ホスト名/別パスから同じファイルに到達できる。
+- **精査**: 保存先と公開先の実行設定の差 (`X-Cache` やヘッダーで前段プロキシを確認)。名前が無害化・改名されているか。影響は「置けた」でなく「実行された/公開された」で詰める。
+
+### ファイルアップロード (2): 拡張子ブラックリストとマジックバイト検証のすり抜け
+`機能` Proxy・Repeater・Decoder（二重エンコードの生成に使う） ・ [Academy](https://portswigger.net/web-security/file-upload) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-13_security_digest.md#バグバウンティ実践)
+- **手順**: 実行拡張子を的を絞って試す（`.php5`・`.phtml`・`.shtml`・`.jsp`・`.aspx`）。難読化を順に（大文字 `pHp`・多重 `x.php.jpg`・末尾ドット/空白 `x.php.`・URL/二重エンコード `%2Ephp`/`%252Ephp`・`x.asp;.jpg`・`x.asp%00.jpg`）。無害な 1 行スクリプトの先頭に `GIF89a` や JPEG の `FF D8 FF` を付けて `image/*` 判定を通す。`.htaccess`/`web.config` 自体を上げられるかも試す。
+- **当たり**: 検証をすり抜け、かつ保存名に実行拡張子が残って実行される。magic byte で MIME チェックが通る。設定ファイルを置けて任意拡張子が実行に化ける。
+- **精査**: 「検証通過」と「実行拡張子の保持」は別。保存名を必ず確認する。Intruder のパストラバーサル/拡張子リストは Pro 専用で Community は送信が遅いので、候補を絞って Repeater で手打ちする。
+
+### ファイルアップロード (3): 保存先の制御・競合状態・RCE 以外の悪用 (XSS/XXE/PUT)
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/file-upload) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-13_security_digest.md#バグバウンティ実践)
+- **手順**: ファイル名に `../` を混ぜ、想定外の（実行可能な）ディレクトリに着地しないか見る。アップロード直後に同じパスへ素早く取りに行き、検証で消される前に取得/実行できるか（競合）を試す。HTML/SVG が許可され同一オリジン配信ならストアド XSS、`.doc`/`.xls` 等が解析されるなら XXE。`OPTIONS` で PUT を受ける口を探し、通れば無害なファイルで可否を確認。
+- **当たり**: 名前のパス区切りで別ディレクトリに着地する。競合の窓で消される前に取得/実行できる。SVG の `<script>` が発火する。`PUT /x.php` が 201/200 で置ける。
+- **精査**: 一時名が `uniqid()` 等で推測可能か、大きいファイルで窓が広がるか。XSS は配信オリジンと `Content-Type`/`Content-Disposition` で発火条件を確定。Community は Collaborator/Scanner 無しなので、XXE の外部通信確認は自前の受け口で代用する。
