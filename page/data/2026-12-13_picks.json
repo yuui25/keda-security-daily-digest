@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["security-audit", "Grafana Labs"],
+  "aisec": ["ARTEX", "CircleCI", "Convex"],
+  "sec": ["GitLab 19.6.3", "HCP Terraform の侵害", "Xerox のプリンター", "WalletLink"],
+  "cve": [],
+  "jp": ["まぐまぐ", "セコムトラスト", "CodeIgniter"],
+  "jvn": ["JVNDB-2026-047510"]
+}

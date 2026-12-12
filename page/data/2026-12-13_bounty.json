@@ -1,0 +1,77 @@
+{
+  "id": "bb",
+  "title": "バグバウンティ・実践",
+  "items": [
+    {
+      "date": "12/13",
+      "pick": true,
+      "title": "ファイルアップロード (1): Web シェルで RCE に至る道。Content-Type だけの検証と、保存先が実行可能かを確かめる",
+      "tags": ["ファイルアップロード", "Web シェル", "RCE"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "`File upload vulnerabilities` の冒頭 (脆弱性とは・影響) / `Exploiting unrestricted file uploads to deploy a web shell` / `Flawed file type validation` / `Preventing file execution in user-accessible directories` の各節。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "名前・種類・中身・サイズのどれかの検証が甘く、サーバーが実行する種類のファイル (`.php`・`.jsp` など) を置けると、Web シェルで完全な支配につながる。", "sub": [
+          "**Web シェルとは**: 送った HTTP 要求に応じて任意コマンドを実行するスクリプト。Academy は `system($_GET['command'])` を読むだけの 1 行の例を挙げる。アップロード後にそのパスへ `?command=` 付きで GET すると、応答に実行結果が返る。ファイルの読み書き・内部ネットワークへの踏み台にもなる。",
+          "**part ごとの Content-Type を信じる**: `multipart/form-data` の各 part には `Content-Disposition` と、任意で part 単位の `Content-Type` (例 `image/jpeg`) が付く。許可リストと照合するのがこの part の値なのに、中身を確かめないと Burp Repeater で `Content-Type` を書き換えるだけで通る。",
+          "**実行されるかは保存先次第**: サーバーは設定された MIME だけ実行し、それ以外はエラーか plain text で返す (ソースが漏れることはあるが Web シェルは動かない)。だからアップロード先ディレクトリが実行可能かが分かれ目。前段がリバースプロキシ/ロードバランサーで、背後のサーバーごとに設定が違う点も狙い目。",
+          "**名前無検証の副作用**: ファイル名を検証しないと同名で重要ファイルを上書きでき、ディレクトリトラバーサルがあれば想定外の場所に着地する。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "**HortusFox (GHSA-8phf-v3xj-8jjg、植物管理アプリ、6.2 で修正)**: 認証後の添付追加 (`/plants/attachments/add`、`PlantAttachmentModel`) が、クライアントの送った拡張子をそのまま使い、許可リストもブロックリストも MIME も magic byte も確認しないまま、Web から見える `public/attachments/` に保存していた。nginx・IIS・Docker 構成では置いた PHP がそのまま実行され RCE。Apache は `public/.htaccess` の mod_rewrite で主要な PHP 拡張子を止めるが、`.htaccess` を読まない構成では無効で、大文字 `.PHP` など取りこぼす変種もある。まさに Academy の「検証も実行抑止も無い最悪ケース」。", "sub": []},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**part の Content-Type を書き換える**: アップロードを Repeater に送り、part 単位の `Content-Type` を `image/png` のまま中身を別種類に差し替える。受理されれば中身の検証が無い。",
+          "**着地点を特定して取りに行く**: 応答や画面から保存 URL (ディレクトリとファイル名の付け方) を割り出し、普通のファイルをアップロードして実際に取得できるか、拡張子ごとに実行されるか (plain text で返るか) を見る。",
+          "**保存先と公開先の差を見る**: アップロード用ディレクトリと他の場所の実行設定の違いを探す。別ホスト名・別パスで同じファイルに到達できないか、`X-Cache` やレスポンスヘッダーで前段プロキシの存在を確かめる。",
+          "**無害な確認に留める**: 実行確認は時刻表示など無害な 1 行で足り、完全な Web シェルや攻撃コードは置かない。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: File upload vulnerabilities](https://portswigger.net/web-security/file-upload) / [GitHub Advisory: HortusFox GHSA-8phf-v3xj-8jjg](https://github.com/danielbrendel/hortusfox-web/security/advisories/GHSA-8phf-v3xj-8jjg)"
+    },
+    {
+      "date": "12/13",
+      "pick": true,
+      "title": "ファイルアップロード (2): 拡張子ブラックリストとマジックバイト検証のすり抜け",
+      "tags": ["ファイルアップロード", "ブラックリスト回避", "マジックバイト"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "同ページの `Insufficient blacklisting of dangerous file types` (設定ファイルの上書き・拡張子の難読化) と、中身の検証 (signature / magic bytes) の節。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "`.php` だけを弾くブラックリストは本質的に穴が多い。見落とす拡張子・パーサーの食い違い・中身の偽装で越えられる。", "sub": [
+          "**別の実行拡張子**: Academy は `.php5`・`.shtml` を挙げる。環境次第で実行される拡張子を列挙する。",
+          "**設定ファイルの上書き**: アップロードできるなら Apache は `.htaccess` (`AddType ...`)、IIS は `web.config` (`<mimeMap fileExtension=... mimeType=...>`) で、任意の拡張子を実行可能に紐づけられる。",
+          "**拡張子の難読化**: 大文字小文字 (`exploit.pHp`)、多重拡張子 (`exploit.php.jpg`)、末尾のドット/空白 (`exploit.php.`)、URL/二重エンコード (`exploit%2Ephp`)、セミコロンや null バイト (`exploit.asp;.jpg`・`exploit.asp%00.jpg`)、マルチバイト Unicode、非再帰的除去を突く形 (`exploit.p.phphp`)。検証とデコード/除去の順序差を突く。",
+          "**中身 (signature) の検証も万全ではない**: 画像の寸法や先頭バイト (JPEG なら `FF D8 FF`) で弾く実装でも、ExifTool 等でメタデータに悪性コードを埋めた polyglot で通ることがある。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "", "sub": [
+          "**FacturaScripts (CVE-2026-42879 / GHSA-vf3q-frmr-vrr9、会計 OSS、2025.81 以下)**: 商品画像の追加 (`addImageAction`) の検証が「MIME が `image/` で始まるか」だけ (`strpos`)。PHP ファイルの先頭に GIF の magic byte を付ければ `image/gif` と判定されて通り、クライアントの元ファイル名をそのまま使うため `.php` が保持され、Web から見える `MyFiles/YYYY/MM/` に保存されて直接要求で実行された。Academy の「中身の偽装 (magic byte) で MIME チェックを越える」の典型で、拡張子の許可リストが無い点も重なる。",
+          "**HortusFox の Apache 緩和の穴 (同 GHSA-8phf-v3xj-8jjg)**: `public/.htaccess` で主要 PHP 拡張子を mod_rewrite で止めていたが、大文字 `.PHP` などの変種を取りこぼした。大文字小文字の食い違いというブラックリスト回避がそのまま残っていた例。"
+        ]},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**実行拡張子を総当たりでなく的を絞って**: `.php5`・`.phtml`・`.shtml`・`.jsp`・`.aspx` など、対象スタックで実行されうる拡張子を試し、保存後に実行されるかまで確認する。",
+          "**難読化を一通り**: 大文字化・多重拡張子・末尾ドット/空白・URL/二重エンコード・null バイトを順に試し、どれが検証をすり抜け、かつ保存名で実行拡張子が残るかを見る。",
+          "**magic byte を付けて MIME を偽装**: 無害な 1 行スクリプトの先頭に `GIF89a` や JPEG の `FF D8 FF` を付け、`image/*` 判定を通るか、かつ `.php` 等の名前が残るかを見る。寸法チェックには画像メタデータへの埋め込みを試す。",
+          "**設定上書きを試す**: `.htaccess`/`web.config` 自体をアップロードできるか、できるなら任意拡張子が実行に化けるかを確かめる。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: File upload vulnerabilities](https://portswigger.net/web-security/file-upload) / [GitHub Advisory: FacturaScripts CVE-2026-42879](https://github.com/advisories/ghsa-vf3q-frmr-vrr9) / [GitHub Advisory: HortusFox GHSA-8phf-v3xj-8jjg](https://github.com/danielbrendel/hortusfox-web/security/advisories/GHSA-8phf-v3xj-8jjg)"
+    },
+    {
+      "date": "12/13",
+      "pick": true,
+      "title": "ファイルアップロード (3): 保存先の制御・競合状態・RCE 以外の悪用 (XSS/XXE/PUT)",
+      "tags": ["ファイルアップロード", "競合状態", "ストアド XSS"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "同ページの `Preventing file execution...` の保存先の話を踏まえた、競合状態 (`Exploiting file upload race conditions`)・RCE 以外の悪用 (client-side / XXE)・`PUT` でのアップロード・防御の各節。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "RCE に至らなくても、保存先の制御と残りの経路で被害は出る。防御の軸は「許可リスト・名前の無害化・検証前に永続化しない・確立したライブラリ」。", "sub": [
+          "**競合状態**: 堅牢な枠組みは乱数名の一時ディレクトリで検証してから移すが、自作処理は「本番に書いてから検証で消す」形になりがちで、その数 ms の窓で実行できることがある。一時名が `uniqid()` など推測可能だと総当たりでき、大きいファイルで処理を延ばすと窓が広がる。",
+          "**URL 指定のアップロード**: サーバーが URL から取得する機能も同じ競合の型で、枠組みの検証が効かず自作の一時処理が弱くなりやすい。",
+          "**RCE 以外**: HTML/SVG を上げられると `<script>` でストアド XSS (同一オリジンで配信される場合)。`.doc`/`.xls` など XML 系をサーバーが解析すると XXE の経路になる。",
+          "**PUT**: 防御が無いと `PUT /images/exploit.php` (`Content-Type: application/x-httpd-php`) でフォームが無くても置ける。`OPTIONS` で PUT を受ける口を探せる。"
+        ]},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**保存先の制御を見る**: ファイル名にパス区切り/`../` を混ぜ、想定外のディレクトリ (実行可能な場所) に着地しないかを見る。名前が無害化・改名されているかを確かめる。",
+          "**競合の窓を探る**: アップロード直後に同じパスへ素早く取りに行き、検証で消される前に取得/実行できるかを見る。一時名が `uniqid()` 等で推測できないか、大きいファイルで処理時間が延びないかも確認する。",
+          "**RCE 以外の経路**: HTML/SVG が許可され同一オリジンで配信されるならストアド XSS、XML 系が解析されるなら XXE を狙う。配信オリジンと `Content-Type`/`Content-Disposition` を必ず確認する。",
+          "**PUT と OPTIONS**: `OPTIONS` で許可メソッドを確認し、PUT が通るエンドポイントがあれば無害なファイルで可否を試す。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: File upload vulnerabilities](https://portswigger.net/web-security/file-upload)"
+    }
+  ]
+}

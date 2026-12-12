@@ -432,7 +432,25 @@
       "topic": "パストラバーサル",
       "url": "https://portswigger.net/web-security/file-path-traversal",
       "section": "Common obstacles (後半): 先頭パス要求 /var/www/images/../../../etc/passwd・拡張子チェックの null バイト %00.png / How to prevent (許可リスト→連結→正規化後に基点配下か確認、getCanonicalPath)。パストラバーサル本体ページは完了"
+    },
+    {
+      "date": "2026-12-13",
+      "topic": "ファイルアップロード",
+      "url": "https://portswigger.net/web-security/file-upload",
+      "section": "脆弱性とは・影響 (Web シェル→RCE) / Exploiting unrestricted file uploads to deploy a web shell (system($_GET['command']) の 1 行 Web シェル・アップロード後に GET で実行) / Flawed file type validation (multipart の part 単位 Content-Type を信じる) / Preventing file execution in user-accessible directories (保存先が実行可能かが分かれ目)"
+    },
+    {
+      "date": "2026-12-13",
+      "topic": "ファイルアップロード",
+      "url": "https://portswigger.net/web-security/file-upload",
+      "section": "Insufficient blacklisting (.php5/.shtml・.htaccess/web.config による上書き・難読化: 大文字小文字/多重拡張子/末尾ドット空白/URL二重エンコード/セミコロン・null バイト/マルチバイト/非再帰除去) / 中身の検証 (signature FF D8 FF・ExifTool polyglot のすり抜け)"
+    },
+    {
+      "date": "2026-12-13",
+      "topic": "ファイルアップロード",
+      "url": "https://portswigger.net/web-security/file-upload",
+      "section": "競合状態 (本番に書いて検証で消す数 ms の窓・uniqid() 推測・URL 指定アップロード) / RCE 以外 (HTML/SVG のストアド XSS・Office XML の XXE) / PUT でのアップロード (OPTIONS で探す) / How to prevent (許可リスト・名前無害化・検証前に永続化しない・確立したライブラリ)。ファイルアップロード本体ページは完了"
     }
   ],
-  "next": "パストラバーサル本体ページ (定義・読み取り・防御回避・防御) は完了。order の次『ファイルアップロード』https://portswigger.net/web-security/file-upload に進む。(1) ファイルアップロードの脆弱性とは・基本 (Web シェルのアップロード、Content-Type だけの検証の不備)、(2) 検証の回避 (拡張子ブラックリスト・多重拡張子・大文字小文字・特殊文字/末尾のドット・MIME 偽装・マジックバイト)、(3) パストラバーサルとの合わせ技 (アップロード先のパス制御) の順に 3 件。実例は読めた新しいファイルアップロード RCE の報告を探す (本体を読めなければ実例欄は省く)。"
+  "next": "ファイルアップロード本体ページ (基本・検証回避・競合/非RCE/PUT・防御) は完了。order の次『OS コマンドインジェクション』https://portswigger.net/web-security/os-command-injection に進む。(1) OS コマンドインジェクションとは・簡単な例 (ping の引数等に ; | & を注入・whoami で確認)、(2) 役立つコマンドと盲目的 (blind) の検出 (時間遅延 ping -c 10 127.0.0.1・OAST/DNS での確認・出力のリダイレクト)、(3) 注入の方法とメタ文字・防御 (改行や `...`・$(...) のインライン実行、許可リストによる防御) の順に 3 件。実例は読めた OS コマンドインジェクションの新しい報告を探す (本体を読めなければ実例欄は省く)。"
 }
