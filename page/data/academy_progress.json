@@ -450,7 +450,25 @@
       "topic": "ファイルアップロード",
       "url": "https://portswigger.net/web-security/file-upload",
       "section": "競合状態 (本番に書いて検証で消す数 ms の窓・uniqid() 推測・URL 指定アップロード) / RCE 以外 (HTML/SVG のストアド XSS・Office XML の XXE) / PUT でのアップロード (OPTIONS で探す) / How to prevent (許可リスト・名前無害化・検証前に永続化しない・確立したライブラリ)。ファイルアップロード本体ページは完了"
+    },
+    {
+      "date": "2026-12-14",
+      "topic": "OS コマンドインジェクション",
+      "url": "https://portswigger.net/web-security/os-command-injection",
+      "section": "What is OS command injection? (stockreport.pl 381 29 の例・productID に & echo & を注入し 3 コマンド実行) / Executing arbitrary commands / Useful commands (whoami・uname -a / ver・ifconfig / ipconfig /all・netstat -an・ps -ef / tasklist)。実例: a2ps CVE-2026-150712 ($f/$N → popen エスケープ漏れ)"
+    },
+    {
+      "date": "2026-12-14",
+      "topic": "OS コマンドインジェクション",
+      "url": "https://portswigger.net/web-security/os-command-injection",
+      "section": "Blind OS command injection (出力が返らない型・mail の例) / 時間遅延 (& ping -c 10 127.0.0.1 &) / 出力リダイレクト (whoami > /var/www/static/whoami.txt を取得) / OAST (nslookup で DNS 着信・backtick でサブドメインに出力を埋めて持ち出し)。実例: FileRun CVE-2026-14863 (サムネイル生成の blind・$() が exec() で展開・connect-back)"
+    },
+    {
+      "date": "2026-12-14",
+      "topic": "OS コマンドインジェクション",
+      "url": "https://portswigger.net/web-security/os-command-injection",
+      "section": "Ways of injecting OS commands (共通: & && | ||、Unix のみ: ; と改行 0x0a、インライン: backtick と $()、引用符内は先に \" ' で閉じる) / How to prevent (OS コマンドを呼ばない・入力検証/許可リスト・エスケープは非推奨)。実例: FileRun の修正提言 (escapeshellarg/proc_open でシェルを起こさない)・a2ps のエスケープ漏れ。OS コマンドインジェクション本体ページは完了"
     }
   ],
-  "next": "ファイルアップロード本体ページ (基本・検証回避・競合/非RCE/PUT・防御) は完了。order の次『OS コマンドインジェクション』https://portswigger.net/web-security/os-command-injection に進む。(1) OS コマンドインジェクションとは・簡単な例 (ping の引数等に ; | & を注入・whoami で確認)、(2) 役立つコマンドと盲目的 (blind) の検出 (時間遅延 ping -c 10 127.0.0.1・OAST/DNS での確認・出力のリダイレクト)、(3) 注入の方法とメタ文字・防御 (改行や `...`・$(...) のインライン実行、許可リストによる防御) の順に 3 件。実例は読めた OS コマンドインジェクションの新しい報告を探す (本体を読めなければ実例欄は省く)。"
+  "next": "OS コマンドインジェクション本体ページ (定義と簡単な例・blind の検出・メタ文字と防御) は完了。order の次『SQL インジェクション』https://portswigger.net/web-security/sql-injection に進む。SQL injection のトピック先頭ページを開いて節と下位ページの並びを確かめ、(1) SQLi とは・どこに出るか・簡単な例 (WHERE 句の改変・UNION の案内)、(2) WHERE 句でのデータ取得と認証回避 (' OR 1=1 系・コメント -- の注入点)、(3) UNION 攻撃の下準備 (列数を ORDER BY / UNION SELECT NULL で特定・出力に使える列の型の確認) の順に 3 件。実例は読めた新しい SQLi の報告を探す (本体を読めなければ実例欄は省く)。"
 }

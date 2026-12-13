@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Persistent Mode", "Nanolize"],
+  "aisec": ["anthropic-utils", "Letta", "OpenIDEA"],
+  "sec": ["Emacs", "CPython", "StreamPipes", "Velocity"],
+  "cve": [],
+  "jp": ["ソースネクスト", "カンナムオンニ", "WADAX"],
+  "jvn": []
+}
