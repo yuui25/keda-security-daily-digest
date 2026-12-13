@@ -87,6 +87,26 @@ svg.scene{width:100%;height:auto;max-height:560px}
   box-shadow:0 0 0 5px #7fe0ff,0 0 30px #7fe0ffaa;animation:bob 2.4s ease-in-out infinite}
 .hk{animation:bob 2.7s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+/* 公式な図 (figure: sequence / topology / graph) */
+svg.fig{width:100%;height:auto;max-height:1150px}
+.fig .flabel{fill:#e4e9ff;font-size:30px;font-weight:700}
+.fig .fsub{fill:#aeb9e4;font-size:23px;font-weight:600}
+.fig .fnum{fill:#b58bff;font-size:26px;font-weight:800}
+.fig .edge{stroke:#6f8bff;stroke-width:4;fill:none}
+.fig .edgehl{stroke:#ff6b6b;stroke-width:5;fill:none;filter:drop-shadow(0 0 9px #ff6b6b88)}
+.fig .life{stroke:#4b3f7a;stroke-width:3;stroke-dasharray:4 12}
+.fig .etag{fill:#120d26;stroke:#4b3f7a;stroke-width:1.5}
+.fig .etlabel{fill:#cfe0ff;font-size:25px;font-weight:700}
+.fig .etlabelhl{fill:#ffb3b3;font-size:25px;font-weight:800}
+.fig .nbox{fill:#15132e;stroke:#6f5bff;stroke-width:2.5;filter:drop-shadow(0 0 11px #6f5bff55)}
+.fig .nbox-server{fill:#141a33;stroke:#6f8bff;stroke-width:2.5;filter:drop-shadow(0 0 11px #6f8bff66)}
+.fig .nbox-host{fill:#0f1c24;stroke:#5bc8ff;stroke-width:2.5;filter:drop-shadow(0 0 11px #5bc8ff55)}
+.fig .nbox-attacker{fill:#241320;stroke:#ff6b6b;stroke-width:2.5;filter:drop-shadow(0 0 12px #ff6b6b66)}
+.fig .nbox-user{fill:#15132e;stroke:#8fb0ff;stroke-width:2.5;filter:drop-shadow(0 0 11px #8fb0ff55)}
+.fig .nbox-group{fill:#1a1430;stroke:#b58bff;stroke-width:2.5;filter:drop-shadow(0 0 11px #b58bff55)}
+.fig .nbox-domain{fill:#20170f;stroke:#f0b24a;stroke-width:2.5;filter:drop-shadow(0 0 11px #f0b24a66)}
+.fig .npulsehl{fill:#ff6b6b;filter:drop-shadow(0 0 12px #ff6b6b)}
+.fig .draw{stroke-dasharray:1600;stroke-dashoffset:1600;animation:draw 1.3s ease-out .25s forwards}
 """
 
 def esc(s): return H.escape(str(s))
@@ -150,6 +170,155 @@ def delivery_svg(sc):
             '<animateMotion dur="2.3s" begin="1.8s" repeatCount="indefinite"><mpath href="#T"/></animateMotion></g>'
             '</svg>')
 
+# ---- 公式な図 (figure): 任意ノード＋矢印。sequence / topology / graph ----
+def _tw(s, fs):
+    """文字列のおおよその描画幅 (CJK は 1em, 半角は約 0.58em)。"""
+    w = 0.0
+    for ch in str(s):
+        w += fs * (0.58 if ord(ch) < 0x2E80 else 1.0)
+    return w
+
+def _wrap(label, maxw, fs):
+    """明示の改行を尊重しつつ、幅で自動折り返しして行リストを返す。"""
+    out = []
+    for part in str(label).split("\n"):
+        part = part.strip()
+        if not part:
+            continue
+        cur = ""
+        for ch in part:
+            if cur and _tw(cur + ch, fs) > maxw:
+                out.append(cur); cur = ch
+            else:
+                cur += ch
+        if cur:
+            out.append(cur)
+    return out or [""]
+
+def _defs():
+    return ('<defs>'
+            '<marker id="arrow" markerWidth="13" markerHeight="13" refX="9" refY="5" orient="auto">'
+            '<path d="M0 0 L10 5 L0 10 z" fill="#6f8bff"/></marker>'
+            '<marker id="arrowhl" markerWidth="13" markerHeight="13" refX="9" refY="5" orient="auto">'
+            '<path d="M0 0 L10 5 L0 10 z" fill="#ff6b6b"/></marker>'
+            '</defs>')
+
+def _node_svg(cx, cy, label, cls, fs=30, maxw=260, sub=None):
+    padX, padY = 28, 20
+    lines = _wrap(label, maxw, fs)
+    lineH = fs * 1.32
+    tw = max((_tw(l, fs) for l in lines), default=0)
+    sublines = _wrap(sub, maxw, 23) if sub else []
+    subh = (len(sublines) * 23 * 1.3 + 8) if sublines else 0
+    if sublines:
+        tw = max(tw, max((_tw(l, 23) for l in sublines), default=0))
+    w = tw + 2 * padX
+    h = len(lines) * lineH + 2 * padY + subh
+    x = cx - w / 2; y = cy - h / 2
+    ty = y + padY + fs
+    tspans = "".join(
+        f'<tspan x="{cx:.0f}" dy="{0 if i == 0 else lineH:.0f}">{esc(l)}</tspan>'
+        for i, l in enumerate(lines))
+    sub_svg = ""
+    if sublines:
+        sy = ty + (len(lines) - 1) * lineH + 30
+        subt = "".join(
+            f'<tspan x="{cx:.0f}" dy="{0 if i == 0 else 23 * 1.3:.0f}">{esc(l)}</tspan>'
+            for i, l in enumerate(sublines))
+        sub_svg = f'<text class="fsub" x="{cx:.0f}" y="{sy:.0f}" text-anchor="middle">{subt}</text>'
+    rect = f'<rect class="{cls}" x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h:.0f}" rx="16"></rect>'
+    txt = f'<text class="flabel" x="{cx:.0f}" y="{ty:.0f}" text-anchor="middle">{tspans}</text>'
+    return rect + txt + sub_svg, (x, y, w, h)
+
+def _edge_point(tx, ty, box):
+    """box の中心から (tx,ty) 方向に伸ばして box の枠と交わる点。"""
+    bx, by, bw, bh = box
+    ccx, ccy = bx + bw / 2, by + bh / 2
+    dx, dy = tx - ccx, ty - ccy
+    if dx == 0 and dy == 0:
+        return ccx, ccy
+    sx = (bw / 2) / abs(dx) if dx else 9e9
+    sy = (bh / 2) / abs(dy) if dy else 9e9
+    s = min(sx, sy)
+    return ccx + dx * s, ccy + dy * s
+
+_ROLE_CLS = {"attacker": "nbox-attacker", "server": "nbox-server", "host": "nbox-host",
+             "computer": "nbox-host", "user": "nbox-user", "group": "nbox-group",
+             "domain": "nbox-domain", "dc": "nbox-server"}
+
+def _fig_topology(f):
+    Wc, Hc = 1080, f.get("height", 880)
+    boxes = {}; node_svg = ""
+    for nd in f.get("nodes", []):
+        cx = 50 + float(nd.get("x", 0.5)) * (Wc - 100)
+        cy = 70 + float(nd.get("y", 0.5)) * (Hc - 150)
+        role = nd.get("role") or nd.get("type") or ""
+        cls = _ROLE_CLS.get(role, "nbox")
+        svg, box = _node_svg(cx, cy, nd.get("label", ""), cls,
+                             maxw=float(nd.get("maxw", 300)), sub=nd.get("sub"))
+        node_svg += svg
+        boxes[nd.get("id")] = (box, cx, cy)
+    edges_svg = ""; labels_svg = ""; pulses = ""
+    for i, e in enumerate(f.get("edges", [])):
+        a = boxes.get(e.get("from")); b = boxes.get(e.get("to"))
+        if not a or not b:
+            continue
+        (ba, acx, acy) = a; (bb, bcx, bcy) = b
+        p1 = _edge_point(bcx, bcy, ba); p2 = _edge_point(acx, acy, bb)
+        hl = e.get("hl"); cls = "edgehl" if hl else "edge"; mk = "arrowhl" if hl else "arrow"
+        pid = f"te{i}"
+        edges_svg += (f'<path id="{pid}" class="{cls} draw" d="M{p1[0]:.0f} {p1[1]:.0f} '
+                      f'L{p2[0]:.0f} {p2[1]:.0f}" marker-end="url(#{mk})"></path>')
+        if e.get("label"):
+            lpos = float(e.get("lpos", 0.5))   # ラベル位置 (0=始点〜1=終点)。交差で重なるとき調整。
+            mx = p1[0] + (p2[0] - p1[0]) * lpos
+            my = p1[1] + (p2[1] - p1[1]) * lpos + float(e.get("ldy", 0))
+            lw = _tw(e["label"], 25) + 28
+            labels_svg += (f'<rect class="etag" x="{mx - lw / 2:.0f}" y="{my - 21:.0f}" '
+                           f'width="{lw:.0f}" height="40" rx="12"></rect>'
+                           f'<text class="{"etlabelhl" if hl else "etlabel"}" x="{mx:.0f}" '
+                           f'y="{my + 6:.0f}" text-anchor="middle">{esc(e["label"])}</text>')
+        if hl:
+            pulses += (f'<circle class="npulsehl" r="9"><animateMotion dur="2s" begin="1.2s" '
+                       f'repeatCount="indefinite"><mpath href="#{pid}"/></animateMotion></circle>')
+    # 描画順: エッジ → ノード → パルス(動く光) → ラベル。ラベルを最前面にして文字が隠れないようにする。
+    return (f'<svg class="scene fig" viewBox="0 0 {Wc} {Hc:.0f}" preserveAspectRatio="xMidYMid meet">'
+            f'{_defs()}{edges_svg}{node_svg}{pulses}{labels_svg}</svg>')
+
+def _fig_sequence(f):
+    actors = f.get("actors", []); msgs = f.get("messages", [])
+    n = max(1, len(actors)); Wc = 1080; margin = 120
+    colx = [Wc / 2] if n == 1 else [margin + i * (Wc - 2 * margin) / (n - 1) for i in range(n)]
+    topY = 60; actor_svg = ""; box_bottom = topY + 120
+    for i, a in enumerate(actors):
+        svg, box = _node_svg(colx[i], topY + 56, a, "nbox", fs=27, maxw=165)
+        actor_svg += svg; box_bottom = max(box_bottom, box[1] + box[3])
+    startY = box_bottom + 70; stepY = 150
+    Hc = startY + len(msgs) * stepY + 20
+    life = "".join(f'<line class="life" x1="{colx[i]:.0f}" y1="{box_bottom:.0f}" '
+                   f'x2="{colx[i]:.0f}" y2="{Hc - 24:.0f}"></line>' for i in range(n))
+    body = ""
+    for k, m in enumerate(msgs):
+        y = startY + k * stepY
+        fr = int(m.get("from", 0)); to = int(m.get("to", min(1, n - 1)))
+        x1 = colx[fr]; x2 = colx[to]; hl = m.get("hl")
+        cls = "edgehl" if hl else "edge"; mk = "arrowhl" if hl else "arrow"
+        body += (f'<path class="{cls}" d="M{x1:.0f} {y:.0f} L{x2:.0f} {y:.0f}" '
+                 f'marker-end="url(#{mk})"></path>')
+        midx = (x1 + x2) / 2
+        body += (f'<text class="fnum" x="{min(x1, x2) - 8:.0f}" y="{y - 14:.0f}" '
+                 f'text-anchor="end">{k + 1}</text>')
+        body += (f'<text class="{"etlabelhl" if hl else "etlabel"}" x="{midx:.0f}" '
+                 f'y="{y - 14:.0f}" text-anchor="middle">{esc(m.get("label", ""))}</text>')
+    return (f'<svg class="scene fig" viewBox="0 0 {Wc} {Hc:.0f}" preserveAspectRatio="xMidYMid meet">'
+            f'{_defs()}{life}{actor_svg}{body}</svg>')
+
+def figure_svg(sc):
+    f = sc["figure"]; kind = f.get("kind", "topology")
+    if kind == "sequence":
+        return _fig_sequence(f)
+    return _fig_topology(f)   # topology / graph は同じレンダラ (ノードの type/role で色分け)
+
 def log_html(sc):
     lg = sc["log"]
     rows = ""
@@ -188,6 +357,7 @@ def note_html(sc):
 def scene_html(sc):
     main = ""
     if sc.get("diagram"): main += diagram_svg(sc)
+    if sc.get("figure"): main += figure_svg(sc)
     if sc.get("delivery"): main += delivery_svg(sc)
     if sc.get("log"): main += log_html(sc)
     if sc.get("note"): main += note_html(sc)
