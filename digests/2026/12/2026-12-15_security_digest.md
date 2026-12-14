@@ -37,6 +37,59 @@
   - 12 月の更新の「インストール済み」だけでなく、**最終起動時刻が更新の後か** を確かめる。Windows Server 2012 / 2012 R2 は修正が出ないので、外から見えないようにするか作り直す。
 - 出典: [JPCERT/CC Eyes「AIエージェントを用いた.NET Frameworkの脆弱性（CVE-2026-142748）の悪用事例」](https://blogs.jpcert.or.jp/ja/2026/12/ai_using_nemesiis.html) / [Help Net Security: NemesIIS attacks escalate to ransomware](https://www.helpnetsecurity.com/2026/12/14/nemesiis-attacks-escalate-to-ransomware/) / [ScanNetSecurity: NemesIIS の国内被害確認](https://scan.netsecurity.ne.jp/article/2026/12/14/57028.html)
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2026-12-15] SQL インジェクション (1): 隠れデータの取得とログイン回避。入力が WHERE 句や論理に混ざる崩れ方
+- **種類**: SQL インジェクション / ログイン回避
+- **今日の範囲**: Web Security Academy「SQL injection」本体ページの前半。SQLi とは / 隠れデータの取得 / アプリロジックの破壊。
+- **仕組みの肝**: 利用者の入力がそのままクエリ文字列に混ざると、条件や論理を書き換えられる。基本の 2 パターン。
+  - **隠れデータ**: `?category=Gifts` の裏が `WHERE category='Gifts' AND released=1`。`Gifts'--` と送ると `--` 以降（`AND released=1`）がコメント化され、未公開の商品まで出る。
+  - **論理の破壊（ログイン回避）**: ログインの裏が `... WHERE username='wiener' AND password='...'`。ユーザー名に `administrator'--` を入れると `AND password` が切り落とされ、パスワード無しで管理者として通る。
+  - **`OR 1=1` は劇薬**: 全件が返るが、同じ入力が UPDATE / DELETE に届くと大量更新・削除の事故になる。確認は非破壊の値に留める。
+  - **WHERE 以外にも出る**: UPDATE の値、INSERT の値、テーブル名・カラム名、`ORDER BY` 句にも注入点はある。JSON / XML で受けてから SQL に使う経路も対象。
+- **自分の診断で試すこと**:
+  - **壊す**: 1 つの入力に `'` を 1 個だけ入れ、500・DB エラー・表示の崩れが出るか見る。出れば注入点の候補。
+  - **論理を確かめる**: 常に真の条件（`' OR 1=1--` 相当）で結果が増え、常に偽（`' AND 1=2--`）で消える差を見る。破壊的な入口では撃たない。
+  - **ログイン欄**: ユーザー名に `administrator'--` 系を入れ、パスワード検証が外れて特定アカウントで通るかを見る。
+  - **WHERE 以外も**: 並び替え（`sort=` / `order=`）、テーブル名・カラム名を受けるパラメータ、保存後に再利用される値（二次注入）にも同じ探りを入れる。
+- 出典: [Web Security Academy: SQL injection](https://portswigger.net/web-security/sql-injection)
+
+### [2026-12-15] SQL インジェクション (2): UNION で別テーブルを読む。まず列数を測る
+- **種類**: SQL インジェクション / UNION
+- **今日の範囲**: Web Security Academy「SQL injection UNION attacks」の前半。UNION の 2 条件と、列数の特定。
+- **仕組みの肝**: `UNION` は別の SELECT の結果を元の結果に継ぎ足す。結果が画面に返る型で効く。成立には 2 条件。
+  - **2 条件**: 両方のクエリで「列数が同じ」かつ「各列のデータ型が互換」であること。だから先に列数を知る。
+  - **ORDER BY で測る**: `' ORDER BY 1--`、`2--`、`3--` と番号を増やす。列数を超えると `...position number N is out of range...` のエラー。その手前が列数。
+  - **UNION SELECT NULL で測る**: `' UNION SELECT NULL--`、`NULL,NULL--` と NULL を増やし、数が合うとエラーが止まる。NULL はどの型にも化けるため列の型を気にせず数だけ調べられる。
+  - **DB 差**: Oracle は全 SELECT に FROM が要るので `' UNION SELECT NULL FROM DUAL--`。MySQL は `--` の後ろに空白が必須（または `#`）。
+- **実例で見ると**: 本ダイジェスト 12/15 の CVE 欄の ToolJet（CVE-2026-151641, CWE-89, CVSS 9.4）。`buildJoinQuery()` が join 対象のテーブル名・列の既定値・権限確認のスキーマ名をエスケープせず SQL に連結していた。builder 権限の利用者が ToolJet の内部 DB の管理者として SQL を実行し、他ワークスペースのテーブルまで読めた（superuser ならホストのコマンド実行まで）。UNION 攻撃が狙う「別テーブルの中身を引き出す」が、WHERE 以外の連結箇所で現実に起きた例。
+- **自分の診断で試すこと**:
+  - **列数を特定**: 結果が返る一覧・検索で `' ORDER BY N--` を増やしてエラーの境目を探す。確信が持てなければ `UNION SELECT NULL` 法で裏を取る。
+  - **DB の作法を合わせる**: Oracle なら `FROM DUAL`、MySQL なら `-- `（末尾空白）を付けないと、構文で弾かれて「注入不可」と誤判定する。
+  - **反応の差を読む**: DB エラーが出る・一般エラーに変わる・結果が無くなる、のどれでも列数の手がかりになる。応答の長さとステータスを並べて見る。
+  - **連結箇所も疑う**: 検索の WHERE だけでなく、テーブル名・列名・JOIN を組み立てる機能（ToolJet 型）に値が入るなら、そこも注入点として試す。
+- 出典: [Web Security Academy: SQL injection UNION attacks](https://portswigger.net/web-security/sql-injection/union-attacks) / [本ダイジェスト 12/15 CVE 欄: ToolJet CVE-2026-151641](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-15_security_digest.md)
+
+### [2026-12-15] SQL インジェクション (3): 文字列が返る列を探し、1 列に複数値を詰める
+- **種類**: SQL インジェクション / UNION
+- **今日の範囲**: Web Security Academy「UNION attacks」の後半。文字列を置ける列の特定と、取得データの読み出し。
+- **仕組みの肝**: 欲しいのは文字列データ。だが UNION は型が合わないとエラーになるので、文字列を置ける列を先に探す。
+  - **文字列列を探す**: 各列位置に順に `'a'` を置き、他は NULL（`' UNION SELECT 'a',NULL,NULL--`、`' UNION SELECT NULL,'a',NULL--` …）。型不整合だと `Conversion failed ... the varchar value 'a' to data type int` のようなエラー。`'a'` が応答に出た位置が文字列を返せる列。
+  - **データを読む**: 表名・列名が分かれば `' UNION SELECT username, password FROM users--` で中身を引き出す。表・列名はスキーマ情報から集める。
+  - **1 列しか使えないとき**: 連結して 1 セルに詰める。Oracle は `||`（`' UNION SELECT username||'~'||password FROM users--`）。区切り `~` で項目を分ける。連結構文は DB ごとに違う。
+  - **成立の合図**: 数が合うと NULL だけの行が 1 行増える／注入した文字がそのまま画面に出る。
+- **自分の診断で試すこと**:
+  - **列数→型の順で**: 先に列数を確定し、次に各位置へ `'a'` を置いて文字列を返せる列を特定する。
+  - **スキーマを読む**: 非 Oracle は `information_schema.tables` / `columns`、Oracle は `v$version` や `all_tables` で表名・列名を集める。
+  - **1 列に詰める**: 使える文字列列が 1 つなら、連結演算子と区切り文字で複数の値を 1 セルにまとめて読む。
+  - **難読化の入口**: `SELECT` をフィルタで弾くサイトでは、XML / JSON 経由やエンコード（Academy の `&#x53;ELECT` の例）で素通りする入口も見る。
+- 出典: [Web Security Academy: SQL injection UNION attacks](https://portswigger.net/web-security/sql-injection/union-attacks)
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2026-12-14] Google、無料の「Gemini Agent」を米国・カナダ・豪州・韓国の Gemini アプリで提供開始
