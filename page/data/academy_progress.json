@@ -468,7 +468,25 @@
       "topic": "OS コマンドインジェクション",
       "url": "https://portswigger.net/web-security/os-command-injection",
       "section": "Ways of injecting OS commands (共通: & && | ||、Unix のみ: ; と改行 0x0a、インライン: backtick と $()、引用符内は先に \" ' で閉じる) / How to prevent (OS コマンドを呼ばない・入力検証/許可リスト・エスケープは非推奨)。実例: FileRun の修正提言 (escapeshellarg/proc_open でシェルを起こさない)・a2ps のエスケープ漏れ。OS コマンドインジェクション本体ページは完了"
+    },
+    {
+      "date": "2026-12-15",
+      "topic": "SQL インジェクション",
+      "url": "https://portswigger.net/web-security/sql-injection",
+      "section": "SQLi とは / 隠れデータの取得 (Gifts'-- で AND released=1 をコメント化) / アプリロジックの破壊 (administrator'-- でログイン回避) / 注入箇所 (WHERE・UPDATE・INSERT の値、テーブル/カラム名、ORDER BY)"
+    },
+    {
+      "date": "2026-12-15",
+      "topic": "SQL インジェクション",
+      "url": "https://portswigger.net/web-security/sql-injection/union-attacks",
+      "section": "UNION attacks 前半: 2 条件 (列数一致・型互換) / 列数の特定 (ORDER BY N-- と UNION SELECT NULL 法) / DB 差 (Oracle は FROM DUAL、MySQL は -- の後ろに空白)"
+    },
+    {
+      "date": "2026-12-15",
+      "topic": "SQL インジェクション",
+      "url": "https://portswigger.net/web-security/sql-injection/union-attacks",
+      "section": "UNION attacks 後半: 文字列を返す列の特定 ('a' を各列位置に置く) / 別テーブル取得 (UNION SELECT username,password FROM users) / 1 列に複数値 (Oracle || で連結)"
     }
   ],
-  "next": "OS コマンドインジェクション本体ページ (定義と簡単な例・blind の検出・メタ文字と防御) は完了。order の次『SQL インジェクション』https://portswigger.net/web-security/sql-injection に進む。SQL injection のトピック先頭ページを開いて節と下位ページの並びを確かめ、(1) SQLi とは・どこに出るか・簡単な例 (WHERE 句の改変・UNION の案内)、(2) WHERE 句でのデータ取得と認証回避 (' OR 1=1 系・コメント -- の注入点)、(3) UNION 攻撃の下準備 (列数を ORDER BY / UNION SELECT NULL で特定・出力に使える列の型の確認) の順に 3 件。実例は読めた新しい SQLi の報告を探す (本体を読めなければ実例欄は省く)。"
+  "next": "SQL インジェクションの本体ページと UNION attacks (列数の特定・文字列列・別テーブル取得・1 列連結) まで完了。次は同じ『SQL インジェクション』トピックの続きページ。(1) Examining the database (https://portswigger.net/web-security/sql-injection/examining-the-database): DB の種類とバージョンの特定 (v$version / @@version / version())、(2) 同ページ: テーブル・カラムの列挙 (information_schema.tables/columns、Oracle は all_tables/all_tab_columns)、(3) Blind SQL injection (https://portswigger.net/web-security/sql-injection/blind) の入口: 条件分岐で真偽を観測、の順に 3 件。実例は読めた新しい SQLi の報告を探す (本体を読めなければ実例欄は省く)。"
 }

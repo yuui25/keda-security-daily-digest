@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Forge-cyber-1", "防御側を有利"],
+  "aisec": ["Vite の欠陥", "MCP Toolbox", "settings.local.json"],
+  "sec": ["Mitel MiCollab", "fastcore", "Samba", "nginx"],
+  "cve": [],
+  "jp": ["Preferred Networks", "ウォンテッドリー", "piyolog"],
+  "jvn": []
+}
