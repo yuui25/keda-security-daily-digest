@@ -1,0 +1,200 @@
+{
+  "title": "SQLインジェクション：UNIONで別テーブルを抜くまで",
+  "date": "2026-12-15",
+  "voice": "ja-JP-NanamiNeural",
+  "scenes": [
+    {
+      "type": "title",
+      "series": "SQL INJECTION",
+      "eyebrow": "UNION-BASED RETRIEVAL",
+      "title": "UNION で別テーブルを読むまで",
+      "chips": ["SQLインジェクション", "UNION", "列数の特定"],
+      "narration": "今日は、エスキューエル・インジェクションです。利用者の入力がそのままクエリに混ざると、条件や論理を書き換えられる。まず隠れデータの取得とログイン回避で入口を押さえ、次にユニオンを使って、別のテーブルの中身を一覧に引き出すところまでを、診断の手順で追います。",
+      "captions": [
+        "入力がクエリに混ざる欠陥",
+        "隠れデータとログイン回避",
+        "UNIONで別テーブルを抜く"
+      ]
+    },
+    {
+      "series": "RECON",
+      "eyebrow": "WHERE IT HIDES",
+      "title": "注入点はどこに出るか",
+      "chips": ["偵察"],
+      "note": "<b>入力がクエリに流れ込みそうな場所</b><div class=\"tlist\"><div><span class=\"n\">•</span>最も多いのは <b>SELECT の WHERE 句</b>（検索・一覧・フィルタ）</div><div><span class=\"n\">•</span>UPDATE の値、INSERT の値</div><div><span class=\"n\">•</span>テーブル名・カラム名、<code>ORDER BY</code> 句</div><div><span class=\"n\">•</span>JSON / XML で受けてから SQL に使う経路</div></div><div class=\"chk\">まず <code>'</code> を 1 個入れて、エラー・表示崩れが出る入口を拾う</div>",
+      "narration": "まず偵察です。注入点が最も多いのは、セレクトのウェア句。検索や一覧、フィルタです。ほかにも、アップデートやインサートの値、テーブル名やカラム名、オーダー・バイ句にも出ます。ジェイソンやエックスエムエルで受けてから、エスキューエルに使う経路も対象です。見つけ方は単純で、入力にシングルクォートを一つ入れ、エラーや表示の崩れが出る入口を拾います。",
+      "captions": [
+        "最多は SELECT の WHERE 句",
+        "UPDATE/INSERT/ORDER BY も",
+        "' を1個入れて崩れを見る"
+      ]
+    },
+    {
+      "series": "HOW IT WORKS",
+      "eyebrow": "ACADEMY EXAMPLE",
+      "title": "隠れデータ：コメントで条件を切る",
+      "chips": ["仕組み"],
+      "log": {
+        "head": "裏で組み立てられるクエリ（Academy の例）",
+        "rows": [
+          "GET /products?category=Gifts",
+          "↓ アプリが組み立てる",
+          {"t": "SELECT * FROM products WHERE category='Gifts' AND released=1", "hl": true}
+        ]
+      },
+      "note": "<code>category</code> に <code>Gifts'--</code> を入れると、<code>--</code> 以降（<code>AND released=1</code>）がコメント化され、<b>未公開の商品まで</b>返る。<code>released=1</code> という「見せないための条件」が消える。",
+      "narration": "ウェブセキュリティアカデミーの例で仕組みを見ます。商品一覧は、カテゴリを受け取り、裏でウェア・カテゴリ・イコール・ギフツ・アンド・リリースド・イコール・一、というクエリを組み立てます。リリースド・イコール・一は、未公開を隠すための条件です。ここでカテゴリにギフツ・シングルクォート・ハイフン・ハイフンを入れると、ハイフン二つ以降がコメントになり、隠すための条件が消え、未公開の商品まで返ります。",
+      "captions": [
+        "WHERE category='Gifts' AND released=1",
+        "Gifts'-- で後続をコメント化",
+        "隠す条件が消え未公開も返る"
+      ]
+    },
+    {
+      "series": "TAMPER",
+      "eyebrow": "LOGIN BYPASS",
+      "title": "論理の破壊：パスワード検証を切る",
+      "chips": ["ログイン回避"],
+      "chars": "hacker",
+      "log": {
+        "head": "ログインの裏のクエリ（Academy の例）",
+        "rows": [
+          "SELECT * FROM users WHERE username='wiener' AND password='...'",
+          "↓ ユーザー名に administrator'-- を入れる",
+          {"t": "... WHERE username='administrator'-- ' AND password=''", "hl": true}
+        ]
+      },
+      "note": "ユーザー名に <code>administrator'--</code> を入れると <b>パスワードの検証ごとコメント化</b>され、パスワードを知らなくても管理者の行が返ってログインが通る。",
+      "narration": "次はログインです。裏のクエリは、ユーザー名とパスワードの両方で利用者の行を探します。ここでユーザー名に、アドミニストレーター・シングルクォート・ハイフン・ハイフンを入れると、アンド・パスワードの部分がまるごとコメントになります。すると、パスワードを知らなくても、管理者の行だけで一致し、ログインが通ってしまう。入力が論理を書き換える、典型です。",
+      "captions": [
+        "username と password で照合",
+        "administrator'-- を入れる",
+        "password 検証がコメント化",
+        "パスワード無しで管理者ログイン"
+      ]
+    },
+    {
+      "series": "UNION",
+      "eyebrow": "TWO REQUIREMENTS",
+      "title": "UNION の 2 条件",
+      "chips": ["UNION"],
+      "note": "<code>UNION</code> は別の SELECT の結果を元の結果に継ぎ足す。<b>結果が画面に返る型</b>で効く。<div class=\"cmp\"><div class=\"col ok\"><div class=\"h\">成立の条件</div><div class=\"it\">① 両クエリの <b>列数が同じ</b></div><div class=\"it\">② 各列の <b>データ型が互換</b></div></div><div class=\"col ng\"><div class=\"h\">だから順番は</div><div class=\"it\">先に <b>列数</b>を知る</div><div class=\"it\">次に <b>文字列を置ける列</b>を探す</div></div></div>",
+      "narration": "ここからユニオンです。ユニオンは、別のセレクトの結果を、元の結果に継ぎ足す演算子で、結果が画面に返る型で効きます。成立には二条件。一つ、両方のクエリで列数が同じこと。二つ、各列のデータ型が互換であること。だから手順は決まっていて、先に列数を知り、次に文字列を置ける列を探します。",
+      "captions": [
+        "UNIONは結果を継ぎ足す",
+        "条件①列数が同じ",
+        "条件②データ型が互換",
+        "まず列数→次に文字列列"
+      ]
+    },
+    {
+      "series": "COLUMNS",
+      "eyebrow": "COUNT THE COLUMNS",
+      "title": "列数を測る：ORDER BY と NULL",
+      "chips": ["列数"],
+      "log": {
+        "head": "Burp Repeater · 列数を測る（出力サンプル）",
+        "rows": [
+          "' ORDER BY 1--   → OK",
+          "' ORDER BY 2--   → OK",
+          {"t": "' ORDER BY 3--   → ERROR: position number 3 is out of range", "hl": true},
+          "→ 列数は 2",
+          "確証: ' UNION SELECT NULL,NULL--  → エラーが止まる"
+        ]
+      },
+      "note": "<b>2 つの測り方</b><div class=\"tlist\"><div><span class=\"n\">①</span><code>' ORDER BY 1--</code> から番号を上げ、範囲外エラーに変わる<b>手前</b>が列数</div><div><span class=\"n\">②</span><code>' UNION SELECT NULL--</code> に NULL を足し、数が合うとエラーが止まる（NULL は全型に化ける）</div></div><div class=\"chk\">Oracle は <code>FROM DUAL</code> が要る／MySQL は <code>--</code> の後ろに空白</div>",
+      "narration": "列数を測ります。やり方は二つ。一つ、オーダー・バイ・一から番号を上げ、範囲外のエラーに変わる手前が列数です。図では三でエラーなので、列数は二。二つ、ユニオン・セレクト・ヌルにヌルを足していき、数が合うとエラーが止まります。ヌルはどの型にも化けるので、型を気にせず数だけ調べられます。注意点として、オラクルはフロム・デュアルが要り、マイエスキューエルはハイフン二つの後ろに空白が必要です。これを忘れると、通る注入を不可と誤判定します。",
+      "captions": [
+        "①ORDER BYで範囲外の手前が列数",
+        "②UNION SELECT NULLで数を合わせる",
+        "NULLは全型に化ける",
+        "Oracleは FROM DUAL/MySQLは末尾空白"
+      ]
+    },
+    {
+      "series": "TYPES",
+      "eyebrow": "FIND A STRING COLUMN",
+      "title": "文字列を置ける列を探す",
+      "chips": ["列の型"],
+      "log": {
+        "head": "Burp Repeater · 各列に 'a' を置く（出力サンプル）",
+        "rows": [
+          "' UNION SELECT 'a',NULL--  → ERROR: converting varchar 'a' to int",
+          {"t": "' UNION SELECT NULL,'a'--  → 応答に a が表示", "hl": true},
+          "→ 2 列目が文字列を返せる"
+        ]
+      },
+      "note": "各列位置に順に <code>'a'</code> を置き、他は NULL。<b>型不整合</b>なら <code>Conversion failed ... varchar ... to ... int</code>。<code>'a'</code> が応答に出た位置が、取り出したい文字列を載せられる列。",
+      "narration": "次に、文字列を置ける列を探します。欲しいデータは文字列ですが、列の型が合わないとエラーになるからです。各列の位置に、順にシングルクォート・エー・シングルクォートを置き、ほかはヌルにします。型が合わない列は、バーカーの値エーをインテジャーに変換できない、というエラー。逆に、エーがそのまま応答に出た位置が、取り出したい文字列を載せられる列です。図では二列目が文字列を返せます。",
+      "captions": [
+        "各列に 'a'、他は NULL",
+        "型不整合はConversion failedエラー",
+        "'a'が応答に出た列が文字列可"
+      ]
+    },
+    {
+      "series": "EXTRACT",
+      "eyebrow": "PULL THE DATA",
+      "title": "別テーブルから読み出す",
+      "chips": ["取得"],
+      "log": {
+        "head": "Burp Repeater · 認証情報を抜く（出力サンプル・値はダミー）",
+        "rows": [
+          "' UNION SELECT username, password FROM users--",
+          {"t": "administrator   | 9f8b...（ハッシュ）", "hl": true},
+          "wiener          | 3c1d...",
+          "carlos          | a07e..."
+        ]
+      },
+      "note": "表名・列名が分かれば <code>' UNION SELECT username, password FROM users--</code> で別テーブルを読む。<b>1 列しか使えないとき</b>は連結して詰める（Oracle は <code>username||'~'||password</code>、区切り <code>~</code> で分ける）。",
+      "narration": "文字列を置ける列が分かったら、別テーブルを読み出します。表名と列名が分かれば、ユニオン・セレクト・ユーザーネーム・カンマ・パスワード・フロム・ユーザーズ。元の一覧の下に、利用者名とパスワードが並んで返ります。もし使える文字列の列が一つしか無いときは、連結して一つのセルに詰めます。オラクルなら、縦棒二つで連結し、チルダのような区切り文字で項目を分けます。表名や列名は、スキーマ情報から集められます。",
+      "captions": [
+        "UNION SELECT username,password",
+        "別テーブルの中身が一覧に並ぶ",
+        "1列しか無ければ連結して詰める",
+        "表名・列名はスキーマから"
+      ]
+    },
+    {
+      "series": "CASE",
+      "eyebrow": "REAL-WORLD",
+      "title": "実例：ToolJet の SQL 連結",
+      "chips": ["実例"],
+      "note": "<b>ToolJet（CVE-2026-151641 / CWE-89 / CVSS 9.4）</b><div class=\"tlist\"><div><span class=\"n\">•</span><code>buildJoinQuery()</code> が join 対象のテーブル名・列の既定値・スキーマ名を<b>エスケープせず SQL に連結</b></div><div><span class=\"n\">•</span>builder 権限で ToolJet DB の管理者として SQL を実行、<b>他ワークスペースのテーブルまで読む</b>（superuser ならホストのコマンド実行）</div></div><div class=\"chk\">UNION が狙う「別テーブルを引き出す」が、WHERE 以外の連結箇所で現実に起きた例</div>",
+      "narration": "実例です。本ダイジェスト十二月十五日の、ツールジェットの欠陥、シーブイイー・二〇二六・一五一六四一。ビルド・ジョイン・クエリという関数が、結合するテーブル名や列の既定値、スキーマ名を、エスケープせずにエスキューエルへ連結していました。その結果、ビルダー権限の利用者が、内部データベースの管理者としてクエリを実行し、ほかのワークスペースのテーブルまで読めました。ユニオン攻撃が狙う、別テーブルの中身を引き出すという目的が、ウェア句ではなく、クエリを組み立てる連結箇所で現実に起きた例です。",
+      "captions": [
+        "ToolJet CVE-2026-151641 (CWE-89)",
+        "テーブル名・列名をエスケープせず連結",
+        "builder権限で他ワークスペースを読む",
+        "連結箇所の注入の実例"
+      ]
+    },
+    {
+      "series": "FIX",
+      "eyebrow": "HOW TO PREVENT",
+      "title": "直し方：文字列で組み立てない",
+      "chips": ["防御"],
+      "note": "<div class=\"tlist\"><div><span class=\"n\">①</span><b>パラメータ化クエリ（プリペアドステートメント）</b>を使い、入力をデータとして渡す</div><div><span class=\"n\">②</span>ただし <b>値だけ</b>が対象。テーブル名・カラム名・<code>ORDER BY</code> は許可リストで固定（ToolJet はここが穴）</div><div><span class=\"n\">③</span>クエリ文字列は定数にし、「この入力は安全」と場当たりに連結しない</div></div>",
+      "narration": "直し方です。本筋は、パラメータ化クエリ、プリペアドステートメントを使い、入力を文字列ではなくデータとして渡すこと。ただし、これが守るのは値の部分だけです。テーブル名やカラム名、オーダー・バイのように、パラメータにできない箇所は、許可リストで固定します。ツールジェットはまさにここが穴でした。そして、クエリ文字列は定数にし、この入力は安全だから、と場当たりに連結しないことです。",
+      "captions": [
+        "①パラメータ化クエリで値を渡す",
+        "②テーブル名/ORDER BYは許可リスト",
+        "③場当たりの連結をしない"
+      ]
+    },
+    {
+      "series": "CHECKLIST",
+      "eyebrow": "SUMMARY",
+      "title": "チェックリスト",
+      "chips": ["まとめ"],
+      "note": "<div class=\"tlist\"><div><span class=\"n\">1</span>入力に <code>'</code> を入れ、エラー・崩れの出る入口を拾う</div><div><span class=\"n\">2</span>論理を確かめる（常に真/偽の差）。ログイン欄は <code>administrator'--</code></div><div><span class=\"n\">3</span>UNION：<code>ORDER BY</code> / <code>NULL</code> で列数 → <code>'a'</code> で文字列列</div><div><span class=\"n\">4</span>別テーブルを読む → 1 列なら連結して詰める</div><div><span class=\"n\">5</span>防御はパラメータ化。名前・<code>ORDER BY</code> は許可リストか確認</div></div>",
+      "narration": "まとめのチェックリストです。一つ、入力にシングルクォートを入れ、エラーや崩れの出る入口を拾う。二つ、常に真と常に偽の差で論理を確かめ、ログイン欄はアドミニストレーター・ハイフン・ハイフンを試す。三つ、ユニオンは、オーダー・バイかヌルで列数を測り、エーで文字列列を探す。四つ、別テーブルを読み、使える列が一つなら連結して詰める。五つ、防御はパラメータ化クエリで、名前やオーダー・バイが許可リストで固定されているかを確かめる。この手順で、エスキューエル・インジェクションの入口はだいたい押さえられます。",
+      "captions": [
+        "①'で入口を拾う",
+        "②論理の差とadministrator'--",
+        "③列数→文字列列→別テーブル",
+        "④防御はパラメータ化+許可リスト"
+      ]
+    }
+  ]
+}
