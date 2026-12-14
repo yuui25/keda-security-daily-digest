@@ -333,3 +333,21 @@
 - **手順**: 区切り `&`・`&&`・`|`・`||`・`;`・改行 (`0x0a`) を順に入れる。引数の中に値が入る型は、区切りが効かなくても `$(...)` やバッククォートのインライン実行を試す。全角・二重エンコード (Decoder で生成) で除去をすり抜けるかも見る。
 - **当たり**: いずれかのメタ文字で注入が通る (応答や OAST で確認)。ブロックリストが `$()`・バッククォート・改行を消し漏らしていれば防御の穴。
 - **精査**: コードレビューでは `system`/`exec`/`shell_exec`/`popen`/バッククォートへ入力が流れていないかを追う。引数配列で起動 (`proc_open` の配列形) か OS コマンド不使用の標準 API に置換済みかを確認し、許可リスト (英数字/数値のみ) でなければ指摘する。
+
+### SQL インジェクション (1): 隠れデータの取得とログイン回避。入力が WHERE 句や論理に混ざる崩れ方
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/sql-injection) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-15_security_digest.md#バグバウンティ実践)
+- **手順**: 疑う入力を Repeater へ送り、まず `'` を 1 個だけ入れて 500・DB エラー・表示崩れを見る。反応があれば、一覧系は `category` 等に `Gifts'--` を入れて後続の `AND released=1` をコメント化し、ログイン欄はユーザー名に `administrator'--` を入れてパスワード検証を切り落とす（Community 版の Intruder は送信が遅いので、少数の確認は Repeater で手で回す）。
+- **当たり**: 隠し項目や未公開データが一覧に増える。`--` 以降が無効化されて件数が変わる。ログインがパスワード無しで特定アカウントのセッションを返す。
+- **精査**: `' OR 1=1` は同じ入力が UPDATE / DELETE に届くと破壊的なので非破壊で確かめる。常に偽の `' AND 1=2--` との差で確証を取り、WHERE 以外（`ORDER BY` やテーブル・カラム名を受けるパラメータ）も同じく Repeater で試す。
+
+### SQL インジェクション (2): UNION で別テーブルを読む。まず列数を測る
+`機能` Repeater・Comparer ・ [Academy](https://portswigger.net/web-security/sql-injection/union-attacks) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-15_security_digest.md#バグバウンティ実践)
+- **手順**: 結果が返る一覧・検索を Repeater へ。`' ORDER BY 1--`、`2--`、`3--` と番号を上げてエラーの境目を探し、確証は `' UNION SELECT NULL--` に NULL を足して数が合う点で取る。Oracle は `' UNION SELECT NULL FROM DUAL--`、MySQL は `--` の後ろに空白を付ける。
+- **当たり**: `ORDER BY N` が範囲外エラーに変わる手前が列数。NULL の数が合うとエラーが止まり、NULL だけの行が 1 行増える。
+- **精査**: DB の作法（Oracle の `FROM DUAL`、MySQL の末尾空白）を付け忘れると構文で弾かれ「注入不可」と誤判定する。応答の差は Comparer で見る。Collaborator と Scanner は Community 版で使えないので、列数の判定はこの手動の往復で行う。
+
+### SQL インジェクション (3): 文字列が返る列を探し、1 列に複数値を詰める
+`機能` Repeater・Decoder ・ [Academy](https://portswigger.net/web-security/sql-injection/union-attacks) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-15_security_digest.md#バグバウンティ実践)
+- **手順**: 列数を確定したら、各列位置に順に `'a'` を置き（他は NULL）、Repeater で反映か型エラーを見て文字列を返せる列を特定する。表・列名は `information_schema.tables` / `columns`（非 Oracle）や `all_tables`（Oracle）で集め、`' UNION SELECT username, password FROM users--` で読む。使える列が 1 つなら連結演算子（Oracle は `||`）と区切り文字で 1 セルに詰める。
+- **当たり**: `'a'` を置いた位置が応答に出れば文字列可。`Conversion failed ... varchar ... to ... int` が出た列は不可。連結した複数の値が 1 セルに並んで返る。
+- **精査**: 連結構文は DB ごとに違うので、まず種類とバージョンを特定してから。`SELECT` をフィルタで弾くサイトは Decoder で XML 文字参照（`&#x53;ELECT` 等）やエンコードを組み立てて素通りの入口を探す。ラボの解答手順そのものは残さない。
