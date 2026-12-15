@@ -486,7 +486,25 @@
       "topic": "SQL インジェクション",
       "url": "https://portswigger.net/web-security/sql-injection/union-attacks",
       "section": "UNION attacks 後半: 文字列を返す列の特定 ('a' を各列位置に置く) / 別テーブル取得 (UNION SELECT username,password FROM users) / 1 列に複数値 (Oracle || で連結)"
+    },
+    {
+      "date": "2026-12-16",
+      "topic": "SQL インジェクション",
+      "url": "https://portswigger.net/web-security/sql-injection/examining-the-database",
+      "section": "DB の種類とバージョンの特定 (MS/MySQL は @@version、Oracle は SELECT * FROM v$version、PostgreSQL は version()。UNION SELECT @@version の例)"
+    },
+    {
+      "date": "2026-12-16",
+      "topic": "SQL インジェクション",
+      "url": "https://portswigger.net/web-security/sql-injection/examining-the-database",
+      "section": "DB の中身の列挙 (非 Oracle は information_schema.tables / information_schema.columns WHERE table_name=..、Oracle は all_tables / all_tab_columns)。実例: JoomSport CVE-2026-42647 (sortf の ORDER BY、認証なし time-based blind、全 DB 抽出)"
+    },
+    {
+      "date": "2026-12-16",
+      "topic": "SQL インジェクション",
+      "url": "https://portswigger.net/web-security/sql-injection/blind",
+      "section": "Blind SQLi の入口: 定義 (結果もエラーも出ない、UNION は効かない) / 条件分岐のブーリアン推測 (AND '1'='1 vs '1'='2、SUBSTRING/SUBSTR で 1 文字ずつ) / 条件付きエラー (CASE WHEN ... THEN 1/0) / 可視エラーと CAST。実例: 同 JoomSport (SLEEP 由来の応答時間だけが観測点、ログに残らない)"
     }
   ],
-  "next": "SQL インジェクションの本体ページと UNION attacks (列数の特定・文字列列・別テーブル取得・1 列連結) まで完了。次は同じ『SQL インジェクション』トピックの続きページ。(1) Examining the database (https://portswigger.net/web-security/sql-injection/examining-the-database): DB の種類とバージョンの特定 (v$version / @@version / version())、(2) 同ページ: テーブル・カラムの列挙 (information_schema.tables/columns、Oracle は all_tables/all_tab_columns)、(3) Blind SQL injection (https://portswigger.net/web-security/sql-injection/blind) の入口: 条件分岐で真偽を観測、の順に 3 件。実例は読めた新しい SQLi の報告を探す (本体を読めなければ実例欄は省く)。"
+  "next": "SQL インジェクション: 本体 / UNION / Examining the database (型・版の特定、information_schema/all_tables での列挙) / Blind の入口 (ブーリアン条件分岐・条件付きエラー・可視エラー/CAST) まで完了。次は同じ『Blind SQL injection』ページの続き 3 件: (1) 条件付き時間遅延 (MSSQL の WAITFOR DELAY、他 DB は cheat sheet 参照の SLEEP/pg_sleep/dbms_pipe.receive_message)、(2) OAST / out-of-band (非同期注入で DNS 着信、Burp Collaborator、MSSQL の xp_dirtree で UNC パス→サブドメインにデータを載せる)、(3) ページ末尾の防御 (パラメータ化クエリ) と cheat sheet の DB 別構文の整理。その後、次トピックは order の『NoSQL インジェクション』(https://portswigger.net/web-security/nosql-injection)。実例は読めた新しい SQLi/NoSQLi の報告を探す (本体を読めなければ実例欄は省く)。"
 }

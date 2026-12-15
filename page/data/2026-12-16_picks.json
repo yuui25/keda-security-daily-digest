@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["code-proof", "「Chat」と「Work」を統合"],
+  "aisec": ["SerDia", "Citrix NetScaler SVM", "network-ai"],
+  "sec": ["NemesIIS Autohunt", "KEV に追加", "Trellix HX Console", "PickBucket"],
+  "cve": [],
+  "jp": ["JBCC", "読むだけのコマンド", "iss が 2 通りに読める"],
+  "jvn": []
+}
