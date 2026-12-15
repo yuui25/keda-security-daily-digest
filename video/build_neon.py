@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 AVATAR = os.path.join(HERE, "assets", "avatar.jpg")
 W, Hh, FPS = 1080, 1920, 30
 
-BASE_CSS = """
+NEON_CSS = """
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:1080px;height:1920px;overflow:hidden}
 body{background:radial-gradient(120% 70% at 50% 14%,#141033 0%,#0a0a1a 46%,#05060d 100%);
@@ -109,6 +109,113 @@ svg.fig{width:100%;height:auto;max-height:1150px}
 .fig .draw{stroke-dasharray:1600;stroke-dashoffset:1600;animation:draw 1.3s ease-out .25s forwards}
 """
 
+# --- Eva 風テーマ (警告ターミナルUI)。NEON と同じ形状・同じアニメ名のまま配色だけ差し替え。
+#     ロゴ・専用書体は使わず、橙×黒×赤の計器調にする。AD ペネトレ台本にだけ既定で適用。
+EVA_CSS = """
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{background:
+  repeating-linear-gradient(0deg,#0000 0 3px,#00000010 3px 4px),
+  radial-gradient(130% 80% at 50% 2%,#170c02 0%,#0a0602 50%,#050302 100%);
+  font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#f4ead8;
+  display:flex;flex-direction:column;padding:70px 60px 300px}
+.stars{position:absolute;inset:0;z-index:-1;background-image:
+  linear-gradient(#ff8a0012 1px,transparent 1px),
+  linear-gradient(90deg,#ff8a0012 1px,transparent 1px);
+  background-size:60px 60px;
+  -webkit-mask:radial-gradient(120% 72% at 50% 38%,#000 55%,transparent 100%);
+  mask:radial-gradient(120% 72% at 50% 38%,#000 55%,transparent 100%)}
+.kick{font-size:28px;letter-spacing:.2em;color:#ff8a00;font-weight:900}
+.kick .sq{display:inline-block;width:20px;height:22px;background:#ff8a00;margin-right:14px;vertical-align:-2px;box-shadow:0 0 16px #ff8a00;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.chips{margin-top:18px;display:flex;gap:14px;flex-wrap:wrap}
+.chip{font-size:24px;color:#ffd9a6;border:1px solid #6a3f00;padding:5px 16px;background:#1a0f02aa}
+.eyebrow{margin-top:26px;text-align:center;font-size:28px;letter-spacing:.28em;color:#ff5a3a;font-weight:900}
+.title{text-align:center;font-size:72px;font-weight:900;margin-top:8px;text-shadow:0 3px 0 #0009,0 0 30px #ff8a0066;line-height:1.14;color:#fff3e0}
+.main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:34px;min-height:0}
+/* 図 */
+svg.scene{width:100%;height:auto;max-height:560px}
+.box{fill:#140b02;stroke:#ff8a00;stroke-width:2.5;filter:drop-shadow(0 0 12px #ff8a0066)}
+.boxr{fill:#1f0603;stroke:#ff2a1a;stroke-width:2.5;filter:drop-shadow(0 0 14px #ff2a1a88)}
+.dlabel{font-size:30px;fill:#ffe9c9;font-weight:700}
+.tag{fill:#1a0f02;stroke:#ff8a00;stroke-width:2}
+.pulse{fill:#ffb13b;filter:drop-shadow(0 0 14px #ffb13b)}
+.atkpulse{fill:#ff2a1a;filter:drop-shadow(0 0 16px #ff2a1a)}
+.draw{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 1.4s ease-out .2s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.atkgrp{opacity:0;animation:fadein .7s linear 2.2s forwards}
+@keyframes fadein{to{opacity:1}}
+/* Burp風ログ(計器パネル) */
+.logpanel{border:3px solid #ff8a00;overflow:hidden;background:#0a0804;box-shadow:0 0 26px #ff8a0033,inset 0 0 50px #ff8a000f;font-family:"Noto Sans Mono CJK JP","DejaVu Sans Mono",monospace}
+.loghead{background:#180d02;padding:16px 24px;font-size:28px;color:#ffb13b;font-weight:900;display:flex;align-items:center;gap:14px;border-bottom:2px solid #ff8a00}
+.loghead .d{width:14px;height:14px;border-radius:50%;background:#ff2a1a;box-shadow:22px 0 0 #ff8a00,44px 0 0 #49ff8f;margin-right:44px}
+.logbody{padding:22px 28px;font-size:32px;line-height:1.7;color:#ffd9a6;word-break:break-all;overflow-wrap:anywhere}
+.logbody .hl{background:#2a1402;border-left:8px solid #ff8a00;margin:6px -10px;padding:4px 10px;color:#ffe9c2}
+.editbox{border-top:1px dashed #6a3f00;padding:22px 28px;font-size:32px;line-height:1.6;word-break:break-all;overflow-wrap:anywhere;font-family:"Noto Sans Mono CJK JP","DejaVu Sans Mono",monospace}
+.editbox .b{color:#ff8a8a;text-decoration:line-through}
+.editbox .a{color:#8dffb6;margin-top:8px}
+.editbox .inj{color:#49ff8f;font-weight:800;text-shadow:0 0 12px #49ff8f}
+.editbox .etag{color:#ffb13b;font-size:26px;font-weight:800;margin:14px 0 4px}
+.editbox .etag:first-child{margin-top:0}
+.cap-note{font-size:34px;line-height:1.5;color:#f4ead8;background:#140b02cc;border-left:8px solid #ff2a1a;padding:22px 28px;word-break:break-word}
+.cap-note b{color:#ffb13b}
+.cap-note .tlist{display:flex;flex-direction:column;gap:16px;margin-top:16px;font-size:31px;line-height:1.4}
+.cap-note .tlist .n{color:#ff8a00;font-weight:800;margin-right:8px}
+.cap-note code{font-family:"Noto Sans Mono CJK JP","DejaVu Sans Mono",monospace;background:#000;border:1px solid #ff8a00;padding:2px 10px;color:#49ff8f;font-size:.92em;word-break:break-all}
+.cap-note .chk{margin-top:8px;color:#ffcf87;font-size:31px}
+.cap-note .chk b{color:#ffe0a0}
+.cap-note .cmp{display:flex;gap:18px}
+.cap-note .col{flex:1;padding:18px 20px;font-size:28px;line-height:1.45;background:#0a0804}
+.cap-note .col.ok{border:2px solid #49ff8f}
+.cap-note .col.ng{border:2px solid #ff2a1a}
+.cap-note .col .h{font-weight:900;font-size:30px;margin-bottom:12px}
+.cap-note .col.ok .h{color:#8dffb6}
+.cap-note .col.ng .h{color:#ff8a8a}
+.cap-note .col .it{margin-top:10px;color:#f4ead8}
+.cap-note .col.ok .it::before{content:"○ ";color:#49ff8f}
+.cap-note .col.ng .it::before{content:"× ";color:#ff2a1a}
+/* キャラ(任意) */
+.charsrow{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.charsrow.one{justify-content:center}
+.cwrap{width:230px;text-align:center}
+.cname{font-size:30px;font-weight:900;margin-bottom:12px}
+.vname{color:#ffb13b}.hname{color:#ff6a55}
+.av{width:210px;height:210px;border-radius:50%;object-fit:cover;object-position:50% 34%;
+  box-shadow:0 0 0 5px #ff8a00,0 0 30px #ff8a00aa;animation:bob 2.4s ease-in-out infinite}
+.hk{animation:bob 2.7s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+/* 公式な図 (figure: sequence / topology / graph) */
+svg.fig{width:100%;height:auto;max-height:1150px}
+.fig .flabel{fill:#ffe9c9;font-size:30px;font-weight:700}
+.fig .fsub{fill:#d9b98a;font-size:23px;font-weight:600}
+.fig .fnum{fill:#ff8a00;font-size:26px;font-weight:800}
+.fig .edge{stroke:#ff8a00;stroke-width:4;fill:none}
+.fig .edgehl{stroke:#ff2a1a;stroke-width:5;fill:none;filter:drop-shadow(0 0 9px #ff2a1a88)}
+.fig .life{stroke:#6a3f00;stroke-width:3;stroke-dasharray:4 12}
+.fig .etag{fill:#140b02;stroke:#6a3f00;stroke-width:1.5}
+.fig .etlabel{fill:#ffd9a6;font-size:25px;font-weight:700}
+.fig .etlabelhl{fill:#ff9d7a;font-size:25px;font-weight:800}
+.fig .nbox{fill:#140b02;stroke:#ff8a00;stroke-width:2.5;filter:drop-shadow(0 0 11px #ff8a0055)}
+.fig .nbox-server{fill:#1a1002;stroke:#ffb13b;stroke-width:2.5;filter:drop-shadow(0 0 11px #ffb13b66)}
+.fig .nbox-host{fill:#07140f;stroke:#49ffd0;stroke-width:2.5;filter:drop-shadow(0 0 11px #49ffd055)}
+.fig .nbox-attacker{fill:#1f0603;stroke:#ff2a1a;stroke-width:2.5;filter:drop-shadow(0 0 12px #ff2a1a66)}
+.fig .nbox-user{fill:#140b02;stroke:#ffe0b0;stroke-width:2.5;filter:drop-shadow(0 0 11px #ffe0b055)}
+.fig .nbox-group{fill:#1a1002;stroke:#ffb13b;stroke-width:2.5;filter:drop-shadow(0 0 11px #ffb13b55)}
+.fig .nbox-domain{fill:#20170f;stroke:#ff8a00;stroke-width:2.5;filter:drop-shadow(0 0 11px #ff8a0066)}
+.fig .npulsehl{fill:#ff2a1a;filter:drop-shadow(0 0 12px #ff2a1a)}
+.fig .draw{stroke-dasharray:1600;stroke-dashoffset:1600;animation:draw 1.3s ease-out .25s forwards}
+"""
+
+# テーマ別の、インラインSVGで使う数色 (矢印・ケーブル・分岐線)。
+PALETTES = {
+    "neon": {"arrow": "#6f8bff", "arrowhl": "#ff6b6b", "cable": "#5bc8ff", "branch": "#ff6b6b"},
+    "eva":  {"arrow": "#ff8a00", "arrowhl": "#ff2a1a", "cable": "#ffb13b", "branch": "#ff2a1a"},
+}
+THEMES = {"neon": NEON_CSS, "eva": EVA_CSS}
+# 実行時に main() で確定する (既定は neon)。
+_CSS = NEON_CSS
+_PAL = PALETTES["neon"]
+BASE_CSS = NEON_CSS  # 後方互換
+
 def esc(s): return H.escape(str(s))
 
 HACKER_SVG = """<svg viewBox="0 0 120 120" width="210" height="210" class="hk">
@@ -134,7 +241,7 @@ def diagram_svg(sc):
     atk = ""
     if branch:
         atk = (f'<g class="atkgrp">'
-               f'<path id="atk" d="M540 248 C560 330, 610 400, 700 430" fill="none" stroke="#ff6b6b" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round"></path>'
+               f'<path id="atk" d="M540 248 C560 330, 610 400, 700 430" fill="none" stroke="{_PAL["branch"]}" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round"></path>'
                f'<rect class="boxr" x="640" y="420" rx="16" width="330" height="104"></rect>'
                f'<text class="dlabel" x="805" y="480" text-anchor="middle" fill="#ffd6d6">{atkbox}</text>'
                f'<circle class="atkpulse" r="11"><animateMotion dur="1.8s" begin="3s" repeatCount="indefinite"><mpath href="#atk"/></animateMotion></circle>'
@@ -144,7 +251,7 @@ def diagram_svg(sc):
             f'<text class="dlabel" x="178" y="290" text-anchor="middle">{left}</text>'
             f'<rect class="box" x="784" y="140" rx="16" width="250" height="104"></rect>'
             f'<text class="dlabel" x="909" y="200" text-anchor="middle">{right}</text>'
-            f'<path id="cable" class="draw" d="M296 282 C470 258, 620 230, 784 192" fill="none" stroke="#5bc8ff" stroke-width="5" stroke-linecap="round"></path>'
+            f'<path id="cable" class="draw" d="M296 282 C470 258, 620 230, 784 192" fill="none" stroke="{_PAL["cable"]}" stroke-width="5" stroke-linecap="round"></path>'
             f'<rect class="tag" x="388" y="96" rx="14" width="320" height="52"></rect>'
             f'<text class="dlabel" x="548" y="132" text-anchor="middle" fill="#bfe6ff">{cable}</text>'
             f'<circle class="pulse" r="11"><animateMotion dur="2.2s" begin="1.4s" repeatCount="indefinite"><mpath href="#cable"/></animateMotion></circle>'
@@ -196,12 +303,12 @@ def _wrap(label, maxw, fs):
     return out or [""]
 
 def _defs():
-    return ('<defs>'
-            '<marker id="arrow" markerWidth="13" markerHeight="13" refX="9" refY="5" orient="auto">'
-            '<path d="M0 0 L10 5 L0 10 z" fill="#6f8bff"/></marker>'
-            '<marker id="arrowhl" markerWidth="13" markerHeight="13" refX="9" refY="5" orient="auto">'
-            '<path d="M0 0 L10 5 L0 10 z" fill="#ff6b6b"/></marker>'
-            '</defs>')
+    return (f'<defs>'
+            f'<marker id="arrow" markerWidth="13" markerHeight="13" refX="9" refY="5" orient="auto">'
+            f'<path d="M0 0 L10 5 L0 10 z" fill="{_PAL["arrow"]}"/></marker>'
+            f'<marker id="arrowhl" markerWidth="13" markerHeight="13" refX="9" refY="5" orient="auto">'
+            f'<path d="M0 0 L10 5 L0 10 z" fill="{_PAL["arrowhl"]}"/></marker>'
+            f'</defs>')
 
 def _node_svg(cx, cy, label, cls, fs=30, maxw=260, sub=None):
     padX, padY = 28, 20
@@ -362,7 +469,7 @@ def scene_html(sc):
     if sc.get("log"): main += log_html(sc)
     if sc.get("note"): main += note_html(sc)
     main += chars_html(sc)
-    return (f'<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}</style></head>'
+    return (f'<!doctype html><html><head><meta charset="utf-8"><style>{_CSS}</style></head>'
             f'<body><div class="stars"></div>{head_html(sc)}<div class="main">{main}</div></body></html>')
 
 def tts(text, voice, out_mp3, silent):
@@ -419,9 +526,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--silent", action="store_true"); ap.add_argument("--scenes", type=int, default=0)
+    ap.add_argument("--theme", default=None, help="neon | eva。未指定なら台本の theme、無ければファイル名で判定 (adpentest→eva)")
     a = ap.parse_args()
     data = json.load(open(a.json, encoding="utf-8"))
     voice = data.get("voice", "ja-JP-NanamiNeural")
+    # テーマ確定: --theme > 台本の "theme" > ファイル名 (adpentest を含めば eva) > neon
+    base = os.path.basename(a.json).lower()
+    theme = (a.theme or data.get("theme") or ("eva" if "adpentest" in base else "neon")).lower()
+    if theme not in THEMES:
+        theme = "neon"
+    global _CSS, _PAL
+    _CSS = THEMES[theme]; _PAL = PALETTES[theme]
+    print(f"theme: {theme}")
     scenes = data["scenes"][:a.scenes] if a.scenes else data["scenes"]
     work = tempfile.mkdtemp(prefix="kedaneon_")
     try:
