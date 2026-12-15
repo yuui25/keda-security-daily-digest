@@ -32,6 +32,59 @@
   - 報告書の「悪用の難しさ」の書き方を見直す。攻撃の複雑さ (AC:H) を付ける根拠が「ヒープの状態に依存する」だけなら、その根拠は弱くなっている。
 - 出典: [OpenAI「Dynamic Weird Machine Programming」(2026-12-15)](https://openai.com/index/dynamic-weird-machine-programming) / 背景: 本紙 2026-11-19 号・11-20 号・11-28 号
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2026-12-16] SQL インジェクション (4): DB の種類とバージョンを先に特定する
+- **種類**: SQL インジェクション / DB 指紋
+- **今日の範囲**: Web Security Academy「Examining the database」の前半。DB の種類とバージョンの特定。
+- **仕組みの肝**: 後続の攻撃（列挙・読み出し・blind の構文）は DB ごとに作法が違うので、まず種類とバージョンを引く。UNION や文字列列が使える型なら、版を返すクエリをその列に載せる。
+  - **Microsoft / MySQL**: `SELECT @@version`。Academy の例は `UNION SELECT @@version` の出力で MSSQL と版を確認している。
+  - **Oracle**: `SELECT * FROM v$version`（Oracle は `information_schema` を持たない点に注意）。
+  - **PostgreSQL**: `SELECT version()`。
+  - **なぜ先にやるか**: 版が分かると、使える関数（文字列連結、遅延関数、エラー誘発の書き方）と既知の制限が決まり、無駄な試行を減らせる。
+- **自分の診断で試すこと**:
+  - **版を引く**: 文字列を返せる列が分かっている UNION 型なら、その列に `@@version`（MS/MySQL）・`version()`（Pg）・`v$version`（Oracle）を順に当て、返った文字列で型を確定する。
+  - **型の当たりを付ける**: エラー文言・`--` の作法（MySQL は後ろに空白）・`FROM DUAL` の要否（Oracle）など、構文の反応からも型を推定する。
+  - **blind なら遅延で**: 画面に版が出ない型は、後の項目の時間遅延・条件分岐で 1 文字ずつ型と版を確かめる。
+  - **記録する**: 版を控えてから列挙に進む。型を取り違えると列挙クエリが全滅して「注入不可」と誤判定しやすい。
+- 出典: [Web Security Academy: Examining the database](https://portswigger.net/web-security/sql-injection/examining-the-database)
+
+### [2026-12-16] SQL インジェクション (5): テーブルとカラムを information_schema で列挙する
+- **種類**: SQL インジェクション / スキーマ列挙
+- **今日の範囲**: Web Security Academy「Examining the database」の後半。DB の中身（表・列）の列挙。
+- **仕組みの肝**: 欲しいデータの表名・列名が分からないと UNION で読めない。多くの DB は自分の構造を説明する「情報スキーマ」を持つので、そこを読んで地図を作る。
+  - **非 Oracle**: `SELECT * FROM information_schema.tables` で表の一覧（`TABLE_NAME` など）。目当ての表の列は `SELECT * FROM information_schema.columns WHERE table_name='Users'`（`COLUMN_NAME` / `DATA_TYPE`）。
+  - **Oracle**: `information_schema` が無いので `SELECT * FROM all_tables`、列は `SELECT * FROM all_tab_columns WHERE table_name='USERS'`（Oracle は表名が大文字になりがち）。
+  - **手順の位置づけ**: 版の特定 → スキーマ列挙 → 文字列列に表名・列名を載せて中身を読む、の順。列挙結果の `COLUMN_NAME` / `DATA_TYPE` を見て、文字列として抜ける列を選ぶ。
+- **実例で見ると**: JoomSport（WordPress プラグイン、1 万サイト超）の CVE-2026-42647（CWE-89、CVSS 9.3、〜5.7.7、修正 5.7.8）。公開エンドポイントの `sortf` が `ORDER BY` 句にそのまま入り、認証なしの時間ベース blind SQLi になっていた。Safe Security の解説は「WordPress の DB をまるごと抜ける」と報告し、具体的には `wp_users`（phpass 形式の管理者パスワードハッシュ・メール）、`wp_options`（API キー・SMTP 認証情報などのプラグイン秘密）、他プラグインの独自テーブルまで列挙・読み出しできたとしている。表・列を列挙して狙った中身に辿り着く、という今日の範囲が現実の全 DB 抽出に直結した例（MariaDB/MySQL）。
+- **自分の診断で試すこと**:
+  - **地図を作る**: 版を確定したら `information_schema.tables`（非 Oracle）／`all_tables`（Oracle）で表を一覧し、認証・設定を持ちそうな表（`users` / `options` / `accounts` 等）に当たりを付ける。
+  - **列を引く**: 目当ての表に対し `information_schema.columns WHERE table_name=...` で列名と型を取り、文字列で抜ける列を選ぶ。
+  - **Oracle の作法**: `information_schema` が無いので `all_tables` / `all_tab_columns` に切り替える。表名の大文字小文字に注意。
+  - **ORDER BY も注入点**: JoomSport 型のように並び替えパラメータ（`sort=` / `sortf=`）が `ORDER BY` に直結する実装は、列参照の文脈なのでパラメータ化で守りきれない。許可リスト化されているかを必ず見る。
+- 出典: [Web Security Academy: Examining the database](https://portswigger.net/web-security/sql-injection/examining-the-database) / [Safe Security: JoomSport CVE-2026-42647](https://safe.security/resources/blog/threat-research/cve-2026-42647-joomsport-wordpress-plugin-unauthenticated-time-based-blind-sql-injection-via-sortf-parameter-full-database-extraction/)
+
+### [2026-12-16] SQL インジェクション (6): blind の入口。応答の真偽でデータを 1 ビットずつ引く
+- **種類**: SQL インジェクション / blind / ブーリアン推測
+- **今日の範囲**: Web Security Academy「Blind SQL injection」の入口。blind の定義と、条件分岐（真偽）・条件付きエラーによる推測。
+- **仕組みの肝**: blind = 応答にクエリ結果も DB エラーも出ない状態。UNION は結果が見えないと効かないので、観測できる副作用（表示の変化・エラーの有無・遅延）に真偽を乗せて 1 ビットずつ推測する。
+  - **条件分岐（ブーリアン）**: 例として追跡 Cookie が裏のクエリに使われ、既知の値だと「Welcome back」が出る。注入した条件が真なら表示、偽なら消える、という差で 1 リクエスト 1 ビット。`AND '1'='1` と `AND '1'='2` の対比が基本形。
+  - **1 文字ずつ**: `SUBSTRING(<副問い合わせ>, 位置, 1)`（一部の DB は `SUBSTR`）で管理者パスワードを 1 文字取り出し、`>` 比較で二分探索 → `=` で確定、を全桁繰り返す。
+  - **条件付きエラー**: 表示差が出ない型は、`CASE WHEN <条件> THEN 1/0 ELSE 'a' END` で、真のときだけ 0 除算エラーを起こし、HTTP 応答の変化で真偽を読む。
+  - **可視エラー / CAST**: 冗長なエラー設定だとエラー文にクエリやデータが漏れる。`CAST` で文字列を int など非互換型へ変換し、エラー文に値を載せて blind を可視化する手もある。
+- **実例で見ると**: (5) と同じ JoomSport CVE-2026-42647 は、まさにこの blind の典型。応答にデータが返らず、観測できるのは SLEEP 由来の応答時間だけなので、条件付きの遅延で 1 ビットずつ値を引く。HTTP 応答は正常な 200 のままなので、Safe Security は「ログに攻撃が残らない」と指摘し、1 ハッシュあたり概ね 300〜400 リクエストと見積もっている。表示も DB エラーも出ない所からパスワードハッシュまで引ける、というこの項目の内容がそのまま現れている。
+- **自分の診断で試すこと**:
+  - **真偽の副作用を探す**: 結果が一覧に出ない入口でも、`AND 1=1` と `AND 1=2` 相当で「表示の有無・応答長・ステータス」に差が出ないかを見る。差が出れば 1 ビット観測が成立する。
+  - **エラーを条件に乗せる**: 表示差が無ければ `CASE WHEN ... THEN 1/0 ...` で真のときだけエラーを誘発できるか試す（破壊的操作には撃たない）。
+  - **可視化を試す**: 冗長エラーが出る実装では `CAST` で型不整合エラーにデータを載せられないか見る。文字数制限で条件文が入らないときの迂回にもなる。
+  - **抽出は少量で確認に留める**: 1 文字ずつの全桁抽出は、手法の成立確認（数文字）までに留め、全量ダンプはしない。遅延・OAST の DB 別構文は Academy の cheat sheet を参照する。
+- 出典: [Web Security Academy: Blind SQL injection](https://portswigger.net/web-security/sql-injection/blind) / [Safe Security: JoomSport CVE-2026-42647](https://safe.security/resources/blog/threat-research/cve-2026-42647-joomsport-wordpress-plugin-unauthenticated-time-based-blind-sql-injection-via-sortf-parameter-full-database-extraction/)
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2026-12-15] Google、音楽生成モデル「Lyria 4」を発表。曲の構成を先に組み立ててから生成
