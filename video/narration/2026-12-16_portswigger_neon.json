@@ -1,0 +1,161 @@
+{
+  "title": "SQLインジェクション：DBを調べ、blindで抜く入口",
+  "date": "2026-12-16",
+  "voice": "ja-JP-NanamiNeural",
+  "scenes": [
+    {
+      "type": "title",
+      "series": "SQL INJECTION",
+      "eyebrow": "EXAMINE THE DB · BLIND ENTRY",
+      "title": "DB を調べ、blind で抜く入口まで",
+      "chips": ["DB 指紋", "information_schema", "blind"],
+      "narration": "今日は、エスキューエル・インジェクションの続きです。前回はユニオンで別テーブルを読むところまで。今日はまず、データベースの種類とバージョンを特定し、インフォメーション・スキーマで表と列を列挙します。そのあと、結果もエラーも返らないブラインドの入口、応答の真偽で一ビットずつ引く手口を、診断の手順で追います。",
+      "captions": [
+        "DBの種類とバージョンを特定",
+        "information_schemaで表と列を列挙",
+        "blind: 応答の真偽で1ビットずつ"
+      ]
+    },
+    {
+      "series": "VERSION",
+      "eyebrow": "FINGERPRINT FIRST",
+      "title": "先に DB の種類とバージョンを引く",
+      "chips": ["DB 指紋"],
+      "log": {
+        "head": "Burp Repeater · 版を引く（出力サンプル・値はダミー）",
+        "rows": [
+          "MS / MySQL : ' UNION SELECT @@version--",
+          "PostgreSQL : ' UNION SELECT version()--",
+          "Oracle     : ' UNION SELECT banner FROM ... ではなく",
+          {"t": "Oracle     : ' UNION SELECT * FROM v$version--", "hl": true},
+          "→ 返った文字列: Microsoft SQL Server 2022 ...（型が確定）"
+        ]
+      },
+      "note": "後続の列挙・読み出し・blind の構文は <b>DB ごとに作法が違う</b>ので、最初に型と版を引く。<div class=\"tlist\"><div><span class=\"n\">•</span>MS / MySQL は <code>@@version</code>、PostgreSQL は <code>version()</code></div><div><span class=\"n\">•</span>Oracle は <code>SELECT * FROM v$version</code>（Oracle は <code>information_schema</code> を持たない）</div></div>",
+      "narration": "まず指紋です。後の列挙や読み出し、ブラインドの構文は、データベースごとに作法が違う。だから先に、種類とバージョンを引きます。文字列を返せる列が分かっていれば、そこにマイクロソフトやマイエスキューエルならアットアット・バージョン、ポストグレスならバージョン関数、オラクルならブイ・ダラー・バージョンを載せます。図のように版の文字列が返れば、型が確定します。オラクルはインフォメーション・スキーマを持たない点も、ここで押さえます。",
+      "captions": [
+        "型ごとに構文が違うので先に指紋",
+        "MS/MySQLは@@version",
+        "PostgreSQLはversion()",
+        "OracleはSELECT * FROM v$version"
+      ]
+    },
+    {
+      "series": "ENUM",
+      "eyebrow": "MAP THE SCHEMA",
+      "title": "表と列を information_schema で列挙",
+      "chips": ["スキーマ列挙"],
+      "log": {
+        "head": "Burp Repeater · スキーマを読む（出力サンプル・値はダミー）",
+        "rows": [
+          "非Oracle: ' UNION SELECT * FROM information_schema.tables--",
+          "  → TABLE_NAME: Users, Products, pg_... が並ぶ",
+          {"t": "列を引く: ...information_schema.columns WHERE table_name='Users'", "hl": true},
+          "  → COLUMN_NAME: username, password / DATA_TYPE: varchar",
+          "Oracle: all_tables / all_tab_columns（表名は大文字）"
+        ]
+      },
+      "note": "欲しいデータの<b>表名・列名が分からないと UNION で読めない</b>。多くの DB は自分の構造を説明する情報スキーマを持つので、そこを読んで地図を作る。<div class=\"chk\">版の特定 → スキーマ列挙 → 文字列列に表名・列名を載せて読む、の順</div>",
+      "narration": "次に、表と列の列挙です。欲しいデータの表名と列名が分からないと、ユニオンで読み出せません。多くのデータベースは、自分の構造を説明する情報スキーマを持っています。非オラクルなら、インフォメーション・スキーマ・テーブルズで表の一覧、インフォメーション・スキーマ・カラムズにテーブル名の条件を付けて、その表の列名と型を引きます。図では、ユーザーズ表のユーザーネームとパスワードが見えました。オラクルはオール・テーブルズと、オール・タブ・カラムズに切り替えます。版の特定、スキーマ列挙、そして読み出し、という順番です。",
+      "captions": [
+        "表名・列名が無いとUNIONで読めない",
+        "information_schema.tablesで表一覧",
+        "information_schema.columnsで列と型",
+        "Oracleはall_tables/all_tab_columns"
+      ]
+    },
+    {
+      "series": "CASE",
+      "eyebrow": "REAL-WORLD",
+      "title": "実例：JoomSport の認証なし blind SQLi",
+      "chips": ["実例"],
+      "note": "<b>JoomSport（WordPress プラグイン, 1万サイト超 / CVE-2026-42647 / CWE-89 / CVSS 9.3 / 〜5.7.7, 修正 5.7.8）</b><div class=\"tlist\"><div><span class=\"n\">•</span>公開エンドポイントの <code>sortf</code> が <b><code>ORDER BY</code> 句</b>に直結、認証なしの time-based blind SQLi</div><div><span class=\"n\">•</span>Safe Security は「DB をまるごと抜ける」と報告：<code>wp_users</code> の管理者ハッシュ、<code>wp_options</code> の API キー・SMTP 認証情報、他プラグインの表まで</div></div><div class=\"chk\">表・列を列挙して狙う中身に辿り着く、という今日の範囲が全 DB 抽出に直結した例</div>",
+      "narration": "実例です。ジュームスポートという、一万サイト超で使われるワードプレスのプラグイン。シーブイイー・二〇二六・四二六四七、シーダブリューイー・八九、シーブイエスエス九・三。公開エンドポイントのソート・エフというパラメータが、オーダー・バイ句にそのまま入り、認証なしの時間ベースのブラインド・エスキューエル・インジェクションになっていました。セーフ・セキュリティの解説は、データベースをまるごと抜けると報告しています。具体的には、ダブリューピー・ユーザーズの管理者パスワードハッシュ、ダブリューピー・オプションズのエーピーアイ・キーやエスエムティーピーの認証情報、ほかのプラグインの表まで。表と列を列挙して狙う中身に辿り着く、という今日の範囲が、現実の全データベース抽出に直結した例です。",
+      "captions": [
+        "JoomSport CVE-2026-42647 (CWE-89)",
+        "sortfがORDER BYに直結・認証なし",
+        "time-based blindで全DB抽出",
+        "wp_usersのハッシュ/wp_optionsの鍵"
+      ]
+    },
+    {
+      "series": "BLIND",
+      "eyebrow": "WHAT IS BLIND",
+      "title": "blind とは：結果もエラーも返らない",
+      "chips": ["blind"],
+      "note": "<b>blind SQLi</b> = 注入できるが、応答に<b>クエリ結果も DB エラーも出ない</b>状態。<div class=\"cmp\"><div class=\"col ng\"><div class=\"h\">効かない</div><div class=\"it\">UNION（結果が見えないと無力）</div></div><div class=\"col ok\"><div class=\"h\">使う</div><div class=\"it\">観測できる副作用に真偽を乗せる</div><div class=\"it\">表示の変化 / エラーの有無 / 遅延</div></div></div>",
+      "narration": "ここからブラインドです。ブラインドとは、注入はできるのに、応答にクエリの結果もデータベースのエラーも出ない状態のこと。結果が見えないので、ユニオンは効きません。代わりに、観測できる副作用、つまり表示の変化、エラーの有無、応答の遅延に、真偽を乗せて一ビットずつ推測します。先ほどのジュームスポートは、観測点が応答時間だけという、まさにこのブラインドの型でした。",
+      "captions": [
+        "blind=結果もエラーも出ない",
+        "UNIONは効かない",
+        "観測できる副作用に真偽を乗せる",
+        "表示/エラー/遅延のどれか"
+      ]
+    },
+    {
+      "series": "BOOLEAN",
+      "eyebrow": "ONE BIT PER REQUEST",
+      "title": "条件分岐：真偽の差で 1 文字ずつ",
+      "chips": ["ブーリアン"],
+      "log": {
+        "head": "Burp Repeater · 真偽の差を見る（出力サンプル）",
+        "rows": [
+          "...TrackingId=xxx' AND '1'='1   → 「Welcome back」が出る（真）",
+          {"t": "...TrackingId=xxx' AND '1'='2   → 表示が消える（偽）", "hl": true},
+          "→ 1 リクエストで 1 ビット観測が成立",
+          "次: SUBSTRING(<副問い合わせ>,1,1)>'m' の真偽で二分探索"
+        ]
+      },
+      "note": "Academy の例は追跡 Cookie。既知の値だと「Welcome back」が出る。<b>真の条件</b>なら表示、<b>偽</b>なら消える差で 1 ビット。あとは <code>SUBSTRING(...,位置,1)</code>（DB により <code>SUBSTR</code>）＋ <code>&gt;</code> 比較で管理者パスワードを 1 文字ずつ二分探索する。",
+      "narration": "条件分岐のブーリアン推測です。アカデミーの例は追跡クッキー。既知の値だと、ウェルカム・バックと出ます。ここに、常に真の条件を足すと表示され、常に偽だと消える。この差で、一リクエストあたり一ビットを観測できます。あとは、サブストリング関数で対象の一文字を取り出し、大なり比較で二分探索します。一部のデータベースではサブストラという名前です。これを全桁繰り返すと、表示も結果も出ないのにパスワードが読めてしまう。",
+      "captions": [
+        "AND '1'='1 で表示(真)",
+        "AND '1'='2 で消える(偽)",
+        "1リクエスト1ビット",
+        "SUBSTRINGと比較で二分探索"
+      ]
+    },
+    {
+      "series": "ERRORS",
+      "eyebrow": "WHEN THERE'S NO VISIBLE DIFF",
+      "title": "条件付きエラーと CAST で可視化",
+      "chips": ["エラーベース"],
+      "note": "<div class=\"tlist\"><div><span class=\"n\">①</span><b>条件付きエラー</b>：<code>CASE WHEN &lt;条件&gt; THEN 1/0 ELSE 'a' END</code>。真のときだけ 0 除算でエラーが起き、HTTP 応答が変わる</div><div><span class=\"n\">②</span><b>可視エラー</b>：冗長な設定だとエラー文にクエリやデータが漏れる</div><div><span class=\"n\">③</span><b>CAST</b>：文字列を <code>int</code> など非互換型へ変換し、エラー文に値を載せて blind を可視化。文字数制限で条件文が入らないときの迂回にも</div></div>",
+      "narration": "表示に差が出ないときの手です。一つ、条件付きエラー。ケース・ウェンで、真のときだけ、一割る〇の〇除算エラーを起こす。エラーが出るか出ないかで、エイチティーティーピー応答が変わり、真偽が読めます。二つ、可視エラー。冗長なエラー設定のサイトは、エラー文にクエリやデータが漏れます。三つ、キャスト。文字列をインテジャーなど合わない型に変換すると、エラー文に値そのものが載り、ブラインドを可視化できます。文字数制限で条件文が入らないときの迂回にもなります。",
+      "captions": [
+        "①CASE WHEN...THEN 1/0で条件付きエラー",
+        "②冗長エラーはエラー文に漏れる",
+        "③CASTで型不整合エラーに値を載せる",
+        "文字数制限の迂回にも"
+      ]
+    },
+    {
+      "series": "FIX",
+      "eyebrow": "HOW TO PREVENT",
+      "title": "直し方：値はパラメータ化、名前は許可リスト",
+      "chips": ["防御"],
+      "note": "<div class=\"tlist\"><div><span class=\"n\">①</span><b>パラメータ化クエリ（プリペアドステートメント）</b>で入力をデータとして渡す。blind も含め SQLi の本筋の対策</div><div><span class=\"n\">②</span>守れるのは<b>値だけ</b>。テーブル名・列名・<code>ORDER BY</code> はパラメータにできないので<b>許可リスト</b>で固定（JoomSport はここが穴）</div><div><span class=\"n\">③</span>エラーは利用者に返さない。ただしエラーを隠しても遅延・OAST で抜けるので、根本はパラメータ化</div></div>",
+      "narration": "直し方です。一つ、パラメータ化クエリ、プリペアドステートメントで、入力を文字列ではなくデータとして渡すこと。これがブラインドも含めた本筋の対策です。二つ、守れるのは値の部分だけ。テーブル名や列名、オーダー・バイはパラメータにできないので、許可リストで固定します。ジュームスポートはまさにここが穴でした。三つ、エラーは利用者に返さない。ただし、エラーを隠しても遅延やアウト・オブ・バンドで抜けられるので、根本はあくまでパラメータ化です。",
+      "captions": [
+        "①パラメータ化で値を渡す(blindも)",
+        "②名前・ORDER BYは許可リスト",
+        "③エラーを隠すだけでは不十分",
+        "根本はパラメータ化"
+      ]
+    },
+    {
+      "series": "CHECKLIST",
+      "eyebrow": "SUMMARY",
+      "title": "チェックリスト",
+      "chips": ["まとめ"],
+      "note": "<div class=\"tlist\"><div><span class=\"n\">1</span>型と版を引く（<code>@@version</code> / <code>version()</code> / <code>v$version</code>）</div><div><span class=\"n\">2</span><code>information_schema</code>（Oracle は <code>all_tables</code>）で表・列を列挙 → 文字列列に載せて読む</div><div><span class=\"n\">3</span>blind：真偽の差（<code>AND '1'='1</code> / <code>'1'='2</code>）→ <code>SUBSTRING</code> で 1 文字ずつ</div><div><span class=\"n\">4</span>差が無ければ <code>CASE WHEN ... 1/0</code> / <code>CAST</code> でエラーに乗せる</div><div><span class=\"n\">5</span>並び替え（<code>sort=</code>/<code>sortf=</code>）は <code>ORDER BY</code> 直結を疑う。防御はパラメータ化＋許可リスト</div></div>",
+      "narration": "まとめのチェックリストです。一つ、型と版を引く。アットアット・バージョン、バージョン関数、ブイ・ダラー・バージョン。二つ、インフォメーション・スキーマ、オラクルはオール・テーブルズで表と列を列挙し、文字列列に載せて読む。三つ、ブラインドは、常に真と常に偽の差を見て、サブストリングで一文字ずつ。四つ、差が出なければ、ケース・ウェンの〇除算やキャストで、エラーに真偽や値を乗せる。五つ、ソートやソート・エフのような並び替えは、オーダー・バイ直結を疑う。防御はパラメータ化と許可リストです。次回は、ブラインドの時間遅延とアウト・オブ・バンドに進みます。",
+      "captions": [
+        "①型と版を引く",
+        "②information_schemaで列挙→読む",
+        "③blindは真偽の差→SUBSTRING",
+        "⑤並び替えはORDER BY直結を疑う"
+      ]
+    }
+  ]
+}
