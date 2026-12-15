@@ -351,3 +351,21 @@
 - **手順**: 列数を確定したら、各列位置に順に `'a'` を置き（他は NULL）、Repeater で反映か型エラーを見て文字列を返せる列を特定する。表・列名は `information_schema.tables` / `columns`（非 Oracle）や `all_tables`（Oracle）で集め、`' UNION SELECT username, password FROM users--` で読む。使える列が 1 つなら連結演算子（Oracle は `||`）と区切り文字で 1 セルに詰める。
 - **当たり**: `'a'` を置いた位置が応答に出れば文字列可。`Conversion failed ... varchar ... to ... int` が出た列は不可。連結した複数の値が 1 セルに並んで返る。
 - **精査**: 連結構文は DB ごとに違うので、まず種類とバージョンを特定してから。`SELECT` をフィルタで弾くサイトは Decoder で XML 文字参照（`&#x53;ELECT` 等）やエンコードを組み立てて素通りの入口を探す。ラボの解答手順そのものは残さない。
+
+### SQL インジェクション (4): DB の種類とバージョンを先に特定する
+`機能` Repeater ・ [Academy](https://portswigger.net/web-security/sql-injection/examining-the-database) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-16_security_digest.md#バグバウンティ実践)
+- **手順**: 文字列を返せる列が分かっている UNION 型なら、その列へ順に `@@version`（MS/MySQL）・`version()`（PostgreSQL）・`v$version`（Oracle は `SELECT banner FROM ...` ではなく `SELECT * FROM v$version`）を Repeater で当て、返った文字列で型と版を確定する。blind なら後続の時間遅延で 1 文字ずつ確かめる。
+- **当たり**: 版の文字列（`Microsoft SQL Server ...` / `PostgreSQL ...` / `Oracle Database ...`）が応答に出る。構文の反応（`--` の末尾空白が要る＝MySQL、`FROM DUAL` が要る＝Oracle）も型の手がかり。
+- **精査**: 型を取り違えると後続の列挙クエリが全滅して「注入不可」と誤判定する。版を控えてから列挙へ進む。Community 版は Collaborator が無いので、確認はこの Repeater の手往復で行う。
+
+### SQL インジェクション (5): テーブルとカラムを information_schema で列挙する
+`機能` Repeater・Comparer ・ [Academy](https://portswigger.net/web-security/sql-injection/examining-the-database) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-16_security_digest.md#バグバウンティ実践)
+- **手順**: 版を確定したら、文字列列に `(SELECT ... FROM information_schema.tables)`（非 Oracle）／`all_tables`（Oracle）を載せて表を一覧し、目当ての表の列は `information_schema.columns WHERE table_name='Users'`（Oracle は `all_tab_columns`、表名は大文字）で引く。並び替えパラメータ（`sort=` / `sortf=`）が `ORDER BY` に直結する実装（JoomSport 型）も注入点として Repeater で試す。
+- **当たり**: `TABLE_NAME` / `COLUMN_NAME` / `DATA_TYPE` が応答に並ぶ。狙う表（`users` / `options` など）と、文字列で抜ける列が見える。
+- **精査**: `ORDER BY` 文脈はパラメータ化で守りきれないため、許可リスト化されているかを必ず見る。応答差は Comparer で読む。抽出は構造の確認に留め、全量ダンプはしない。
+
+### SQL インジェクション (6): blind の入口。応答の真偽でデータを 1 ビットずつ引く
+`機能` Repeater・Comparer ・ [Academy](https://portswigger.net/web-security/sql-injection/blind) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-16_security_digest.md#バグバウンティ実践)
+- **手順**: 結果が返らない入口で、`AND '1'='1`（真）と `AND '1'='2`（偽）相当を Repeater で送り、「表示の有無・応答長・ステータス」に差が出るか見る。差があれば `SUBSTRING(...,位置,1)`（一部 DB は `SUBSTR`）＋比較で 1 文字ずつ推測。表示差が無ければ `CASE WHEN <条件> THEN 1/0 ...` で真のときだけエラーを誘発、冗長エラーが出る実装は `CAST` で型不整合エラーに値を載せる。
+- **当たり**: 真と偽で応答が明確に分かれる（Welcome 表示の有無・長さ・500）。`CAST` ならエラー文に値そのものが出る。
+- **精査**: 破壊的操作（UPDATE/DELETE に届く入力）には撃たない。1 文字ずつの抽出は数文字の成立確認までに留める。Community 版は Collaborator が無く OAST（`xp_dirtree` で DNS 着信）は使えないので、時間遅延（MSSQL は `WAITFOR DELAY`）は Repeater の応答時間を手で測る。遅延・OAST の DB 別構文は Academy の cheat sheet を参照。
