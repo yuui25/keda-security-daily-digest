@@ -504,7 +504,25 @@
       "topic": "SQL インジェクション",
       "url": "https://portswigger.net/web-security/sql-injection/blind",
       "section": "Blind SQLi の入口: 定義 (結果もエラーも出ない、UNION は効かない) / 条件分岐のブーリアン推測 (AND '1'='1 vs '1'='2、SUBSTRING/SUBSTR で 1 文字ずつ) / 条件付きエラー (CASE WHEN ... THEN 1/0) / 可視エラーと CAST。実例: 同 JoomSport (SLEEP 由来の応答時間だけが観測点、ログに残らない)"
+    },
+    {
+      "date": "2026-12-17",
+      "topic": "SQL インジェクション",
+      "url": "https://portswigger.net/web-security/sql-injection/blind",
+      "section": "時間遅延 (Exploiting blind SQLi by triggering time delays)。同期処理ゆえ条件が真のとき IF+遅延で応答が遅れる。MSSQL WAITFOR DELAY '0:0:10'、cheat sheet で Oracle dbms_pipe.receive_message / PostgreSQL pg_sleep / MySQL SLEEP。SUBSTRING で 1 文字ずつ。実例: ITFlow CVE-2026-54597 (expires が MySQL INTERVAL の数値文脈、mysqli_real_escape_string は無力、SLEEP で約2秒遅延を確認、High/8.3)"
+    },
+    {
+      "date": "2026-12-17",
+      "topic": "SQL インジェクション",
+      "url": "https://portswigger.net/web-security/sql-injection/blind",
+      "section": "帯域外/OAST (out-of-band)。非同期処理で結果・エラー・時間が出ない型は外向き通信で読む。DNS が最有力。MSSQL exec master..xp_dirtree '//sub/a'、cheat sheet で Oracle UTL_INADDR/EXTRACTVALUE・PostgreSQL copy..to program nslookup・MySQL(Win) LOAD_FILE。値はサブドメインに連結。Collaborator は Pro 専用。実例: NetSPI の DNS egress (MSSQL xp_dirtree で DB_NAME/@@SERVERNAME/@@VERSION をラベルに載せ 1 回で抜く、RFC1035 63文字/英数ハイフン制約を REPLACE/SUBSTRING で回避)"
+    },
+    {
+      "date": "2026-12-17",
+      "topic": "SQL インジェクション",
+      "url": "https://portswigger.net/web-security/sql-injection/blind",
+      "section": "防御 (How to prevent blind SQLi) + cheat sheet の DB 別構文整理。防ぎ方は通常 SQLi と同じ=パラメータ化。エスケープはクォート文脈のみ・数値/識別子文脈は素通り (ITFlow INTERVAL)。ORDER BY 列名・INTERVAL・テーブル/列名はバインド不可→allowlist。実例: ITFlow 修正 (commit 63d8691) は expires を厳密整数化+単位をコード固定。SQL インジェクション本体ページ (blind 含む) 完了。次トピックは NoSQL インジェクション"
     }
   ],
-  "next": "SQL インジェクション: 本体 / UNION / Examining the database (型・版の特定、information_schema/all_tables での列挙) / Blind の入口 (ブーリアン条件分岐・条件付きエラー・可視エラー/CAST) まで完了。次は同じ『Blind SQL injection』ページの続き 3 件: (1) 条件付き時間遅延 (MSSQL の WAITFOR DELAY、他 DB は cheat sheet 参照の SLEEP/pg_sleep/dbms_pipe.receive_message)、(2) OAST / out-of-band (非同期注入で DNS 着信、Burp Collaborator、MSSQL の xp_dirtree で UNC パス→サブドメインにデータを載せる)、(3) ページ末尾の防御 (パラメータ化クエリ) と cheat sheet の DB 別構文の整理。その後、次トピックは order の『NoSQL インジェクション』(https://portswigger.net/web-security/nosql-injection)。実例は読めた新しい SQLi/NoSQLi の報告を探す (本体を読めなければ実例欄は省く)。"
+  "next": "SQL インジェクションの Blind ページ (時間遅延 / OAST / 防御) まで完了し、SQL インジェクション本体トピックは終了。次トピックは order の『NoSQL インジェクション』(https://portswigger.net/web-security/nosql-injection)。続き 3 件は NoSQL injection ページの頭から: (1) 概要と種類 (syntax injection と operator injection の違い、MongoDB が主対象)、(2) syntax injection (クエリ構文を壊す・null 文字や JS で条件を常に真に・/JS 実行)、(3) operator injection (/// などの演算子を注入して認証回避やデータ抽出)。実例は読めた新しい NoSQLi の報告 (MongoDB/演算子注入) を探す。本体を読めなければ実例欄は省く。"
 }
