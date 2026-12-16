@@ -38,6 +38,58 @@
   - 検知は、ファイルのハッシュではなく振る舞いで見る。一般ユーザーが `setsockopt(SOL_TLS)` と `splice` を組み合わせる動きや、su の認証ログがないまま root のシェルが生える親子関係を、auditd / EDR のルールにする。
 - 出典: [The Hacker News](https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html) / [研究者の解説 (agus.red)](https://agus.red/DirtyWrap) / [PoC (GitHub)](https://github.com/agusnicco/DirtyWrap) / [修正コミット](https://github.com/torvalds/linux/commit/80a141905909ae1f46938180e7fb8c7291363c9a) / [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2026-145930) / 背景: [Red Hat CVE-2024-0646](https://access.redhat.com/security/cve/CVE-2024-0646)、本紙 2026-05-03 号・05-15 号
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2026-12-17] SQL インジェクション (7): 応答も変化も返らない型は、クエリをわざと遅らせて真偽を測る (time-based blind)
+- **種類**: SQLインジェクション / ブラインド / 時間ベース
+- **今日の範囲**: Web Security Academy「Blind SQL injection」ページ後半の「Exploiting blind SQL injection by triggering time delays」(時間遅延)。
+- **仕組みの肝**: エラーも応答差も出ない型では、条件の真偽でクエリの処理時間を変え、HTTP 応答の遅れから 1 ビットずつ読む。
+  - **なぜ効くか**: SQL は同期処理なので、クエリを遅らせれば応答も遅れる。真のときだけ `IF` で遅延を発火し、偽のときは即返る差で判定する。
+  - **DB 別の遅延関数**: Academy の例は MSSQL の `WAITFOR DELAY '0:0:10'`。cheat sheet では Oracle `dbms_pipe.receive_message(('a'),10)`、PostgreSQL `pg_sleep(10)`、MySQL `SLEEP(10)`。
+  - **1 文字ずつ**: `SUBSTRING`(一部 DB は `SUBSTR`)と比較を遅延に組み合わせ、真のときだけ遅れるようにして値を推測する。
+- **実例で見ると**: ITFlow (IT 業務管理 OSS) の CVE-2026-54597 (iltosec の解説)。`agent/ajax.php` の共有リンク生成で、`expires` の値が MySQL の `INTERVAL` 式にそのまま入る。`sanitizeInput()` は `mysqli_real_escape_string()` を呼ぶが、これはクォートで囲む文脈しか守らない。`INTERVAL` は数値をクォートせずに置く文脈なので、エスケープは「ゼロの保護」だった。認証済みで module_support 権限があれば、`SLEEP` を注入して応答が約 2 秒遅れるかで成立を確認できた (time-based blind、High/8.3)。
+- **自分の診断で試すこと**:
+  - **まず同期か確かめる**: 結果もエラー差も出ない入口で、`WAITFOR DELAY`(MSSQL)/`pg_sleep`/`SLEEP` 相当を 1 回入れ、応答が狙った秒数だけ遅れるかを Repeater で手測りする。
+  - **偽でも遅れないかを対で見る**: 真条件 (遅延あり) と偽条件 (即時) を交互に送り、ネットワークの揺らぎでなく条件に連動した遅れかを確かめる。
+  - **数値・クォート外の文脈を疑う**: `LIMIT`/`INTERVAL`/`OFFSET` など数値を裸で置く位置はエスケープが効かない。整数以外が通らないかを試す。
+  - **壊す操作に撃たない**: `UPDATE`/`DELETE` に届く入力では遅延注入をしない。成立確認は数文字の抽出までに留める。
+- 出典: [Web Security Academy: Blind SQL injection](https://portswigger.net/web-security/sql-injection/blind) / [SQL injection cheat sheet](https://portswigger.net/web-security/sql-injection/cheat-sheet) / [iltosec (Ali İltizar)](https://iltosec.com/blog/post/CVE-2026-54597-authenticated-time-based-blind-sql-injection-in-itflow/)
+
+### [2026-12-17] SQL インジェクション (8): 時間差も使えない非同期処理は、DNS など帯域外 (OAST) の通信で引き出す
+- **種類**: SQLインジェクション / OAST / 帯域外
+- **今日の範囲**: 同ページの「Exploiting blind SQL injection using out-of-band (OAST) techniques」(帯域外/非同期)。
+- **仕組みの肝**: クエリが別スレッドで非同期に走ると、結果・エラー・時間のどれも応答に出ない。自分の管理するサーバーへ外向き通信を起こさせ、着信の有無と中身でデータを読む。
+  - **DNS が最有力**: Academy は「最も効くのは DNS」とする。多くの本番網は DNS の外向きを素通りさせるため。
+  - **DB 別の着信トリガ**: MSSQL は `exec master..xp_dirtree '//<サブドメイン>/a'` で UNC 名前解決を起こす。cheat sheet では Oracle `UTL_INADDR.get_host_address`(未修正機は `EXTRACTVALUE(xmltype(...))`)、PostgreSQL `copy ... to program 'nslookup ...'`、MySQL は Windows 限定で `LOAD_FILE('\\...\a')`。
+  - **値はサブドメインに載せる**: 抽出したい値を部分クエリで作り、ホスト名の先頭ラベルに連結して名前解決させる。着信ログにその値が現れる。
+  - **Community 版の壁**: Burp Collaborator は Pro 専用。Community 版では自前の DNS/受け口を立てて代用する。
+- **実例で見ると**: NetSPI の診断記事 (Deepak Dhasmana)。Excel レポート出力機能の `date` パラメータ (`POST /api/report` → 後から `/api/report/ExportToExcel` で結果取得) が注入点で、出力も時間差も使いにくい blind だった。`WAITFOR DELAY` の一発で backend を MSSQL と確定後、`master.dbo.xp_dirtree` に UNC パスを向けて DNS 着信を起こし、`DB_NAME()`・`@@SERVERNAME`・`@@VERSION` を `SUBSTRING`/`REPLACE` で整形してホスト名の先頭ラベルに載せ、1 回で抜いた。ラベルは英数字とハイフンのみ・63 文字まで (RFC 1035) の制約を、`REPLACE` と分割で回避していた。
+- **自分の診断で試すこと**:
+  - **まず着信を起こす**: MSSQL が疑わしければ `xp_dirtree` に自前ドメインの UNC を向け、DNS 着信ログが立つかだけ先に確かめる (値は載せない)。
+  - **DB 種別で関数を変える**: Oracle は `UTL_INADDR`/`EXTRACTVALUE`、PostgreSQL は `copy ... to program`、MySQL(Windows) は `LOAD_FILE`。種別を先に特定してから選ぶ。
+  - **載せる値は短く**: 1 ラベル 63 文字・英数字ハイフンのみを意識し、`SUBSTRING` で分割、記号は `REPLACE` で置換して、確認用に数文字だけ抜く。
+  - **権限と経路を見る**: `xp_dirtree` 等は高権限が要る場合がある。実行可否と、網が DNS を外へ通すかの両方を記録する。
+- 出典: [Web Security Academy: Blind SQL injection](https://portswigger.net/web-security/sql-injection/blind) / [SQL injection cheat sheet](https://portswigger.net/web-security/sql-injection/cheat-sheet) / [NetSPI (Deepak Dhasmana)](https://www.netspi.com/blog/technical-blog/web-application-pentesting/second-order-sql-injection-with-stored-procedures-dns-based-egress/)
+
+### [2026-12-17] SQL インジェクション (9): blind の防御も結局はプレースホルダ。エスケープやソート句・INTERVAL の数値文脈に注意
+- **種類**: SQLインジェクション / 対策 / パラメータ化
+- **今日の範囲**: 同ページ末尾「How to prevent blind SQL injection」と、cheat sheet の DB 別構文の整理。
+- **仕組みの肝**: 見つけ方は高度でも、防ぎ方は通常の SQLi と同じ。入力がクエリの構造を変えられないようにするプレースホルダ (パラメータ化) が本筋。
+  - **エスケープはプレースホルダの代わりにならない**: `mysqli_real_escape_string` 等はクォート文脈しか守らず、数値・識別子の文脈は素通り (ITFlow の `INTERVAL` が実例)。
+  - **バインドできない文脈は許可リスト**: `ORDER BY` の列名・方向、`INTERVAL`/`LIMIT`、テーブル/列名はプレースホルダに置けない。固定の候補からの選択 (allowlist) にする。
+  - **cheat sheet は手元に**: 遅延 (WAITFOR/pg_sleep/SLEEP/dbms_pipe) と DNS (xp_dirtree/UTL_INADDR/copy program/LOAD_FILE) は DB ごとに違う。診断前に DB 種別と構文を控える。
+- **実例で見ると**: 同じ ITFlow の修正 (コミット 63d8691)。`expires` を厳密に整数として扱い、単位 (`DAY` など) をコード側で固定した。エスケープを足すのではなく「数値は数値として束縛し、構造部分は定数にする」が正解だと示している。
+- **自分の診断で試すこと**:
+  - **文脈ごとに対策を確認**: 値のバインドが効く箇所と、`ORDER BY`/`INTERVAL` のようにバインドできず allowlist が要る箇所を分けて指摘する。
+  - **「エスケープ済み」を鵜呑みにしない**: 数値・識別子文脈ではエスケープが無力。クォートの外に入る入力を重点的に試す。
+  - **影響は構造確認まで**: 成立を示したら、全量ダンプや破壊操作はせず、抽出可能性と到達範囲の記述に留める。
+- 出典: [Web Security Academy: Blind SQL injection](https://portswigger.net/web-security/sql-injection/blind) / [SQL injection cheat sheet](https://portswigger.net/web-security/sql-injection/cheat-sheet) / [iltosec (Ali İltizar)](https://iltosec.com/blog/post/CVE-2026-54597-authenticated-time-based-blind-sql-injection-in-itflow/)
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2026-12-15] Google「Gemini Decision 2」と NVIDIA「Nemotron 3.5 Decision」: 「判断特化モデル」の競争が本格化 (Gemini Decision 2: A frontier decision model / Nvidia is latest to challenge Jev with its first open weight decision model)
