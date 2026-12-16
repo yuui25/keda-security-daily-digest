@@ -369,3 +369,21 @@
 - **手順**: 結果が返らない入口で、`AND '1'='1`（真）と `AND '1'='2`（偽）相当を Repeater で送り、「表示の有無・応答長・ステータス」に差が出るか見る。差があれば `SUBSTRING(...,位置,1)`（一部 DB は `SUBSTR`）＋比較で 1 文字ずつ推測。表示差が無ければ `CASE WHEN <条件> THEN 1/0 ...` で真のときだけエラーを誘発、冗長エラーが出る実装は `CAST` で型不整合エラーに値を載せる。
 - **当たり**: 真と偽で応答が明確に分かれる（Welcome 表示の有無・長さ・500）。`CAST` ならエラー文に値そのものが出る。
 - **精査**: 破壊的操作（UPDATE/DELETE に届く入力）には撃たない。1 文字ずつの抽出は数文字の成立確認までに留める。Community 版は Collaborator が無く OAST（`xp_dirtree` で DNS 着信）は使えないので、時間遅延（MSSQL は `WAITFOR DELAY`）は Repeater の応答時間を手で測る。遅延・OAST の DB 別構文は Academy の cheat sheet を参照。
+
+### SQL インジェクション (7): time-based blind。応答も変化も返らない型は、わざと遅らせて真偽を測る
+`機能` Repeater ・ [Academy](https://portswigger.net/web-security/sql-injection/blind) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-17_security_digest.md#バグバウンティ実践)
+- **手順**: 結果もエラー差も出ない入口を Repeater へ。DB 種別を当たりで決め、真条件のときだけ遅延する形（MSSQL は `IF(...) WAITFOR DELAY '0:0:10'`、PostgreSQL `pg_sleep(10)`、MySQL `SLEEP(10)`、Oracle `dbms_pipe.receive_message(('a'),10)`）を 1 回入れ、応答時間を手で測る。`SUBSTRING`（一部 DB は `SUBSTR`）＋比較で 1 文字ずつ。
+- **当たり**: 真条件のときだけ応答が狙った秒数ぶん遅れ、偽条件は即返る。この差が条件に連動して再現すれば注入成立。
+- **精査**: ネットワーク揺らぎと区別するため真偽を交互に複数回。`UPDATE`/`DELETE` に届く入力には撃たない。Community 版は Collaborator が無いので判定はこの Repeater の手往復で行い、抽出は数文字の確認までに留める。ラボの解答そのものは残さない。
+
+### SQL インジェクション (8): OAST。時間差も使えない非同期処理は DNS 着信で引き出す
+`機能` Repeater（受け口は自前の DNS/サーバー。Collaborator は Pro） ・ [Academy](https://portswigger.net/web-security/sql-injection/blind) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-17_security_digest.md#バグバウンティ実践)
+- **手順**: まず値を載せず、着信だけ起こす（MSSQL `exec master..xp_dirtree '//<自前サブドメイン>/a'`、Oracle `UTL_INADDR.get_host_address`／未修正機は `EXTRACTVALUE(xmltype(...))`、PostgreSQL `copy (SELECT '') to program 'nslookup ...'`、MySQL は Windows 限定 `LOAD_FILE('\\\\...\\a')`）。通れば抽出値を部分クエリで作り、ホスト名の先頭ラベルに連結して名前解決させる。
+- **当たり**: 自前 DNS/受け口に名前解決の着信が立つ。ラベルに載せた `DB_NAME()`・`@@VERSION` 等の値が着信ログに現れる。
+- **精査**: 1 ラベル 63 文字・英数字ハイフンのみ（RFC 1035）の制約を `SUBSTRING` の分割と `REPLACE` で回避。`xp_dirtree` 等は高権限が要る場合があるので実行可否を記録。網が DNS を外へ通すかも併記。Community 版は Collaborator が無いので自前の受け口で代用し、確認は数文字だけ抜く。
+
+### SQL インジェクション (9): blind の防御。結局はプレースホルダ、ソート句・INTERVAL の数値文脈に注意
+`機能` Repeater・Comparer ・ [Academy](https://portswigger.net/web-security/sql-injection/blind) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-17_security_digest.md#バグバウンティ実践)
+- **手順**: 対策の確認として、値のバインドが効く箇所と、`ORDER BY` の列名・方向や `INTERVAL`/`LIMIT` のように**バインドできず allowlist が要る**箇所を分けて Repeater で突く。クォートの外（数値・識別子）に入る入力に、エスケープが効いていないかを試す。
+- **当たり**: 「エスケープ済み」でも、数値・識別子文脈では注入が通る（ITFlow の `INTERVAL` 型）。ORDER BY 文脈で列名・方向を差し替えられる。
+- **精査**: 応答差は Comparer で読む。指摘は「どの文脈が allowlist か・どの文脈が parameterize 済みか」を分けて書く。成立を示したら全量ダンプや破壊操作はせず、抽出可能性と到達範囲の記述に留める。
