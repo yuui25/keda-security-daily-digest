@@ -18,8 +18,11 @@ on:
   push:
     branches: [main]
     paths:
+      # 台本(video/**)の push のときだけ自動ビルド。
+      # ワークフロー自身(.github/workflows/videos.yml)は対象から外す:
+      # これを入れておくと、ワークフローを編集・push しても再ビルド＆再アップロードが起きない
+      # （最新日付の動画が二重にアップされる事故を防ぐ）。手動実行は workflow_dispatch で可能。
       - "video/**"
-      - ".github/workflows/videos.yml"
   # 毎朝の自動実行は、台本(JSON)を毎日自動生成する仕組みを入れてから有効化する:
   # schedule:
   #   - cron: "40 21 * * *"   # UTC 21:40 ≒ JST 翌6:40（日報・台本の生成後）
