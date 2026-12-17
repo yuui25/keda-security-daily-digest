@@ -6,6 +6,12 @@
 読者はセキュリティエンジニア 1 名 (脆弱性診断・ペネトレーションテスト・ソースコード診断が本業)。スマホで朝 5 分で読む。
 **英語の記事は読めないので、原文を開かなくても中身が分かる日本語で書く。** 日報の全文は GitHub に残るので、ページは「少なく・実践寄り」にする。ページにだけあって GitHub に無い内容を作らないよう、「バグバウンティ・実践」欄は手順 7 で GitHub の日報にも同じ内容を書き込む。
 
+> **【一時停止：PortSwigger 側（2026-12-18〜、本人の希望）】** 当面、PortSwigger（Web Security Academy）系は一旦停止し、AD ペネトレに集中する。再開するまで次を **行わない**：手順 3（「バグバウンティ・実践」欄＝bounty の作成）／手順 7（日報への実践欄の追記）／手順 8（PLAYBOOK.md の更新）／手順 9 の「勉強シナリオ（`_portswigger_neon.json`）動画」。
+> - 手順 4 のページは **`--bounty` を付けずに** 作る（ニュースの picks だけ。ページに「バグバウンティ・実践」欄は出ない）。手順 5 は通常どおり。手順 6 で page-viewer に保存するのは `<today>_picks.json` と `adpentest_progress.json` のみ（bounty データと `academy_progress.json` は作らない／進めない）。
+> - 手順 9 は **AD ペネトレを 1 日 4 本**（`_adpentest_neon.json`・`_adpentest2_neon.json`・`_adpentest3_neon.json`・`_adpentest4_neon.json`）。`adpentest_progress.json` の `per_day` ＝ 4。
+> - **main への push は、手順 9 の動画台本（4 本）だけ**になる（手順 7・8 を飛ばすため）。
+> - 再開するときは、この停止ブロックと、`.github/workflows/videos.yml`・定期タスクのプロンプトの PortSwigger 行を戻す。
+
 ## 守ること
 
 - 記事の本文は必ず自分で読んでから書く。**本文を読めなかった記事は載せない。** 中身を推測で書かない。
@@ -209,13 +215,14 @@ git push origin HEAD:main
 
 > **【一時スキップ】today が `2026-12-10` の回は、この手順 9 を丸ごとスキップする**（動画の台本を 1 本も書かない・`video/narration/` へ push しない）。理由: 前日の作り直しで YouTube の 1 日のアップロード枠を使い切っており、同じ枠に入る 12/10 朝のアップロードは弾かれるため。ページ (手順 1〜5)・日報への実践欄追記 (手順 7)・PLAYBOOK (手順 8) は通常どおり実行する。動画は **`2026-12-11` から通常どおり再開**し、ペネトレは `adpentest_progress.json` の続き (#04〜) から。最後の報告の「注記」に「12/10 は枠の都合で動画をスキップ」と書く。2026-12-11 以降はこの注記ごと無視してよい。
 
-毎朝、解説動画の台本を **4 本** (実践 1 + ペネトレ 3)、JSON で書く。GitHub Actions が、この台本の push で自動的に動画化し、(設定済みなら) YouTube へ非公開アップロードする。**この手順ですることは台本を書いて main に push するだけ。** 動画化・音声合成・アップロードはしない (この環境では音声合成も YouTube も使えないため)。
+毎朝、解説動画の台本を **4 本 (ペネトレ 4)**、JSON で書く（勉強＝PortSwigger は一旦停止中なので `_portswigger_neon.json` は書かない。上部の停止ブロック参照）。GitHub Actions が、この台本の push で自動的に動画化し、(設定済みなら) YouTube へ非公開アップロードする。**この手順ですることは台本を書いて main に push するだけ。** 動画化・音声合成・アップロードはしない (この環境では音声合成も YouTube も使えないため)。
 
 書くファイル (`repo/` = main):
-- `repo/video/narration/<today>_portswigger_neon.json` … 実践 (勉強) のシナリオ (ネオン縦型)。道具 `video/build_neon.py` 用。再生リストは「KEDA 実践解説（PortSwigger）」。
+- ~~`<today>_portswigger_neon.json` … 実践 (勉強) のシナリオ~~ … **一旦停止中（2026-12-18〜）。書かない。**
 - `repo/video/narration/<today>_adpentest_neon.json` … ペネトレ・シナリオ 1 本目 (ネオン縦型)。再生リストは「KEDA ペネトレ」。
 - `repo/video/narration/<today>_adpentest2_neon.json` … ペネトレ・シナリオ 2 本目。
 - `repo/video/narration/<today>_adpentest3_neon.json` … ペネトレ・シナリオ 3 本目。
+- `repo/video/narration/<today>_adpentest4_neon.json` … ペネトレ・シナリオ 4 本目。
 - **ニュース解説 (`<today>_news.json`) は一旦停止中 (2026-12-09〜、本人の希望)。** 書かない。ニュースの中身はページと GitHub 日報に残る。再開したくなったら、この欄とワークフロー (`.github/workflows/videos.yml`) のニュース行のコメントを戻す。
 
 ### 書き方 (共通)
@@ -249,7 +256,7 @@ git push origin HEAD:main
     - **`graph`** (BloodHound 風の攻撃パス)：topology と同形式。node の `type`: `user`|`group`|`computer`|`domain` で色分けし、`edge.label` に `AdminTo`/`MemberOf`/`GenericAll`/`HasSession` 等を書く。
     - **崩さないコツ**：`x`/`y` でノードを十分離す。エッジのラベルが交差点で重なるときは、そのエッジに `lpos` (0=始点〜1=終点) と `ldy` (縦ずらし) を足してずらす。基礎用語・攻撃フロー・AD/ネットワークの図は、簡易 `diagram` でなく**原則この `figure` を使う**。見本の作りは `build_neon.py` の `figure` 実装と 2026-12-13 以降の adpentest 台本。
     - **`build_neon.py` 自体は本人の指示があったときだけ変更する (毎朝の自動実行では `video/` の道具を変えない)。** 自動実行は台本 JSON に `figure` を書くだけでよい。
-- **進み具合は `viewer/page/data/adpentest_progress.json` で管理する (`per_day` = 3)。** `order` の先頭から順に、**1 日 3 シナリオ**を選ぶ。毎回これを読み、`done` に入っているものは繰り返さない。3 本はそれぞれ別ファイル (`_adpentest_neon.json`・`_adpentest2_neon.json`・`_adpentest3_neon.json`) に書き、**各本ごとに、そのシナリオの `refs` を WebSearch の結果から開いて読んでから**書く (3 本まとめて記憶で書かない)。`order` の最後 (36 本) まで終えたら、`next` の指示どおり新しいシナリオを足して続ける。1 シナリオが大きいときは 1 つの手法に絞って、その分みっちり基礎と出力を見せてよい。
+- **進み具合は `viewer/page/data/adpentest_progress.json` で管理する (`per_day` = 4。PortSwigger 停止に伴い 3→4 に変更、2026-12-18〜)。** `order` の先頭から順に、**1 日 4 シナリオ**を選ぶ。毎回これを読み、`done` に入っているものは繰り返さない。3 本はそれぞれ別ファイル (`_adpentest_neon.json`・`_adpentest2_neon.json`・`_adpentest3_neon.json`) に書き、**各本ごとに、そのシナリオの `refs` を WebSearch の結果から開いて読んでから**書く (3 本まとめて記憶で書かない)。`order` の最後 (36 本) まで終えたら、`next` の指示どおり新しいシナリオを足して続ける。1 シナリオが大きいときは 1 つの手法に絞って、その分みっちり基礎と出力を見せてよい。
 - **素材は必ず自分で読む。** その日のシナリオの `refs` (MITRE ATT&CK などの URL) を、WebSearch (`allowed_domains: ["attack.mitre.org"]` など) の結果から開いて読み、**読めた内容だけ**で書く。記憶で手法や値を書かない。実例は、読めた公開ケース (MITRE の Group ページなど) があれば 1 つ添える。無ければ省く。
 
 #### 基礎と「見方」を必ず図とサンプル出力で見せる (この欄の肝)
@@ -276,26 +283,26 @@ git push origin HEAD:main
 - 3 本それぞれが独立した 1 本。`title`・`series`・中身はシナリオごとに変える。`date` は 3 本とも today。
 - **検知の節 (青チーム視点) を各本に必ず 1 枚入れる** — どのイベント ID・ログで気付くか。ペネトレ報告の価値を上げるため。
 - 旧 Day 1 (`2026-12-09_adpentest_neon.json`) は流れの参考用。ただし Day 1 は基礎・図・出力サンプルが薄いので、**体裁は踏襲しつつ、上の「基礎と見方」を必ず厚くする**こと。
-- 書き終えたら `adpentest_progress.json` の `done` に今日の **3 シナリオ**を足し、`next` を書き直して **page-viewer に push** する (`page/data/` なので可):
+- 書き終えたら `adpentest_progress.json` の `done` に今日の **4 シナリオ**を足し、`next` を書き直して **page-viewer に push** する (`page/data/` なので可):
 ```
 cd viewer
 git add page/data/adpentest_progress.json
-git commit -m "adpentest: <today> の進捗 (3 本)"
+git commit -m "adpentest: <today> の進捗 (4 本)"
 git push origin page-viewer
 ```
 
 ### push (4 本まとめて 1 回)
 ```
 cd repo
-git add video/narration/<today>_portswigger_neon.json video/narration/<today>_adpentest_neon.json video/narration/<today>_adpentest2_neon.json video/narration/<today>_adpentest3_neon.json
+git add video/narration/<today>_adpentest_neon.json video/narration/<today>_adpentest2_neon.json video/narration/<today>_adpentest3_neon.json video/narration/<today>_adpentest4_neon.json
 git status --short
 git commit -m "video: <today> の台本"
 git push origin HEAD:main
 ```
-- **main に足してよいのは `video/narration/<today>_*.json` (実践 1 + ペネトレ 3) だけ。** ニュース (`_news.json`) は一旦停止中なので書かない。`git status --short` にそれ以外が出たら commit せず報告に書く。`video/` の道具 (`build_videos.py` / `build_neon.py` / `upload_youtube.py` / ワークフロー) は変更しない (これらは本人の指示があったときだけ変える)。
+- **main に足してよいのは `video/narration/<today>_adpentest*_neon.json` (ペネトレ 4 本) だけ。** 勉強 (`_portswigger_neon.json`) とニュース (`_news.json`) は一旦停止中なので書かない。`git status --short` にそれ以外が出たら commit せず報告に書く。`video/` の道具 (`build_videos.py` / `build_neon.py` / `upload_youtube.py` / ワークフロー) は変更しない (これらは本人の指示があったときだけ変える)。
 - この push が、GitHub Actions の動画生成を自動で起動する (こちらでは起動も確認もしない)。失敗してもページ・日報は更新済みなので、やり直さず報告に書く。
 - 権限・競合は手順 6・7 と同じ対処。force push、`--no-verify` は禁止。
-- この手順は手順 8 のあとに行う。実践欄が 0 件だった日は、勉強シナリオは無理に作らず、ペネトレ 3 本だけ書いて、報告にその旨を書く。ペネトレも、`refs` を読めた本だけ作る (3 本未満になった日・0 本の日は、`adpentest_progress.json` を読めた本数だけ進め、報告にその旨を書く)。
+- 勉強シナリオ (PortSwigger) は一旦停止中なので作らない。ペネトレは `refs` を読めた本だけ作る (4 本未満になった日・0 本の日は、`adpentest_progress.json` を読めた本数だけ進め、報告にその旨を書く)。
 
 ## 10. 最後の報告 (短く)
 
