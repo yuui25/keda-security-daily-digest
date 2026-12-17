@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Claude for Outlook", "Lovable"],
+  "aisec": ["skill rotsquatting", "委任こそが攻撃面", "Cairn"],
+  "sec": ["Barracuda", "Drupal", "IIS2Bleed", "応答ヘッダのインジェクション"],
+  "cve": [],
+  "jp": ["SBI ネオバンキング", "NTT 西日本", "ジンジャーサイン"],
+  "jvn": ["33903110"]
+}
