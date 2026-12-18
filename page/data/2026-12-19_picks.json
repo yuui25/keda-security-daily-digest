@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Perplexity for Engineering", "下した設計判断"],
+  "aisec": ["LiteLLM のプロキシに 5 件", "ServiceNow AI Platform", "Project Hyenas"],
+  "sec": ["SonicWall SMA1000", "PingAM の予約済み", "Apache Traffic Server", "AiTM から Silver Ticket"],
+  "cve": [],
+  "jp": ["コナミスタイル", "メルカリ、社内システムの API", "ファミマネットワークプリント"],
+  "jvn": []
+}
