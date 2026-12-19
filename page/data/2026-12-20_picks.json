@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Intelligent UI", "Skydive"],
+  "aisec": ["偽る返信", "Meta Muse", "ゲームのおとり"],
+  "sec": ["Acronis Backup", "Oracle24Shell", "Rekoobe", "Govee"],
+  "cve": [],
+  "jp": ["自己登録したアカウントから管理者権限", "アクル", "北陸電力送配電"],
+  "jvn": []
+}
