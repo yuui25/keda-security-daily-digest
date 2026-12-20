@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": [".copilot"],
+  "aisec": ["JetBrains", "Agenta", "README.md"],
+  "sec": ["gemini-cli", "LXD", "securityd", "R1Soft"],
+  "cve": [],
+  "jp": ["Volt MX", "e-hon", "AirBite"],
+  "jvn": []
+}
