@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Claude Opus 5.6", "JetBrains Focus"],
+  "aisec": ["skills.sh", "instrument_mcp", "Portkey"],
+  "sec": ["Ivanti", "O-UNC-103", "OpenWrt 25.12.7"],
+  "cve": [],
+  "jp": ["i-entry", "JRE MALL", "node-tar"],
+  "jvn": []
+}
