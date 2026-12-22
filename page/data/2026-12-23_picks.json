@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Antigravity", "safety case"],
+  "aisec": ["PyMilvus", "mcp-memory-service", "Punctual"],
+  "sec": ["MobileBackup", "ServiceNow", "ClickDimensions", "XSS golfing"],
+  "cve": [],
+  "jp": ["Movable Type", "NHK ONE", "Grype"],
+  "jvn": ["76673568"]
+}
