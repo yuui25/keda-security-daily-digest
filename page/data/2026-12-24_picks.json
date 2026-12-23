@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Boris Cherny", "MopMonk"],
+  "aisec": ["mcp-shell-server", "OpenClaw", "Cloudflare"],
+  "sec": ["Grafana", "MongoDB Ops Manager", "548 件", "Quantum CatDV"],
+  "cve": [],
+  "jp": ["ユナイテッドアローズ", "ホロライブ", "計画停止"],
+  "jvn": ["03446866"]
+}
