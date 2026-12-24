@@ -56,9 +56,8 @@ jobs:
         run: |
           D="${{ github.event.inputs.date }}"
           if [ -z "$D" ]; then
-            # ポートスウィガー解説の動画は一旦停止中（2026-12-18〜）。対象日はペネトレ台本から判定する
-            # 再開時は次の行を _portswigger_neon.json に戻す
-            D=$(ls video/narration/*_adpentest_neon.json | sed -E 's#.*/([0-9-]+)_adpentest_neon\.json#\1#' | sort | tail -1)
+            # 対象日は毎日必ず書くニュース台本から判定する（2026-12-25〜。AD ペネトレは休止中）
+            D=$(ls video/narration/*_news.json | sed -E 's#.*/([0-9-]+)_news\.json#\1#' | sort | tail -1)
           fi
           echo "date=$D" >> "$GITHUB_OUTPUT"
           echo "対象日: $D"
@@ -67,15 +66,16 @@ jobs:
         run: |
           mkdir -p out
           D="${{ steps.pick.outputs.date }}"
-          # ニュース解説は一旦停止（再開するときは次の行のコメントを外す）
-          # python video/build_videos.py --json "video/narration/${D}_news.json" --out "out/${D}_news.mp4"
-          # ポートスウィガー解説は一旦停止（2026-12-18〜。再開するときは次の行のコメントを外す）
-          # python video/build_neon.py   --json "video/narration/${D}_portswigger_neon.json" --out "out/${D}_portswigger.mp4"
-          # ペネトレ・シナリオ(ネオン縦型) を 1 日最大 4 本。その日の台本があるものだけ作る
-          for suf in "" 2 3 4; do
-            f="video/narration/${D}_adpentest${suf}_neon.json"
-            [ -e "$f" ] && python video/build_neon.py --json "$f" --out "out/${D}_adpentest${suf}.mp4"
-          done
+          # ニュース解説（横型）と PortSwigger 実践解説（ネオン縦型）。その日の台本があるものだけ作る
+          f="video/narration/${D}_news.json"
+          if [ -e "$f" ]; then python video/build_videos.py --json "$f" --out "out/${D}_news.mp4"; fi
+          f="video/narration/${D}_portswigger_neon.json"
+          if [ -e "$f" ]; then python video/build_neon.py --json "$f" --out "out/${D}_portswigger.mp4"; fi
+          # AD ペネトレは休止中（2026-12-25〜、本人の希望）。再開するときは次の for〜done のコメントを外す
+          # for suf in "" 2 3 4; do
+          #   f="video/narration/${D}_adpentest${suf}_neon.json"
+          #   if [ -e "$f" ]; then python video/build_neon.py --json "$f" --out "out/${D}_adpentest${suf}.mp4"; fi
+          # done
           # 横展開サンプル(別トピック)。narration/sample_*_neon.json があればネオン形式で作る
           for f in video/narration/sample_*_neon.json; do
             [ -e "$f" ] || continue
@@ -90,20 +90,25 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
         run: |
           D="${{ steps.pick.outputs.date }}"
-          # 第4引数 = 再生リスト名（無ければ自動作成）。実践とペネトレで振り分け
-          # ニュース解説は一旦停止（再開するときは次の行のコメントを外す）
-          # python video/upload_youtube.py "KEDA ニュース解説 ${D}" "KEDA Daily Digest のニュース解説（自動生成・非公開）" "out/${D}_news.mp4" "KEDA ニュース解説"
-          # ポートスウィガー解説は一旦停止（2026-12-18〜。再開するときは次の 2 行のコメントを外す）
-          # PS_TITLE=$(python -c "import json,sys; print(json.load(open(sys.argv[1],encoding='utf-8')).get('title','KEDA 実践解説'))" "video/narration/${D}_portswigger_neon.json")
-          # python video/upload_youtube.py "$PS_TITLE" "Web Security Academy の実践解説（自動生成・非公開）｜${D}" "out/${D}_portswigger.mp4" "KEDA 実践解説（PortSwigger）"
-          # ペネトレ・シナリオ 最大 4 本（その日の動画があるものだけ。再生リストは「KEDA ペネトレ」）
-          for suf in "" 2 3 4; do
-            mp4="out/${D}_adpentest${suf}.mp4"; js="video/narration/${D}_adpentest${suf}_neon.json"
-            if [ -e "$mp4" ]; then
-              AP_TITLE=$(python -c "import json,sys; print(json.load(open(sys.argv[1],encoding='utf-8')).get('title','KEDA ペネトレ解説'))" "$js")
-              python video/upload_youtube.py "$AP_TITLE" "AD ペネトレ・シナリオの解説（自動生成・非公開）｜${D}" "$mp4" "KEDA ペネトレ"
-            fi
-          done
+          # 第4引数 = 再生リスト名（無ければ自動作成）。ニュースと実践で振り分け。その日の動画があるものだけ
+          mp4="out/${D}_news.mp4"
+          if [ -e "$mp4" ]; then
+            python video/upload_youtube.py "KEDA ニュース解説 ${D}" "KEDA Daily Digest のニュース解説（自動生成・非公開）" "$mp4" "KEDA ニュース解説"
+          fi
+          # ポートスウィガー側のタイトルは台本 JSON の先頭 title（解説トピック名）を使う
+          mp4="out/${D}_portswigger.mp4"; js="video/narration/${D}_portswigger_neon.json"
+          if [ -e "$mp4" ]; then
+            PS_TITLE=$(python -c "import json,sys; print(json.load(open(sys.argv[1],encoding='utf-8')).get('title','KEDA 実践解説'))" "$js")
+            python video/upload_youtube.py "$PS_TITLE" "Web Security Academy の実践解説（自動生成・非公開）｜${D}" "$mp4" "KEDA 実践解説（PortSwigger）"
+          fi
+          # AD ペネトレは休止中（2026-12-25〜）。再開するときは次の for〜done のコメントを外す
+          # for suf in "" 2 3 4; do
+          #   mp4="out/${D}_adpentest${suf}.mp4"; js="video/narration/${D}_adpentest${suf}_neon.json"
+          #   if [ -e "$mp4" ]; then
+          #     AP_TITLE=$(python -c "import json,sys; print(json.load(open(sys.argv[1],encoding='utf-8')).get('title','KEDA ペネトレ解説'))" "$js")
+          #     python video/upload_youtube.py "$AP_TITLE" "AD ペネトレ・シナリオの解説（自動生成・非公開）｜${D}" "$mp4" "KEDA ペネトレ"
+          #   fi
+          # done
 
       - name: Save videos as artifact
         uses: actions/upload-artifact@v4
