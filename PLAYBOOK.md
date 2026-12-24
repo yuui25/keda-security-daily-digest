@@ -387,3 +387,21 @@
 - **手順**: 対策の確認として、値のバインドが効く箇所と、`ORDER BY` の列名・方向や `INTERVAL`/`LIMIT` のように**バインドできず allowlist が要る**箇所を分けて Repeater で突く。クォートの外（数値・識別子）に入る入力に、エスケープが効いていないかを試す。
 - **当たり**: 「エスケープ済み」でも、数値・識別子文脈では注入が通る（ITFlow の `INTERVAL` 型）。ORDER BY 文脈で列名・方向を差し替えられる。
 - **精査**: 応答差は Comparer で読む。指摘は「どの文脈が allowlist か・どの文脈が parameterize 済みか」を分けて書く。成立を示したら全量ダンプや破壊操作はせず、抽出可能性と到達範囲の記述に留める。
+
+### NoSQL インジェクション (1): 構文注入。クエリを壊して条件を上書き、$where の JS を見る
+`機能` Proxy・Repeater ・ [Academy](https://portswigger.net/web-security/nosql-injection) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-25_security_digest.md#バグバウンティ実践)
+- **手順**: 文字列が入る各入口を Repeater へ。まず `'` を 1 つ入れてエラー・応答長・ステータスの変化を見て、`\'` でエスケープし差が消えるかで確証。`' && 0 && 'x` と `' && 1 && 'x` を交互に送り条件連動を確認。`$where`/`mapReduce` が走る口では、`()=>{throw ...}` 相当で例外メッセージが応答に出ないか（Rocket.Chat 型の直読み）を見る。
+- **当たり**: `'` で崩れて `\'` で戻る＝注入可能。真偽の対で応答が条件に連動して変わる。`$where` の例外本文に DB の値が載って返る。
+- **精査**: 常に真（`'||'1'=='1`）や `%00` 切り捨ては、同じ入力が update/delete に回る画面だと全件改変・削除になるので検索系の入口に限る。成立確認までに留め、全量ダンプはしない。Community 版は Collaborator 無しなので判定はこの Repeater の手往復で行う。
+
+### NoSQL インジェクション (2): オペレータ注入。文字列をオブジェクトに変えて認証回避
+`機能` Proxy・Repeater（JSON 化は Content Type Converter 拡張） ・ [Academy](https://portswigger.net/web-security/nosql-injection) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-25_security_digest.md#バグバウンティ実践)
+- **手順**: ログイン・検索・リセットのフィールドで、値を `{"$ne":"x"}` や `{"$in":["admin",...]}` に置き換える。URL パラメータなら `param[$ne]=x` の配列記法、通らなければ GET→POST にし `Content-Type: application/json` とボディに変換（Content Type Converter）してから注入。未認証で DB を引く token/reset 系の入口を優先して試す。
+- **当たり**: `{$ne}` で認証が通る・件数が全件に変わる。`{$in:[admin...]}` で管理者として入れる。token をオブジェクト化して応答が真偽で分かれれば、オペレータが素通りしている。
+- **精査**: トークン・ハッシュの復元は先頭数文字で成立を示し、アカウント再設定や乗っ取りには踏み込まない。所見は「キーの allowlist があるか・型チェックしているか」で書く。破壊操作に撃たない。
+
+### NoSQL インジェクション (3): データ抽出とブラインド。$regex/$where で 1 文字ずつ、時間ベースで測る
+`機能` Repeater・Comparer・Intruder（Community は Intruder が低速。抽出は数文字で確認） ・ [Academy](https://portswigger.net/web-security/nosql-injection) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-25_security_digest.md#バグバウンティ実践)
+- **手順**: まず `{"$regex":"^.*"}` と誤った値の応答差を Comparer で見て真偽が出るか確認。出れば `^a.*` と前方一致を伸ばして数文字だけ復元。`$where` が評価されるかは `"$where":"0"` と `"1"` の応答差で判定。差が全く出ない型は `{"$where":"sleep(5000)"}` で遅延を確認し、条件付き遅延を真偽交互に送る。
+- **当たり**: `^a.*` 等で応答が一致側に変わる。`$where:0/1` で差が出れば JS 評価あり。条件付き `sleep` で真のときだけ応答が狙った秒数遅れる。
+- **精査**: 時間差はベースラインを数回取りネットワーク揺らぎと区別。演算子のブロックリストがあっても `$or`/`$and` の中に入れ子にして浅いチェックを抜けないか試す（Mongoose CVE-2025-23061 型）。抽出は数文字の確認までに留める。
