@@ -522,7 +522,25 @@
       "topic": "SQL インジェクション",
       "url": "https://portswigger.net/web-security/sql-injection/blind",
       "section": "防御 (How to prevent blind SQLi) + cheat sheet の DB 別構文整理。防ぎ方は通常 SQLi と同じ=パラメータ化。エスケープはクォート文脈のみ・数値/識別子文脈は素通り (ITFlow INTERVAL)。ORDER BY 列名・INTERVAL・テーブル/列名はバインド不可→allowlist。実例: ITFlow 修正 (commit 63d8691) は expires を厳密整数化+単位をコード固定。SQL インジェクション本体ページ (blind 含む) 完了。次トピックは NoSQL インジェクション"
+    },
+    {
+      "date": "2026-12-25",
+      "topic": "NoSQL インジェクション",
+      "url": "https://portswigger.net/web-security/nosql-injection",
+      "section": "概要と構文注入 (NoSQL syntax injection)。構文注入とオペレータ注入の 2 種、MongoDB が主対象。検出はファジング (fuzz 文字列 '\"`{ ;$Foo} $Foo \\xYZ、単体 ')、'||'1'=='1 で常に真=全件、%00 で後続切り捨て、$where/mapReduce() で JS。実例: Rocket.Chat 3.12.1 users.list の top-level $where エラーベース漏えい (throw this.secret で管理者のメール/ハッシュ/2FA をエラー本文に、SonarSource/CVE-2021-22911 連鎖)"
+    },
+    {
+      "date": "2026-12-25",
+      "topic": "NoSQL インジェクション",
+      "url": "https://portswigger.net/web-security/nosql-injection",
+      "section": "オペレータ注入 (NoSQL operator injection)。文字列をオブジェクトに: {username:{$ne:invalid}}。演算子 $ne/$in/$regex/$where、URL は param[$ne]=x、GET→POST+application/json (Content Type Converter)、ログイン回避 {$ne}/{$in:[admin,...]}。実例: Rocket.Chat getPasswordPolicy (CVE-2021-22911) 未認証で params.token をオブジェクト化 {$regex:'^A'} 真偽オラクル→リセットトークン復元→ATO"
+    },
+    {
+      "date": "2026-12-25",
+      "topic": "NoSQL インジェクション",
+      "url": "https://portswigger.net/web-security/nosql-injection",
+      "section": "データ抽出とブラインド (Extracting data / Timing based injection)。$regex ^a.* で前方一致復元、$where で this.password[0] 1文字ずつ・Object.keys(this) でフィールド名列挙、時間ベース {$where:sleep(5000)} と条件付き遅延。実例: Mongoose CVE-2024-53900/CVE-2025-23061 (OPSWAT/SecurityWeek) $where を sift に渡しローカル JS 実行→RCE、$or 配列に入れ子で top-level チェック回避、8.9.5 で修正。NoSQL injection ページ完了"
     }
   ],
-  "next": "SQL インジェクションの Blind ページ (時間遅延 / OAST / 防御) まで完了し、SQL インジェクション本体トピックは終了。次トピックは order の『NoSQL インジェクション』(https://portswigger.net/web-security/nosql-injection)。続き 3 件は NoSQL injection ページの頭から: (1) 概要と種類 (syntax injection と operator injection の違い、MongoDB が主対象)、(2) syntax injection (クエリ構文を壊す・null 文字や JS で条件を常に真に・/JS 実行)、(3) operator injection (/// などの演算子を注入して認証回避やデータ抽出)。実例は読めた新しい NoSQLi の報告 (MongoDB/演算子注入) を探す。本体を読めなければ実例欄は省く。"
+  "next": "NoSQL インジェクションのページ (概要・構文注入・オペレータ注入・データ抽出・時間ベース・防御) を一通り読了。次トピックは order の『XXE』(https://portswigger.net/web-security/xxe)。続き 3 件は XXE ページの頭から: (1) XXE とは・種類 (ファイル取得・SSRF・ブラインド) と、エンティティ/DOCTYPE の基礎、(2) ファイル取得型 (SYSTEM で外部エンティティ、/etc/passwd 読み出し) と SSRF 型、(3) ブラインド XXE (out-of-band、エラーベースでの抽出、パラメータエンティティ)。実例は読めた XXE の CVE/報告を探す。本体を読めなければ実例欄は省く。"
 }

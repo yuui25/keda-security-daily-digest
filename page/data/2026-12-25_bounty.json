@@ -1,0 +1,70 @@
+{
+  "id": "bb",
+  "title": "バグバウンティ・実践",
+  "items": [
+    {
+      "date": "12/25", "pick": true,
+      "title": "NoSQL インジェクション (1): 概要と構文注入。クエリ構文を壊して条件を上書き、null で後続を切り捨てる",
+      "tags": ["NoSQLインジェクション", "構文注入", "MongoDB"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "Web Security Academy「NoSQL injection」ページの概要と「NoSQL syntax injection」。NoSQLi には構文注入とオペレータ注入の 2 種があり、以降は最も普及した MongoDB を主対象にする。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "SQL のような共通の問い合わせ言語が無いぶん、まず DB を見分け、その構文を壊して注入する。影響は認証回避・データ抽出や改変・DoS・サーバー上のコード実行。", "sub": [
+          "**検出はファジング**: 入力欄に特殊文字を入れ、DB エラーや応答の差を見る。Academy の MongoDB 用の例は `'\"`{ ;$Foo} $Foo \\xYZ`。文脈に合わないと、クエリより手前のバリデーションで弾かれる点に注意。",
+          "**条件の上書き**: `'||'1'=='1` を入れると `this.category == 'fizzy'||'1'=='1'` となり常に真。隠し要素まで全件返る。同じ入力が update/delete に再利用されると破壊につながる。",
+          "**null で切り捨て**: `fizzy'%00` のように null 文字を足すと、MongoDB は後続を無視することがあり、`&& this.released == 1` などの絞り込みが外れる。",
+          "**JS が走る口**: `$where` や `mapReduce()` はサーバー側で JavaScript を評価する。ここに式を注入できると、真偽の分岐やエラー送出で情報を引ける。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "Rocket.Chat 3.12.1 の `users.list` API (SonarSource の解析、CVE 連鎖の 1 つ)。`parseJsonQuery()` の結果をそのまま `Users.find(query)` に渡していて、トップレベルの `$where` が通った。研究者は `{\"$where\":\"this.username==='admin' && (()=>{ throw this.secret })()\"}` のように、条件が真のドキュメントで例外を投げさせた。API はその例外メッセージを応答に返すので、管理者のメール・パスワードハッシュ・2FA シークレットがエラー本文に載って漏れた (ブラインドのつもりがエラーベースの直読みになった例)。機微フィールドのブロックリストはフィールド名しか見ておらず、トップレベルの演算子を素通りさせていた。", "sub": []},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**まず壊してみる**: 文字列が入る各入口に `'` や Academy の fuzz 文字列を 1 つ入れ、エラー・応答長・ステータスの変化を見る。変化が出たらエスケープ (`\\'`) して差が消えるかで確証を取る。",
+          "**真偽の対で確かめる**: `' && 0 && 'x` と `' && 1 && 'x` を交互に送り、応答が条件に連動して変わるかを見る。連動すればサーバー側のクエリ論理に効いている。",
+          "**エラーに情報が載らないか**: `$where` や JS が走る口では、例外メッセージがそのまま応答に出ていないかを確認する (Rocket.Chat 型)。載るならブラインド化せず直読みできる。",
+          "**破壊操作に撃たない**: 常に真の条件は、同じ入力が update/delete に回る画面では全件改変・全件削除になりうる。検索系の入口に限り、成立確認までに留める。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: NoSQL injection](https://portswigger.net/web-security/nosql-injection) / [SonarSource (Paul Gerste)](https://www.sonarsource.com/blog/nosql-injections-in-rocket-chat/)"
+    },
+    {
+      "date": "12/25", "pick": true,
+      "title": "NoSQL インジェクション (2): オペレータ注入。文字列をオブジェクトに変えて認証を回避する",
+      "tags": ["NoSQLインジェクション", "オペレータ注入", "認証回避"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "同ページの「NoSQL operator injection」。クエリを壊すのではなく、MongoDB の演算子をクエリに差し込んで判定を操作する型。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "値が文字列で来る前提のクエリに、演算子を持つオブジェクトを送り込む。`{\"username\":\"wiener\"}` を `{\"username\":{\"$ne\":\"invalid\"}}` にすると、どのドキュメントにも一致する。", "sub": [
+          "**使う演算子**: `$ne` (不一致=実質どれでも), `$in` (配列のどれか), `$regex` (正規表現一致), `$where` (JS 式)。",
+          "**差し込み方**: JSON ならオブジェクトを入れ子に。URL パラメータなら `username[$ne]=invalid` の配列記法。通らなければ GET→POST にし、`Content-Type: application/json` と JSON ボディに変えて注入する (Burp の Content Type Converter が便利)。",
+          "**ログイン回避**: `{\"username\":{\"$ne\":\"invalid\"},\"password\":{\"$ne\":\"invalid\"}}` でコレクション先頭のユーザーとしてログイン。`{\"username\":{\"$in\":[\"admin\",\"administrator\",\"superadmin\"]},\"password\":{\"$ne\":\"\"}}` のように狙い撃ちもできる。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "同じ Rocket.Chat の `getPasswordPolicy()` (CVE-2021-22911)。登録画面でパスワードポリシーを出すため未認証で呼べ、`params.token` を検証せず `Users.findOne({'services.password.reset.token': params.token})` に渡していた。token を文字列でなくオブジェクトにして `{$regex:'^A'}` を入れると、リセットトークンが A で始まるときだけポリシーが返り、違えばエラーになる=真偽オラクル。先頭 1 文字ずつ総当たりでトークン全体を復元し、それでパスワードを再設定してアカウントを乗っ取れた。原因は「ユーザー由来の JSON を型チェックせずクエリに渡したこと」。", "sub": []},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**文字列をオブジェクトに置換**: ログインや検索の各フィールドで、値を `{\"$ne\":\"x\"}` や `{\"$gt\":\"\"}` に変え、認証の通過や件数の変化が出ないか見る。",
+          "**記法を替えて到達させる**: URL なら `param[$ne]=x`、通らなければ POST + `application/json` に変換してボディに注入する。サーバーがオブジェクトをそのままクエリに渡しているかを確かめる。",
+          "**未認証の入口を優先**: 登録・パスワードリセット・ポリシー取得など、認証前に DB を引く処理は、Rocket.Chat 型のトークン探索に直結する。token/reset 系のパラメータでオブジェクト注入を試す。",
+          "**成立確認で止める**: トークンやハッシュは先頭数文字の復元で成立を示し、全量復元やアカウント再設定まではやらない。破壊・乗っ取りに踏み込まない。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: NoSQL injection](https://portswigger.net/web-security/nosql-injection) / [SonarSource (Paul Gerste)](https://www.sonarsource.com/blog/nosql-injections-in-rocket-chat/)"
+    },
+    {
+      "date": "12/25", "pick": true,
+      "title": "NoSQL インジェクション (3): データ抽出とブラインド。$regex/$where で 1 文字ずつ、時間ベースで測る",
+      "tags": ["NoSQLインジェクション", "ブラインド", "$where"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "同ページの「Extracting data」「Exploiting syntax injection to extract data」「Timing based injection」。応答に値が返らない型から、副作用で 1 ビットずつ引き出す。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "一致/不一致で応答が変わるなら真偽オラクルになる。変わらなければ応答時間を観測点にする。", "sub": [
+          "**$regex で 1 文字ずつ**: `{\"username\":\"admin\",\"password\":{\"$regex\":\"^a.*\"}}` で先頭文字を当て、前方一致を伸ばして復元する。",
+          "**$where で抽出・列挙**: `admin' && this.password[0] == 'a' || 'a'=='b` で 1 文字ずつ。フィールド名は `\"$where\":\"Object.keys(this)[0].match('^.{0}a.*')\"` で先頭から読む。存在確認は `this.<name>!=''` を既知・未知フィールドと比べる。",
+          "**時間ベース**: 差が全く出ない型は `{\"$where\":\"sleep(5000)\"}` でまず遅延を確認し、条件付き遅延 (真のときだけ `sleep`) で真偽を測る。先にベースラインを数回取って揺らぎと区別する。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "Mongoose (MongoDB の ODM) の CVE-2024-53900 / CVE-2025-23061 (OPSWAT 発見、SecurityWeek 報道)。本来 `$where` は DB サーバー上で JS を走らせる演算子だが、Mongoose のある関数はユーザー由来の `$where` 値を外部ライブラリ (sift) に渡し、Node.js アプリ側のプロセスで検証なしに評価していた。これで `$where` が RCE に化けた。最初の修正はトップレベルの `$where` を弾いたが、CVE-2025-23061 は `$or` の配列の中に `$where` を入れることで回避された (Mongoose が各要素のトップレベルしか見ていなかったため)。更新は 8.9.5 以降。『入れ子にすると浅いチェックをすり抜ける』という、ブロックリスト型の典型的な負け筋。", "sub": []},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**オラクルを探す**: ログイン/検索で `{\"$regex\":\"^.*\"}` と誤った値の応答差を見て、真偽が応答に出るかを確かめる。出れば `^a.*` と前方一致を伸ばして数文字だけ復元し成立を示す。",
+          "**$where の可否を見る**: `{... ,\"$where\":\"0\"}` と `\"$where\":\"1\"}` で応答が変わるかを見て、JS が評価されるかを判定する。評価されるなら高リスクとして報告する。",
+          "**時間ベースは対で**: `sleep` を 1 回入れて遅延を確認し、条件付き遅延を真偽交互に送って、ネットワーク揺らぎでなく条件連動かを確かめる。",
+          "**入れ子の回避を疑う**: 対策として演算子のブロックリストがあっても、`$or`/`$and` の中に演算子を入れて浅いチェックを抜けないか試す。所見は『キーの allowlist か・深いところまで検査しているか』で書く。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: NoSQL injection](https://portswigger.net/web-security/nosql-injection) / [SecurityWeek (Ionut Arghire)](https://www.securityweek.com/vulnerabilities-in-mongodb-library-allow-rce-on-node-js-servers/)"
+    }
+  ]
+}

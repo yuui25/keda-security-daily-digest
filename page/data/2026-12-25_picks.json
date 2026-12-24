@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Autonomous WAF", "Terra Security"],
+  "aisec": ["Hugging Face", "Resource Cloaking", "BabelTox"],
+  "sec": ["AES-GMAC", "Trellix HX", "IBM Verify Identity Access"],
+  "cve": [],
+  "jp": ["日本 KFC", "Movable Type、3 件目", "じゃんぱら"],
+  "jvn": ["049656"]
+}
