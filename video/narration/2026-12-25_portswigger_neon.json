@@ -1,0 +1,221 @@
+{
+ "title": "NoSQLi：文字列をオブジェクトに変えて認証を回避する",
+ "date": "2026-12-25",
+ "voice": "ja-JP-NanamiNeural",
+ "scenes": [
+  {
+   "type": "title",
+   "series": "NOSQL INJECTION",
+   "eyebrow": "OPERATOR · $where · BLIND",
+   "title": "文字列を『オブジェクト』に変えて抜く",
+   "chips": [
+    "operator injection",
+    "$ne / $regex / $where",
+    "対策=キーの allowlist"
+   ],
+   "narration": "今日からノーエスキューエル・インジェクションです。エスキューエルのような共通の言語が無いぶん、まずデータベースを見分けて攻めます。主な対象はモンゴディービー。肝は、本来は文字列が来る場所に、演算子を持つオブジェクトを送り込むことです。これだけで認証を回避したり、一文字ずつデータを抜いたりできます。構文注入、オペレータ注入、ブラインド抽出、そして直し方まで、診断の手順で追います。",
+   "captions": [
+    "NoSQLは共通の言語が無い",
+    "主対象はMongoDB",
+    "文字列をオブジェクトに変える"
+   ]
+  },
+  {
+   "series": "BASICS",
+   "eyebrow": "TWO TYPES",
+   "title": "2 種類：構文を壊すか、演算子を差し込むか",
+   "chips": [
+    "syntax injection",
+    "operator injection"
+   ],
+   "note": "NoSQLi は大きく 2 種。影響は<b>認証回避・データ抽出や改変・DoS・サーバー上のコード実行</b>。<div class=\"tlist\"><div><span class=\"n\">•</span><b>構文注入</b>：クエリ構文を壊して注入（SQLi に近いが DB ごとに違う）。<code>'||'1'=='1</code> で常に真、<code>%00</code> で後続切り捨て、<code>$where</code>/<code>mapReduce()</code> で JS が走る</div><div><span class=\"n\">•</span><b>オペレータ注入</b>：<code>$ne</code>・<code>$in</code>・<code>$regex</code>・<code>$where</code> などの演算子をクエリに差し込んで判定を操作</div></div>",
+   "narration": "まず二種類を押さえます。一つは構文注入。クエリの構文を壊して注入する型で、エスキューエル・インジェクションに近いですが、詳細はデータベースごとに違います。常に真にする、ヌル文字で後続を切り捨てる、ダラー・ホエアで JavaScript を走らせる、といった手が使えます。もう一つがオペレータ注入。ダラー・エヌイーやダラー・レジェックスといった演算子をクエリに差し込んで、判定そのものを操作します。影響は、認証回避、データの抽出や改変、サービス停止、そしてサーバー上のコード実行まで及びます。今日の主役はオペレータ注入です。",
+   "captions": [
+    "構文注入: クエリを壊す",
+    "オペレータ注入: 演算子を差し込む",
+    "影響は認証回避〜RCEまで"
+   ]
+  },
+  {
+   "series": "OPERATOR",
+   "eyebrow": "STRING → OBJECT",
+   "title": "認証回避：値をオブジェクトにして $ne を入れる",
+   "chips": [
+    "$ne",
+    "$in"
+   ],
+   "log": {
+    "head": "ログインリクエスト（出力サンプル・値はダミー）",
+    "rows": [
+     "正: {\"username\":\"wiener\",\"password\":\"peter\"}",
+     {
+      "t": "注入: {\"username\":{\"$ne\":\"invalid\"},\"password\":{\"$ne\":\"invalid\"}}",
+      "hl": true
+     },
+     "→ コレクション先頭のユーザーとしてログイン",
+     "狙い撃ち: {\"username\":{\"$in\":[\"admin\",\"administrator\"]},\"password\":{\"$ne\":\"\"}}"
+    ]
+   },
+   "note": "値が文字列で来る前提のクエリに、<b>演算子を持つオブジェクト</b>を送る。<code>{\"username\":\"wiener\"}</code> を <code>{\"username\":{\"$ne\":\"invalid\"}}</code> にすると、どのドキュメントにも一致する。<div class=\"tlist\"><div><span class=\"n\">•</span><code>$ne</code>＝不一致（実質どれでも）、<code>$in</code>＝配列のどれか</div><div><span class=\"n\">•</span>両フィールドを <code>$ne</code> にすると先頭ユーザーで、<code>$in</code> で admin を狙い撃てる</div></div>",
+   "narration": "オペレータ注入の基本、認証回避です。ユーザー名とパスワードが文字列で来る前提のクエリに、演算子を持つオブジェクトを送ります。ユーザー名を、不一致を意味するダラー・エヌイーを持つオブジェクトにすると、どのドキュメントにも一致します。両方のフィールドをこれにすれば、コレクション先頭のユーザーとしてログインできます。ダラー・インを使えば、アドミンやアドミニストレーターを狙い撃ちにできます。パスワードを知らなくても、演算子ひとつで判定が崩れるわけです。",
+   "captions": [
+    "値をオブジェクトにして演算子を入れる",
+    "$ne=不一致で全ドキュメント一致",
+    "$inで管理者を狙い撃ち"
+   ]
+  },
+  {
+   "series": "REQUEST",
+   "eyebrow": "HOW TO INJECT",
+   "title": "差し込み方：URL は配列記法、無理なら JSON 化",
+   "chips": [
+    "param[$ne]=x",
+    "Content-Type 変換"
+   ],
+   "note": "演算子をどう入れるか。<div class=\"tlist\"><div><span class=\"n\">•</span><b>JSON ボディ</b>：オブジェクトを入れ子に（<code>{\"username\":{\"$ne\":\"x\"}}</code>）</div><div><span class=\"n\">•</span><b>URL パラメータ</b>：配列記法 <code>username[$ne]=invalid</code></div><div><span class=\"n\">•</span>通らなければ <b>GET→POST</b> にし、<code>Content-Type: application/json</code> と JSON ボディに変換してから注入（Burp の Content Type Converter が便利）</div></div>",
+   "narration": "差し込み方です。ジェイソンのボディなら、オブジェクトを入れ子にするだけ。ユーアールエルのパラメータなら、ユーザーネーム・ブラケット・ダラー・エヌイー、という配列記法が使えます。これらが通らないときは、ゲットをポストに変え、コンテントタイプをアプリケーション・ジェイソンにして、ボディをジェイソンに変換してから注入します。バープのコンテント・タイプ・コンバーターという拡張を使うと、この変換が楽です。要は、サーバーがユーザー由来のオブジェクトを、そのままクエリに渡しているかを確かめます。",
+   "captions": [
+    "JSONは入れ子、URLは配列記法",
+    "通らなければPOST+application/json",
+    "Content Type Converterで変換"
+   ]
+  },
+  {
+   "series": "EXAMPLE",
+   "eyebrow": "ROCKET.CHAT CVE-2021-22911",
+   "title": "実例：未認証の口で $regex 真偽オラクル→トークン復元",
+   "chips": [
+    "operator injection",
+    "$regex"
+   ],
+   "log": {
+    "head": "Rocket.Chat getPasswordPolicy（概念・値はダミー）",
+    "rows": [
+     "正: findOne({'services.password.reset.token': params.token})",
+     {
+      "t": "注入: params.token = {$regex: '^A'}  ← token が A で始まるか",
+      "hl": true
+     },
+     "一致 → パスワードポリシーが返る（真）",
+     "不一致 → エラー（偽）＝真偽オラクル",
+     "先頭1文字ずつ総当たり → リセットトークン全体を復元 → ATO"
+    ]
+   },
+   "note": "Rocket.Chat 3.12.1（SonarSource 解析）。<code>getPasswordPolicy()</code> は登録画面用で<b>未認証で呼べ</b>、<code>params.token</code> を検証せずクエリに渡していた。token を文字列でなく <code>{$regex:'^A'}</code> にすると、先頭文字の真偽が応答で分かる。これを繰り返してリセットトークンを復元し、パスワードを再設定してアカウントを乗っ取れた。原因は<b>ユーザー由来の JSON を型チェックせずクエリに渡したこと</b>。",
+   "narration": "実例です。ロケットチャット・三・一二・一、ソナーソースの解析。ゲット・パスワード・ポリシーという処理は、登録画面でポリシーを出すため未認証で呼べ、パラムズ・トークンを検証せずクエリに渡していました。トークンを文字列ではなく、ダラー・レジェックスで先頭が エー で始まるか、というオブジェクトにすると、一致したときだけポリシーが返り、違えばエラーになります。これが真偽のオラクルです。先頭から一文字ずつ総当たりすれば、リセットトークン全体を復元でき、それでパスワードを再設定してアカウントを乗っ取れました。原因は、ユーザー由来のジェイソンを型チェックせずクエリに渡したことです。",
+   "captions": [
+    "getPasswordPolicyは未認証で呼べた",
+    "token={$regex:'^A'}で真偽オラクル",
+    "1文字ずつトークンを復元",
+    "原因は型チェックの欠如"
+   ]
+  },
+  {
+   "series": "EXTRACT",
+   "eyebrow": "ONE CHAR AT A TIME",
+   "title": "抽出：$regex で前方一致、$where で 1 文字ずつ",
+   "chips": [
+    "$regex",
+    "$where"
+   ],
+   "log": {
+    "head": "データ抽出（出力サンプル・値はダミー）",
+    "rows": [
+     "$regex: {\"username\":\"admin\",\"password\":{\"$regex\":\"^a.*\"}}",
+     "  → 先頭が a なら admin の応答、違えば誤パスの応答",
+     {
+      "t": "$where: admin' && this.password[0] == 'a' || 'a'=='b",
+      "hl": true
+     },
+     "フィールド列挙: $where:\"Object.keys(this)[0].match('^.{0}a.*')\""
+    ]
+   },
+   "note": "一致/不一致で応答が変わるなら真偽オラクルになる。<div class=\"tlist\"><div><span class=\"n\">•</span><code>$regex</code> の <code>^a.*</code> で先頭文字を当て、前方一致を伸ばして復元</div><div><span class=\"n\">•</span><code>$where</code> なら <code>this.password[0]</code> を 1 文字ずつ、<code>Object.keys(this)</code> でフィールド名も列挙できる</div></div>",
+   "narration": "抽出です。一致と不一致で応答が変わるなら、真偽のオラクルになります。ダラー・レジェックスでキャレット・エー・ドット・アスタリスク、つまり先頭が エー かを当て、前方一致を伸ばして一文字ずつ復元します。ダラー・ホエアが使えるなら、ディス・ドット・パスワードの零番目を一文字ずつ、さらにオブジェクト・キーズ・ディスでフィールド名そのものも列挙できます。診断では、成立を示す数文字の確認までに留めます。",
+   "captions": [
+    "$regex ^a.* で前方一致",
+    "$where で1文字ずつ",
+    "Object.keys(this)でフィールド列挙"
+   ]
+  },
+  {
+   "series": "TIMING",
+   "eyebrow": "NO VISIBLE DIFF",
+   "title": "時間ベース：差が出ない型は応答時間で測る",
+   "chips": [
+    "$where sleep",
+    "baseline"
+   ],
+   "note": "応答の文面に差が全く出ない型は、<b>応答時間</b>を観測点にする。<div class=\"chk\">① まず <code>{\"$where\":\"sleep(5000)\"}</code> で遅延を確認</div><div class=\"chk\">② 条件付き遅延（真のときだけ sleep）を真偽交互に送る</div><div class=\"chk\">③ 先にベースラインを数回取り、ネットワークの揺らぎと区別する</div>",
+   "narration": "時間ベースです。応答の文面に差が全く出ない型は、応答時間を観測点にします。まず、ダラー・ホエアでスリープを五千ミリ秒入れて、遅延が起きるかを確認します。起きるなら、真のときだけスリープする条件付きの遅延を、真偽を交互にして送ります。大事なのは、先にベースラインを数回取っておき、ネットワークの揺らぎと条件に連動した遅れを区別することです。",
+   "captions": [
+    "差が出ない型は応答時間で測る",
+    "まずsleepで遅延を確認",
+    "ベースラインで揺らぎと区別"
+   ]
+  },
+  {
+   "series": "EXAMPLE",
+   "eyebrow": "MONGOOSE CVE-2024-53900 / 23061",
+   "title": "実例：$where がローカル JS 実行→RCE、$or で回避",
+   "chips": [
+    "$where → RCE",
+    "blocklist bypass"
+   ],
+   "log": {
+    "head": "Mongoose（MongoDB の ODM）概念・値はダミー",
+    "rows": [
+     "本来: $where は DB サーバー上で JS を実行する演算子",
+     {
+      "t": "欠陥: ユーザー由来の $where を外部ライブラリ(sift)に渡し、Node.js 側で評価",
+      "hl": true
+     },
+     "最初の修正: top-level の $where を弾く",
+     "CVE-2025-23061: {$or:[{$where:...}]} と入れ子にして回避",
+     "→ 各要素の top-level しか見ていなかった。8.9.5 で修正"
+    ]
+   },
+   "note": "<code>$where</code> は本来 DB 上で JS を走らせるが、Mongoose のある関数は<b>ユーザー由来の <code>$where</code> を sift ライブラリに渡し、Node.js アプリ側で検証なしに評価</b>していた＝RCE。最初の修正はトップレベルの <code>$where</code> を弾いたが、<code>$or</code> の配列に入れ子にすると<b>浅いチェックをすり抜けた</b>（CVE-2025-23061）。<div class=\"cmp\"><div><div class=\"h\">× top-level だけ検査</div><div>入れ子の <code>$where</code> を見逃す</div></div><div><div class=\"h\">○ 深く再帰的に検査</div><div>キーの allowlist を全階層で適用</div></div></div>",
+   "narration": "もう一つの実例です。モンゴース、モンゴディービーのオーディーエム。シーブイイー・二〇二四・五三九〇〇と、二〇二五・二三〇六一。ダラー・ホエアは本来データベース上でジャバスクリプトを走らせる演算子ですが、モンゴースのある関数は、ユーザー由来のダラー・ホエアを、シフトという外部ライブラリに渡し、ノード・ジェイエス のアプリ側で検証なしに評価していました。これが遠隔コード実行に化けます。最初の修正はトップレベルのダラー・ホエアを弾きましたが、ダラー・オアの配列の中に入れ子にすると、浅いチェックをすり抜けました。各要素のトップレベルしか見ていなかったためです。入れ子にすると浅い検査が負ける、という典型です。対策は、全階層を再帰的に見て、キーの許可リストを適用することです。",
+   "captions": [
+    "$whereがsift経由でローカルJS実行→RCE",
+    "最初の修正はtop-levelだけ",
+    "$orに入れ子で回避(CVE-2025-23061)",
+    "対策は全階層で検査・8.9.5で修正"
+   ]
+  },
+  {
+   "series": "FIX",
+   "eyebrow": "ALLOWLIST THE KEYS",
+   "title": "直し方：型チェックとキーの allowlist",
+   "chips": [
+    "型チェック",
+    "allowlist"
+   ],
+   "note": "<b>値は文字列のはずなら文字列であることを確かめる</b>。入力をクエリ構造に連結せず、使う演算子・キーを<b>許可リスト</b>で絞る。<div class=\"cmp\"><div><div class=\"h\">× オブジェクトを素通り</div><div>文字列前提の場所に <code>{$ne}</code>/<code>$where</code> が入る（Rocket.Chat）</div></div><div><div class=\"h\">○ 型＋キーの allowlist</div><div>文字列型を強制し、必要な演算子だけ許可。不要なら <code>$where</code> を DB 設定で無効化</div></div></div>",
+   "narration": "直し方です。値が文字列のはずの場所では、まず文字列であることを型チェックします。ユーザー入力をクエリの構造に連結せず、使ってよい演算子やキーを許可リストで絞ります。ロケットチャットのように、文字列前提の場所にオブジェクトを素通りさせるのが負け筋。文字列型を強制し、必要な演算子だけを許可する。ダラー・ホエアが不要なら、データベースの設定で無効化してしまうのが確実です。射影、つまり返す項目を絞るだけでは、ブラインドやエラーベースで漏れるので、クエリに使うフィールド自体を制限します。",
+   "captions": [
+    "文字列型を強制する型チェック",
+    "キーと演算子をallowlistで絞る",
+    "不要なら$whereを無効化"
+   ]
+  },
+  {
+   "series": "CHECKLIST",
+   "eyebrow": "TODAY'S CHECK",
+   "title": "今日のチェックリスト",
+   "chips": [
+    "operator",
+    "blind"
+   ],
+   "note": "<div class=\"chk\">① ログイン・検索・リセットの値を <code>{\"$ne\":\"x\"}</code>/<code>{\"$in\":[...]}</code> に置換し、通過や件数変化を見る</div><div class=\"chk\">② URL は <code>param[$ne]=x</code>、通らなければ POST+<code>application/json</code> に変換して注入</div><div class=\"chk\">③ 未認証で DB を引く token/reset 系を優先。<code>$regex</code>/<code>$where</code> の真偽オラクルは数文字だけ復元</div><div class=\"chk\">④ ブロックリストがあっても <code>$or</code>/<code>$and</code> の入れ子で抜けないか。破壊操作に撃たない</div>",
+   "narration": "最後に今日のチェックリストです。一つ、ログイン・検索・リセットの値を、ダラー・エヌイーやダラー・インのオブジェクトに置き換え、認証の通過や件数の変化を見る。二つ、ユーアールエルは配列記法、通らなければポストとアプリケーション・ジェイソンに変換して注入する。三つ、未認証でデータベースを引くトークンやリセット系を優先し、ダラー・レジェックスやダラー・ホエアの真偽オラクルは数文字だけ復元して成立を示す。四つ、演算子のブロックリストがあっても、ダラー・オアやダラー・アンドの入れ子で抜けないか試す。常に破壊操作には撃たず、抽出は数文字の確認までに留めます。",
+   "captions": [
+    "値を{$ne}/{$in}に置換して通過を見る",
+    "URLは配列記法/無理ならJSON化",
+    "token/reset系を優先・数文字で確認",
+    "$or/$andの入れ子も試す・破壊しない"
+   ]
+  }
+ ]
+}
