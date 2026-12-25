@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Greptile", "GPT-OSS Swallow"],
+  "aisec": ["Hugging Face", "Agent Mesh", "九州電力"],
+  "sec": ["Forgejo", "Argo CD", "Adminer"],
+  "cve": [],
+  "jp": ["マイナポータル", "CRYPTREC", "復旧や対策の後"],
+  "jvn": []
+}

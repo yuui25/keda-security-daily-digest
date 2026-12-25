@@ -1,0 +1,136 @@
+{
+  "id": "bb",
+  "title": "バグバウンティ・実践",
+  "items": [
+    {
+      "date": "12/26",
+      "pick": true,
+      "title": "XXE (1): 入口の見分けと基礎。外部実体の SYSTEM で file:// を指し、応答に返る値に載せてファイルを読む",
+      "tags": ["XXE", "XML外部実体", "ファイル取得"],
+      "fields": [
+        {
+          "label": "今日の範囲",
+          "inline": false,
+          "text": "Web Security Academy「XML external entity (XXE) injection」ページの、XXE の定義・発生原因・XML 実体と DOCTYPE/DTD の基礎・攻撃の種類、および「ファイル取得型」。",
+          "sub": []
+        },
+        {
+          "label": "仕組みの肝",
+          "inline": false,
+          "text": "XXE は、アプリが受け取る XML を標準パーサで処理するとき、XML 仕様の「外部実体」機能が既定で有効なために起きる。できることはファイル読み出し・SSRF・ブラインド exfil・エラー経由の抽出。",
+          "sub": [
+            "**実体と DTD**: 先頭の `DOCTYPE` 内の DTD で実体を宣言できる。`<!ENTITY ...>` で定義した実体は本文で `&名前;` と書くと展開される。",
+            "**外部実体**: 宣言に `SYSTEM` キーワードを付けると、値が外部から読み込まれる。ここに `file://` のパスや `http://` の URL を指定できるのが悪用の核。",
+            "**ファイル取得の形**: `SYSTEM \"file:///...\"` でファイルを指す外部実体を定義し、応答にそのまま返ってくる値 (例: 在庫照会の productId) の位置でその実体を参照すると、ファイル内容が応答に出る。",
+            "**なぜ直らない**: 原因はほぼ常に、使っていない危険機能をパーサが既定で有効にしていること。対策は外部実体の解決と XInclude の無効化。"
+          ]
+        },
+        {
+          "label": "実例で見ると",
+          "inline": false,
+          "text": "本日の日報の JVN から、キーエンスの産業用設定ツール「Safety Device Configurator」の XXE (CVE-2026-156479, CWE-611, CVSS v3 5.5)。細工した設定ファイルを開くと、XML 外部実体の参照によりインストール先の機微情報が漏えいする恐れ。攻撃区分はローカルで利用者の操作 (ファイルを開く) が要る型で、Web だけでなく「XML/独自形式の設定ファイルを読む業務アプリ」が同じ入口になる好例。設定ファイルや office/画像など XML を内包するファイルを読むデスクトップ製品も XXE の診断対象になる。",
+          "sub": []
+        },
+        {
+          "label": "自分の診断で試すこと",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**XML を食う入口を洗う**: 明示的な XML ボディだけでなく、`Content-Type` を `text/xml` に変えると XML を受け付ける JSON/form エンドポイント、SVG・DOCX など XML を内包するアップロードも候補。まず正規の XML を送って受理されるか確かめる。",
+            "**実体が展開されるか**: まず無害な内部実体 (`<!ENTITY x \"test\">` を `&x;` で参照) を、応答に反射される値の位置に入れ、`test` に化けて返るかを見る。化ければ DTD が処理されている。",
+            "**ファイル取得の確証**: 外部実体を `SYSTEM` で `/etc/passwd` など無害な既知ファイルに向け、反射位置に参照を置いて中身が返るかで確定する。読めても全量ダンプはせず、数行の確認に留める。",
+            "**DOCTYPE を書けないとき**: 1 つの値しか操作できず DOCTYPE を足せない場合は XInclude (`xmlns:xi` と `xi:include href=\"file://...\"`) に切り替えて、その値の位置だけで試す。"
+          ]
+        }
+      ],
+      "sources": "[Web Security Academy: XXE injection](https://portswigger.net/web-security/xxe) / [JVN iPedia JVNDB-2026-049701 (キーエンス Safety Device Configurator)](https://jvndb.jvn.jp/ja/contents/2026/JVNDB-2026-049701.html)"
+    },
+    {
+      "date": "12/26",
+      "pick": true,
+      "title": "XXE (2): SSRF 型とファイルアップロード経由。SYSTEM に内部 URL を向ける／SVG などで隠れた XML パーサに届かせる",
+      "tags": ["XXE", "SSRF", "ファイルアップロード"],
+      "fields": [
+        {
+          "label": "今日の範囲",
+          "inline": false,
+          "text": "同じ XXE ページの「SSRF 型」「ファイルアップロード経由」「Content-Type を変えての XXE」。XXE をサーバー側のリクエスト誘発に広げる話。",
+          "sub": []
+        },
+        {
+          "label": "仕組みの肝",
+          "inline": false,
+          "text": "外部実体の `SYSTEM` にファイルではなく URL を指すと、パーサがサーバー側から任意の URL へ取りに行く=XXE 起点の SSRF。入口は明示的な XML とは限らない。",
+          "sub": [
+            "**SSRF 型**: `SYSTEM \"http://internal.../\"` のように内部 URL を指すと、サーバーがその URL を取得する。応答が反射されれば内部システムの情報が漏れる (クラウドのメタデータ等は SSRF ページ側の題材)。",
+            "**アップロード経由**: SVG・DOCX など XML を内包する形式をサーバーが処理 (ラスタライズ・変換) すると、XML パーサが走る。画像アップロードのつもりの口が XXE の入口になる。",
+            "**Content-Type すり替え**: JSON や form を受ける口でも `Content-Type: text/xml` にして XML 本文を送ると受理する実装があり、そこから XXE に入れる。",
+            "**どこを見るか**: 「ユーザーの値を XML/SVG/office として読むライブラリ」と「外部実体が既定で有効か」。多くは lxml など依存ライブラリの既定設定が原因。"
+          ]
+        },
+        {
+          "label": "実例で見ると",
+          "inline": false,
+          "text": "OPSWAT の解説にある svglib の XXE (CVE-2020-10799, 0.9.3 以前)。svglib は SVG を PNG/PDF に変換する際に XML として解析し、依存の lxml が `XMLParser` の `resolve_entities` を既定で True にしているため、アップロードした SVG に仕込んだ外部実体が解決されてしまう。読み出したファイル内容は、変換後の出力画像にテキストとして描画される形で表に出る (記事はペイロード全体を画像でしか示しておらず、ここでは手口のみ記載)。『画像を受け取るだけ』の口が、サーバー側の XML 解析を通じてファイル読み出し・SSRF につながる典型。",
+          "sub": []
+        },
+        {
+          "label": "自分の診断で試すこと",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**アップロードを XML 視点で見る**: SVG・DOCX・XLSX・SVGZ などを受ける口は、中の XML に DOCTYPE+外部実体を仕込めるか試す。まず自前サーバーを指す `SYSTEM \"http://自前/ping\"` で、変換処理のタイミングで着信が立つかを見る。",
+            "**着信だけ先に取る**: 値を抜く前に、外部実体を自前 URL に向けて DNS/HTTP の着信が来るかだけ確認する。来れば外部実体が解決されている=XXE 成立の下地。",
+            "**内部 URL を試す (SSRF)**: 反射がある口では `SYSTEM` を内部用の URL やループバックに向け、応答の差 (長さ・エラー・時間) で内部へ到達できるかを見る。踏み込んだ内部探索はせず到達確認まで。",
+            "**Content-Type を振る**: JSON/form の口で `Content-Type: text/xml` に変え、同じ意味の XML を送って受理されるか試す。受理されれば XML 実体注入の入口が増える。"
+          ]
+        }
+      ],
+      "sources": "[Web Security Academy: XXE injection](https://portswigger.net/web-security/xxe) / [OPSWAT Blog: SVG Unveiled (svglib CVE-2020-10799)](https://www.opswat.com/blog/svg-unveiled-understanding-xxe-vulnerabilities-and-defending-your-codebase)"
+    },
+    {
+      "date": "12/26",
+      "pick": true,
+      "title": "XXE (3): ブラインド。パラメータ実体と外部 DTD で帯域外 exfil／エラー経由の抽出、外部通信が無いなら local DTD の流用",
+      "tags": ["XXE", "ブラインド", "OAST"],
+      "fields": [
+        {
+          "label": "今日の範囲",
+          "inline": false,
+          "text": "Web Security Academy「Blind XXE」ページ。実体値が応答に返らない型を、帯域外 (OAST) の通信・パーサのエラーメッセージ・サーバー上に既存の DTD の流用で攻める。",
+          "sub": []
+        },
+        {
+          "label": "仕組みの肝",
+          "inline": false,
+          "text": "ブラインドは外部実体の値が応答に出ない状態。観測点は 2 つ=自前サーバーへの外向き通信と、ファイル内容を含んだ解析エラー。鍵は DTD 内でしか参照できない『パラメータ実体』(`%` 記法) と、攻撃者が置く外部 DTD。",
+          "sub": [
+            "**まず OAST で検出**: 外部実体を自前ドメイン (`SYSTEM \"http://自前/\"`) に向け、DNS/HTTP 着信の有無で XXE を確認する。一般実体が弾かれるならパラメータ実体 `<!ENTITY % 名 SYSTEM ...>` と `%名;` で試す。",
+            "**帯域外 exfil**: 本文からは外部 DTD を読み込ませ、その DTD 内でファイルを `%file`、動的宣言を `%eval`、exfil 用を `%exfiltrate` と重ねて、ファイル内容を自前 URL のクエリに連結させて送らせる。改行を含むファイルは FTP か 1 行ファイル (`/etc/hostname`) で回避。",
+            "**エラー経由の抽出**: 同じ外部 DTD で、ファイル内容を『存在しないパス』に連結した実体を読ませると、FileNotFound 系のエラーにファイル内容が載って応答に出る。",
+            "**なぜ外部 DTD が要るか**: パラメータ実体を別のパラメータ実体の宣言内で参照する書き方は、文書内の内部 DTD では禁止され、外部 DTD では許される。だから一般実体では成立しない。",
+            "**外部通信が無いとき**: egress が塞がれていても、サーバー上に既存の DTD (例: GNOME Yelp の `docbookx.dtd`) を読み込み、その中で定義済みの実体 (`custom_entity`) を内部サブセットで再定義して、エラー経由の抽出を外部通信なしで起こせる。"
+          ]
+        },
+        {
+          "label": "実例で見ると",
+          "inline": false,
+          "text": "ZDI が公開した SharePoint の XXE (CVE-2024-30043)。XML 読み取りは `XmlTextReader` で `DtdProcessing.Prohibit` を設定済みだったが、研究者 Piotr Bazydło 氏は『リゾルバはパラメータ実体を先に解決し、DTD 禁止のチェックはその後に走る』ことを発見し、最終的に例外が投げられても外向き通信 (OOB) は発火した。さらに `XmlSecureResolver` のホスト制限を、`file://localhost\\c$/...` のような壊れた file URL で回避 (SharePoint 側とリゾルバ側で URL の解釈がずれる『parsing confusion』)。結果、ファーム サービスアカウント権限で `win.ini` を読み出せた。修正は `XmlTextReader` でも DTD を禁止することで、これで『パラメータ実体がそもそも解決されなくなる』。『DTD を禁止したから安全』が、チェックの順番ひとつで崩れた例。",
+          "sub": []
+        },
+        {
+          "label": "自分の診断で試すこと",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**まず着信を起こす**: 値が返らない口は、外部実体を自前サーバーに向けて DNS/HTTP の着信が立つかだけ見る。立てばブラインド XXE の下地。一般実体が通らなければパラメータ実体 (`%`) に切り替える。",
+            "**外部 DTD を読み込ませる**: 本文から `SYSTEM \"http://自前/x.dtd\"` でパラメータ実体を読み込ませ、自前 DTD 側で file 読み→動的宣言→自前 URL へ連結の順に組む。抽出は 1 行ファイルで成立確認に留める。",
+            "**エラーに載るか**: 外向きが塞がれていそうなら、ファイル内容を存在しないパスに連結する DTD を読ませ、FileNotFound 系のエラー本文にファイル内容が載って返るかを見る。",
+            "**DTD 禁止でも油断しない**: パーサが DTD 禁止設定でも、リゾルバが残っていると SharePoint 型で OOB が通ることがある。設定の有無でなく、実際に自前サーバーへ着信するかで判断する。egress が無い環境では `/usr/share/yelp/dtd/docbookx.dtd` など既存 DTD の候補を file URL で当て、存在すれば流用を試す。"
+          ]
+        }
+      ],
+      "sources": "[Web Security Academy: Blind XXE](https://portswigger.net/web-security/xxe/blind) / [Zero Day Initiative (Piotr Bazydło): CVE-2024-30043 SharePoint XXE](https://www.thezdi.com/blog/2024/5/29/cve-2024-30043-abusing-url-parsing-confusion-to-exploit-xxe-on-sharepoint-server-and-cloud)"
+    }
+  ]
+}
