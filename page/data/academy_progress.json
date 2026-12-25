@@ -540,7 +540,25 @@
       "topic": "NoSQL インジェクション",
       "url": "https://portswigger.net/web-security/nosql-injection",
       "section": "データ抽出とブラインド (Extracting data / Timing based injection)。$regex ^a.* で前方一致復元、$where で this.password[0] 1文字ずつ・Object.keys(this) でフィールド名列挙、時間ベース {$where:sleep(5000)} と条件付き遅延。実例: Mongoose CVE-2024-53900/CVE-2025-23061 (OPSWAT/SecurityWeek) $where を sift に渡しローカル JS 実行→RCE、$or 配列に入れ子で top-level チェック回避、8.9.5 で修正。NoSQL injection ページ完了"
+    },
+    {
+      "date": "2026-12-26",
+      "topic": "XXE",
+      "url": "https://portswigger.net/web-security/xxe",
+      "section": "XXE の基礎と種類、ファイル取得型。実体は DOCTYPE 内の DTD で宣言 (<!ENTITY ...>、本文で &名前;)、SYSTEM を付けると外部から読み (file:// / http://)。種類=ファイル取得・SSRF・blind OOB・エラー経由。ファイル取得は SYSTEM \"file:///etc/passwd\" の外部実体を定義し、応答に反射される値 (例 productId) の位置で &xxe; 参照。実例: キーエンス Safety Device Configurator CVE-2026-156479 (本日の日報 JVN、細工した設定ファイルを開く XXE で情報漏えい、CWE-611、ローカル要操作、CVSS5.5)"
+    },
+    {
+      "date": "2026-12-26",
+      "topic": "XXE",
+      "url": "https://portswigger.net/web-security/xxe",
+      "section": "SSRF 型とファイルアップロード経由・Content-Type すり替え・XInclude。SYSTEM に内部 URL を指すと XXE 起点の SSRF。入口は明示 XML だけでなく Content-Type: text/xml すり替え、SVG/DOCX 等 XML 内包ファイルのサーバー側変換、DOCTYPE 不可時は XInclude (xmlns:xi / xi:include href=file://)。実例: svglib ≤0.9.3 CVE-2020-10799 (OPSWAT、SVG→PNG 変換時に lxml の resolve_entities 既定 True で外部実体解決、読んだ内容が出力画像に描画。ペイロードは記事内で画像のみ=手口レベルで記載)"
+    },
+    {
+      "date": "2026-12-26",
+      "topic": "XXE",
+      "url": "https://portswigger.net/web-security/xxe/blind",
+      "section": "ブラインド XXE。値が応答に返らない型。OAST で検出 (外部実体を自前ドメインに向け DNS/HTTP 着信)、一般実体が弾かれたらパラメータ実体 (<!ENTITY % 名 SYSTEM ...>、%名;)。帯域外 exfil=外部 DTD に %file/%eval/%exfiltrate を重ねファイル内容を自前 URL のクエリに連結 (改行は FTP か 1 行ファイルで回避)。エラー経由=存在しないパスに連結し FileNotFound 本文に載せる。egress 無しは既存 local DTD (/usr/share/yelp/dtd/docbookx.dtd の custom_entity 再定義) を流用。実例: SharePoint CVE-2024-30043 (ZDI/Bazydło、XmlTextReader が DtdProcessing.Prohibit でもリゾルバがパラメータ実体を禁止チェックより先に解決し OOB 発火、file://localhost\\c$ の URL 解釈差で XmlSecureResolver のホスト制限回避、win.ini 読み出し)。XXE ページ (本体・blind) 完了。次トピックは order の『サーバーサイドテンプレートインジェクション』(SSTI)"
     }
   ],
-  "next": "NoSQL インジェクションのページ (概要・構文注入・オペレータ注入・データ抽出・時間ベース・防御) を一通り読了。次トピックは order の『XXE』(https://portswigger.net/web-security/xxe)。続き 3 件は XXE ページの頭から: (1) XXE とは・種類 (ファイル取得・SSRF・ブラインド) と、エンティティ/DOCTYPE の基礎、(2) ファイル取得型 (SYSTEM で外部エンティティ、/etc/passwd 読み出し) と SSRF 型、(3) ブラインド XXE (out-of-band、エラーベースでの抽出、パラメータエンティティ)。実例は読めた XXE の CVE/報告を探す。本体を読めなければ実例欄は省く。"
+  "next": "XXE の本体ページ (基礎・ファイル取得・SSRF・アップロード/Content-Type/XInclude) と blind ページ (OAST 検出・帯域外 exfil・エラー経由・local DTD 流用) を一通り読了。次トピックは order の『サーバーサイドテンプレートインジェクション』(https://portswigger.net/web-security/server-side-template-injection)。続き 3 件は SSTI ページの頭から: (1) SSTI とは・発生原因 (テンプレートに安全でなくユーザー入力が入る) と影響、(2) 検出 (plaintext/code 両文脈でのプローブ、${{7*7}} などの評価差) とテンプレートエンジンの特定、(3) エンジン別の悪用の読み筋 (Freemarker/Velocity/Jinja2/Twig/ERB など、サンドボックスとその回避・情報の露出)。実例は読めた SSTI の CVE/報告を探す。本体を読めなければ実例欄は省く。"
 }
