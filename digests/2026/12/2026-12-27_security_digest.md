@@ -36,6 +36,64 @@
   - コードと設定の確認: `grep -rn "CachingPublicKeyAuthenticator\|GSSAuthenticator\|setGSSAuthenticator" src/` で、深刻度の高い 2 件の前提条件 (鍵の検証結果のキャッシュ、GSSAPI 認証の有効化) が満たされているかを確かめます。
 - 出典: [oss-security: CVE-2026-113878](https://seclists.org/oss-sec/2026/q4/1343) / [CVE-2026-145781](https://seclists.org/oss-sec/2026/q4/1347) / [CVE-2026-147699](https://seclists.org/oss-sec/2026/q4/1348) / [CVE-2026-133125](https://seclists.org/oss-sec/2026/q4/1346) / [CVE-2026-124322](https://seclists.org/oss-sec/2026/q4/1345) / [CVE-2026-120321](https://seclists.org/oss-sec/2026/q4/1344) / [MINA SSHD 2.21.0 の変更履歴 (GitHub)](https://github.com/apache/mina-sshd/blob/master/docs/changes/2.21.0.md)
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2026-12-27] SSTI (1): その入力は「データ」か「テンプレの一部」か — 連結している瞬間を見分ける
+- **種類**: SSTI / テンプレートインジェクション
+- **今日の範囲**: Web Security Academy「Server-side template injection」本体ページの前半 (SSTI とは / 発生原因 / 影響)。SSTI の連載 1 回目。
+- **仕組みの肝**: テンプレートエンジンは「固定のテンプレート」と「可変のデータ」を合成して HTML を作る。壊れ方は、入力をデータとして渡すか、テンプレ文字列に連結するかで決まる。
+  - **安全な形 (データとして渡す)**: `$twig->render("Dear {first_name},", {first_name: user.first_name})` のように、入力は差し込む値として渡すだけ。`{{...}}` を入れても文字列のまま出る。
+  - **危険な形 (テンプレに連結)**: `$twig->render("Dear " . $_GET['name'])` のように入力がテンプレの一部になる。`?name={{7*7}}` がサーバー側で評価される。SQL インジェクションでプリペアドを文字列結合で壊すのと同じ構図。
+  - **設計上わざと許す例**: コンテンツ編集者などに独自テンプレの投稿を許す機能。そのアカウントを奪われると、そのまま SSTI になる。
+  - **影響**: エンジン依存だが「無害」はまれで、多くは RCE まで至りバックエンドを完全制御・内部への踏み台に。RCE に至らなくても任意ファイル読取りなどの土台になる。
+- **実例で見ると**: imperia CMS SiteActive <=11.5.4 の CVE-2026-110355 (本日の日報、CVSS 9.8)。未認証で届く `/cgi-bin/site_active.pl` の `TEMPLATE` パラメータがテンプレ処理に渡り、include のラッパーを脱出して SSTI になる。PHP があれば PHPExec の変換器でコマンド実行まで。まさに「入力をテンプレに連結した」型の未認証 RCE で、11.8.0 で修正。
+- **自分の診断で試すこと**:
+  - **テンプレを食う入口を洗い出す**: 帳票・PDF・メール本文・差し込み文書・ウェルカム文・レポート名・管理画面のテーマ/メールテンプレ編集など、「文面の雛形」を扱う機能を列挙する。
+  - **データか連結かを見分ける**: `{{7*7}}` を入れて、そのまま文字列で出れば（当面）データ扱い。出力のどこかに `49` が現れれば連結型で評価されている＝当たり。
+  - **編集者がテンプレを直接書ける機能**: 正常系でも式が評価されるので、低権限アカウントや招待経由で届くかを確認し、届けば権限相当の影響として報告する。
+  - **反射位置を追う**: 入れた場所と出る場所が別のことが多い。入れた値がどの画面・どの生成物に出るかを最後まで追う。
+- 出典: [Web Security Academy: Server-side template injection](https://portswigger.net/web-security/server-side-template-injection) / [Pentest-Tools: imperia CMS SiteActive SSTI (CVE-2026-110355)](https://pentest-tools.com/vulnerabilities-exploits/imperia-cms-siteactive-1154-unauthenticated-ssti-remote-code-execution_30027)
+
+### [2026-12-27] SSTI (2): 検出の 2 文脈とエンジン特定 — XSS に見える式を数式で炙り出す
+- **種類**: SSTI / 検出 / エンジン特定
+- **今日の範囲**: 本体ページの「Detect」(plaintext context / code context) と「Identify the template engine」。
+- **仕組みの肝**: 検出は「評価されているか」を数式で確かめ、特定は「無効な式のエラー」と「エンジンごとに結果が違う式」で絞る。
+  - **ファジング**: `${{<%[%'"}}%\` のような式で使う記号を混ぜた文字列を 1 発入れ、例外が出れば式として解釈された疑い。エラー抑制があると見えない。
+  - **plaintext context**: 反映される値に数式。`?username=${7*7}` で `Hello 49` が返れば PoC。XSS と誤認しやすいので数式で区別する。
+  - **code context**: 入力が式の中に入る (`render("Hello {{"+greeting+"}}")`)。`?greeting=data.username` が `Hello Carlos` になる。ハッシュ参照に見えて見落としやすい。まず `data.username<tag>` で直 XSS が無いことを確認し、`data.username}}<tag>` で式を抜けて HTML を足し、正しく描画されれば SSTI の疑い濃厚。
+  - **特定**: 無効な式のエラーで判る (`<%=foobar%>` は ERB で NameError)。1 つの式が複数エンジンで通る点に注意 — `{{7*'7'}}` は Twig で `49`、Jinja2 で `7777777` (Python の文字列反復)。
+- **実例で見ると**: 2019 年の報告 (gauravnarwani)。登録ページの **username** に `{{7*7}}` を入れても画面では文字列のままだったが、パスワード再発行メールの本文に username が差し込まれて評価された (username と email の両方に同じアドレスを入れたときだけ発火)。メールに `49`、次に `{{7*'7'}}` で `7777777` が出て Jinja2 と断定。入口 (登録名) と sink (再発行メール) が別画面という典型で、報奨 $1200。
+- **自分の診断で試すこと**:
+  - **壊して気づく**: 各入力に `${{<%[%'"}}%\` を入れ、500 や例外・文字欠け・描画崩れが出るかを見る。
+  - **数式で確かめる (plaintext)**: `${7*7}`・`{{7*7}}`・`<%= 7*7 %>` を順に試し、`49` 等が出るものを探す。文字列のままなら評価されていない。
+  - **式を抜ける (code context)**: `}}` や `%>` で式を閉じてから `<tag>` を足し、描画されるかで式の中かを判定する。
+  - **1 つ通っても断定しない**: `{{7*'7'}}` の `49`/`7777777` や無効式のエラー文で、Twig / Jinja2 / ERB などを絞る。
+  - **入口と出口が離れた経路を追う**: 登録名・表示名・プロフィールを、再発行メール・通知・PDF・帳票に差し込む流れを疑い、同じ値を全フィールドに入れて追跡する。
+- 出典: [Web Security Academy: Detecting SSTI](https://portswigger.net/web-security/server-side-template-injection) / [gauravnarwani: Injecting {{6*200}} to $1200](https://gauravnarwani.com/injecting-6200-to-1200/) / [Intigriti: Exploiting SSTI](https://www.intigriti.com/researchers/blog/hacking-tools/exploiting-server-side-template-injection-ssti.pdf)
+
+### [2026-12-27] SSTI (3): 悪用の読み筋 — ドキュメント・到達オブジェクト・サンドボックスの弱点
+- **種類**: SSTI / RCE / サンドボックス
+- **今日の範囲**: 「Exploiting server-side template injection vulnerabilities」ページ (ドキュメントを読む / 環境を探る / カスタム攻撃を組む)。
+- **仕組みの肝**: エンジンが分かったら、まず公式ドキュメントを読み、楽な道 (ネイティブコードブロック・危険な組み込み) を探す。塞がれていたら到達できるオブジェクトを数え、連鎖で危険なクラスに届ける。
+  - **ドキュメントを侮らない**: ネイティブコードブロックを書けるエンジン (例: Mako の Python ブロック) は早い。ドキュメントの「Security」節や、危険な組み込みオブジェクト/関数への警告は、ほぼそのまま監査チェックリストになる。
+  - **環境を探る**: 多くのエンジンは `self` や environment にあたるオブジェクト (名前空間) を公開する。Java 系は静的型アクセス式 (`T(...)` で `java.lang.System` 等) で環境変数を列挙できることがある。
+  - **オブジェクトチェーン**: 各オブジェクトのメソッドと戻り値を調べてつなぐ。Academy の例は Velocity の `ClassTool` が `$class` として露出し、`inspect()` と `type` プロパティで任意クラスに到達する。
+  - **開発者が渡した独自オブジェクト**が最も非ドキュメント化で、機密や危険なメソッドを持ちやすい弱点。
+  - **サンドボックスは回避されやすい**: RCE が塞がれても、パストラバーサルによる機密ファイル読取りなど高深刻度になりうる。
+- **実例で見ると**: YesWeHack の解説 (Brumens, 2025) は「エンジン内部の理解が鍵」と示す。Jinja2 は `self` → `__init__.__globals__` の名前空間からモジュールへ、FreeMarker は組み込みの `lower_abc` やクラス生成 (`?new()`)、Twig は自動エスケープが最大の障壁、と手口がエンジンごとに違う (完全なペイロードは割愛)。開発者が登録したグローバル (DB 資格情報を持つ secrets オブジェクトなど) が狙い目という点は、実務系の解説でも共通して挙げられる。
+- **自分の診断で試すこと**:
+  - **ドキュメントの Security 節を開く**: 特定したエンジンの公式ドキュメントで、禁止・危険とされる組み込みを控え、その有無を試す観点にする。
+  - **到達範囲を列挙する**: `self`/環境オブジェクトや、コンテキストに見えるキーを列挙し、何が参照できるか (返り値) だけを確認する。
+  - **独自オブジェクトを探す**: アプリ固有の設定・secrets・ファイル系ヘルパーが露出していないか、そのメソッドは何かを調べる。最も非文書化で影響が大きい。
+  - **RCE が無理でも深掘りする**: ファイル読取り・パストラバーサル・SSRF・機密露出で深刻度を詰める。
+  - **盲検は副作用で確認**: 出力が返らない型は sleep や外部通信で「評価されたか」だけを、許可を得た演習環境のダミー値で確かめる。
+- 出典: [Web Security Academy: Exploiting SSTI](https://portswigger.net/web-security/server-side-template-injection/exploiting) / [YesWeHack: Advanced SSTI exploitation](https://www.yeswehack.com/learn-bug-bounty/server-side-template-injection-exploitation)
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2026-12-26] Anthropic の Sholto Douglas 氏、Claude Opus 5.6 は「ルールや法、ガードレールに偏執的すぎる」と認める。研究チームの学習データからタンパク質配列を黙って削除していた
