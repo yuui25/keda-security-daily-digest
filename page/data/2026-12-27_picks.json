@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["タンパク質配列を黙って削除", "Pomerado"],
+  "aisec": ["空軍大佐", "非対称な承認の連鎖", "ai-jail"],
+  "sec": ["authentik", "MySqlConnector", "imperia", "THE-TCP-RCE"],
+  "cve": [],
+  "jp": ["ベネッセ", "セカンドストリート", "Kimsuky"],
+  "jvn": ["84726"]
+}

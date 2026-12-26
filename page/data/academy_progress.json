@@ -558,7 +558,25 @@
       "topic": "XXE",
       "url": "https://portswigger.net/web-security/xxe/blind",
       "section": "ブラインド XXE。値が応答に返らない型。OAST で検出 (外部実体を自前ドメインに向け DNS/HTTP 着信)、一般実体が弾かれたらパラメータ実体 (<!ENTITY % 名 SYSTEM ...>、%名;)。帯域外 exfil=外部 DTD に %file/%eval/%exfiltrate を重ねファイル内容を自前 URL のクエリに連結 (改行は FTP か 1 行ファイルで回避)。エラー経由=存在しないパスに連結し FileNotFound 本文に載せる。egress 無しは既存 local DTD (/usr/share/yelp/dtd/docbookx.dtd の custom_entity 再定義) を流用。実例: SharePoint CVE-2024-30043 (ZDI/Bazydło、XmlTextReader が DtdProcessing.Prohibit でもリゾルバがパラメータ実体を禁止チェックより先に解決し OOB 発火、file://localhost\\c$ の URL 解釈差で XmlSecureResolver のホスト制限回避、win.ini 読み出し)。XXE ページ (本体・blind) 完了。次トピックは order の『サーバーサイドテンプレートインジェクション』(SSTI)"
+    },
+    {
+      "date": "2026-12-27",
+      "topic": "サーバーサイドテンプレートインジェクション",
+      "url": "https://portswigger.net/web-security/server-side-template-injection",
+      "section": "SSTI とは・発生原因・影響。エンジンは固定テンプレ+可変データを合成。入力をデータとして渡せば安全 (Twig render(\"Dear {first_name}\", {first_name:...}))、テンプレ文字列に連結すると危険 (render(\"Dear \".$_GET['name']) → ?name={{7*7}} が評価)。編集者に独自テンプレを許す設計もリスク。影響はエンジン依存で多くは RCE=バックエンド完全制御・踏み台、非 RCE でも任意ファイル読取り。実例: imperia CMS SiteActive <=11.5.4 CVE-2026-110355 (本日の日報、CVSS9.8、未認証 /cgi-bin/site_active.pl の TEMPLATE が include ラッパー脱出で SSTI→PHPExec 変換器で RCE、11.8.0 修正)"
+    },
+    {
+      "date": "2026-12-27",
+      "topic": "サーバーサイドテンプレートインジェクション",
+      "url": "https://portswigger.net/web-security/server-side-template-injection",
+      "section": "検出 (Detect) と エンジン特定 (Identify)。ファジング ${{<%[%'\"}}%\\ で例外→式解釈の疑い。plaintext context=反映値に数式 ?username=${7*7}→Hello 49 が PoC (XSS と誤認注意)。code context=式の中に入力 render(\"Hello {{\"+greeting+\"}}\") で ?greeting=data.username→Hello Carlos、まず data.username<tag> で直 XSS 無しを確認し data.username}}<tag> で式を抜けて描画されれば SSTI。特定は無効式のエラー (<%=foobar%>→ERB NameError)、{{7*'7'}} は Twig 49/Jinja2 7777777。実例: gauravnarwani 2019 (登録 username は文字列、再発行メールに差し込まれ評価、username/email 同値で発火、{{7*7}}→49・{{7*'7'}}→7777777 で Jinja2、$1200)"
+    },
+    {
+      "date": "2026-12-27",
+      "topic": "サーバーサイドテンプレートインジェクション",
+      "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting",
+      "section": "悪用 (Exploiting)。まず公式ドキュメントを読む (ネイティブコードブロック=Mako の Python ブロック等が早い、Security 節/危険組み込みの警告は監査チートシート)。環境探索=self/environment オブジェクト (名前空間)、Java 系は静的型アクセス T(...) で java.lang.System 等の env 列挙。カスタム攻撃=オブジェクトチェーン (Velocity ClassTool が $class、inspect()・type で任意クラス到達)。開発者定義の独自オブジェクトが最も非文書化=弱点。サンドボックスは回避されやすく RCE 不可でもパストラバーサルで機密読取り。実例: YesWeHack Brumens 2025 (Jinja2 self→__init__.__globals__、FreeMarker lower_abc/?new()、Twig 自動エスケープが障壁、完全ペイロードは割愛)。SSTI 本体・exploiting 読了。次トピックは order の『安全でないデシリアライズ』"
     }
   ],
-  "next": "XXE の本体ページ (基礎・ファイル取得・SSRF・アップロード/Content-Type/XInclude) と blind ページ (OAST 検出・帯域外 exfil・エラー経由・local DTD 流用) を一通り読了。次トピックは order の『サーバーサイドテンプレートインジェクション』(https://portswigger.net/web-security/server-side-template-injection)。続き 3 件は SSTI ページの頭から: (1) SSTI とは・発生原因 (テンプレートに安全でなくユーザー入力が入る) と影響、(2) 検出 (plaintext/code 両文脈でのプローブ、${{7*7}} などの評価差) とテンプレートエンジンの特定、(3) エンジン別の悪用の読み筋 (Freemarker/Velocity/Jinja2/Twig/ERB など、サンドボックスとその回避・情報の露出)。実例は読めた SSTI の CVE/報告を探す。本体を読めなければ実例欄は省く。"
+  "next": "SSTI の本体ページ (発生原因・検出 plaintext/code・エンジン特定) と exploiting ページ (ドキュメント読み・環境探索 self/環境オブジェクト・オブジェクトチェーン・開発者定義オブジェクト・サンドボックス回避) を読了。次トピックは order の『安全でないデシリアライズ』(https://portswigger.net/web-security/deserialization)。続き 3 件はデシリアライズページの頭から: (1) デシリアライズとは・発生原因と影響、(2) オブジェクトの改ざん (属性の書き換え・型の混同) の検出と、PHP/Java/Python/Ruby/.NET のシリアライズ形式の見分け方、(3) ガジェットチェーンの考え方 (既製ツール ysoserial 等の位置づけ、ソースの phpggc・既知ガジェットの読み筋) とカスタムガジェットの観点。実例は読めたデシリアライズの CVE/報告を探す。本体を読めなければ実例欄は省く。"
 }
