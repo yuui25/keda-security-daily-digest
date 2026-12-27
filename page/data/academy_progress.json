@@ -576,7 +576,25 @@
       "topic": "サーバーサイドテンプレートインジェクション",
       "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting",
       "section": "悪用 (Exploiting)。まず公式ドキュメントを読む (ネイティブコードブロック=Mako の Python ブロック等が早い、Security 節/危険組み込みの警告は監査チートシート)。環境探索=self/environment オブジェクト (名前空間)、Java 系は静的型アクセス T(...) で java.lang.System 等の env 列挙。カスタム攻撃=オブジェクトチェーン (Velocity ClassTool が $class、inspect()・type で任意クラス到達)。開発者定義の独自オブジェクトが最も非文書化=弱点。サンドボックスは回避されやすく RCE 不可でもパストラバーサルで機密読取り。実例: YesWeHack Brumens 2025 (Jinja2 self→__init__.__globals__、FreeMarker lower_abc/?new()、Twig 自動エスケープが障壁、完全ペイロードは割愛)。SSTI 本体・exploiting 読了。次トピックは order の『安全でないデシリアライズ』"
+    },
+    {
+      "date": "2026-12-28",
+      "topic": "安全でないデシリアライズ",
+      "url": "https://portswigger.net/web-security/deserialization",
+      "section": "本体 (シリアライズとは / 発生原因 / 影響)。状態=属性と値をバイト列/文字列に落とす→復元。危険は user 制御データの復元。期待型と違っても任意クラスがインスタンス化=object injection、復元途中に発火し強い型付けでも成立。後段検証は遅く不十分、バイナリも安全でない、依存ツリーの大量クラスで source→sink 連鎖。影響は多くが RCE、他に権限昇格/任意ファイル/DoS。実例: Laravel 8.0 hidden field serialized_data を unserialize()、PHPGGC Laravel/RCE7 の PendingBroadcast::__destruct 起点で system() 実行 (zenn shira79)"
+    },
+    {
+      "date": "2026-12-28",
+      "topic": "安全でないデシリアライズ",
+      "url": "https://portswigger.net/web-security/deserialization/exploiting",
+      "section": "Exploiting 前半 (形式の見分け方・属性書換え・型の混同)。PHP O:4:\"User\": / s: b: 型ラベル+長さ、serialize()/unserialize()。Java バイナリ先頭 ac ed (base64 rO0)、java.io.Serializable、readObject()。属性書換え=isAdmin を true (整合性チェック無しの認可依存時のみ)。型の混同=PHP 緩い比較 ==、PHP7 以前は先頭数字→数値/非数値→0、PHP8 は false (数値文字列 \"5\"==5 は真)、型変えたら型ラベル/長さも直す、Hackvertor。実例: CMS Made Simple 認証バイパス (Invicti/Morgenroth) cookie=base64+str_rot13 の復元、cksum を TRUE・uid を整数1 で TRUE==非空文字列=真、管理画面侵入。通常リクエストでは型を送れず復元経由だから成立"
+    },
+    {
+      "date": "2026-12-28",
+      "topic": "安全でないデシリアライズ",
+      "url": "https://portswigger.net/web-security/deserialization/exploiting",
+      "section": "Exploiting 後半 (マジックメソッド・ガジェットチェーン・既製ツール・PHAR)。PHP __wakeup()(復元時)/__destruct()(終了時)、Java ObjectInputStream.readObject() と private readObject()。gadget chain=kick-off(復元時のマジックメソッド)→sink gadget、コードは全てサイト側、共通ライブラリ由来は横展開。ysoserial(Java16+ は --add-opens 要)、検出用 URLDNS(ライブラリ非依存で DNS)/JRMPClient(生IP TCP で盲検)、PHP は PHPGGC。カスタム=公開 exploit 移植か source から kick-off 追跡。PHAR=unserialize なしでも phar:// への file_exists 等で暗黙復元、拡張子見ず polyglot 可。実例: phpBB 3.2.3 CVE-2018-19274 PHAR→RCE (Keysight)。デシリアライズ本体・exploiting 読了"
     }
   ],
-  "next": "SSTI の本体ページ (発生原因・検出 plaintext/code・エンジン特定) と exploiting ページ (ドキュメント読み・環境探索 self/環境オブジェクト・オブジェクトチェーン・開発者定義オブジェクト・サンドボックス回避) を読了。次トピックは order の『安全でないデシリアライズ』(https://portswigger.net/web-security/deserialization)。続き 3 件はデシリアライズページの頭から: (1) デシリアライズとは・発生原因と影響、(2) オブジェクトの改ざん (属性の書き換え・型の混同) の検出と、PHP/Java/Python/Ruby/.NET のシリアライズ形式の見分け方、(3) ガジェットチェーンの考え方 (既製ツール ysoserial 等の位置づけ、ソースの phpggc・既知ガジェットの読み筋) とカスタムガジェットの観点。実例は読めたデシリアライズの CVE/報告を探す。本体を読めなければ実例欄は省く。"
+  "next": "安全でないデシリアライズの本体ページと exploiting ページ (形式の見分け方・属性書換え・型の混同・マジックメソッド・ガジェットチェーン・ysoserial/PHPGGC・カスタムチェーン・PHAR) を読了。次トピックは order の『情報の露出』(https://portswigger.net/web-security/information-disclosure)。続き 3 件は情報露出ページの頭から: (1) 情報の露出とは・よくある出どころ (エラー/デバッグ/バックアップ/robots やディレクトリ一覧/version 文字列)、(2) どう見つけるか (ファジング・Burp のエンジニアリング・差分・コメント/JS の精査)、(3) ありがちな原因 (詳細エラーの本番露出・デバッグページ・ユーザー列挙につながる応答差) と防ぎ方。実例は読めた情報露出の報告/CVE を探す。本文を読めなければ実例欄は省く。"
 }

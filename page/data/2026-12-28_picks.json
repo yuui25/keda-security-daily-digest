@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Endings and Beginnings", "28.6%"],
+  "aisec": ["新しい人工言語", "50 社超", "Poisonless Poisoning"],
+  "sec": ["Blackboard の LMS", "RSA Authentication Manager", "Email::MIME", "Vim の Ruby / Cucumber"],
+  "cve": [],
+  "jp": ["クレディセゾン", "浜学園", "majica のポイントの不正付与"],
+  "jvn": []
+}
