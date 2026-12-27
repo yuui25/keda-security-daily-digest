@@ -34,6 +34,65 @@
   - 他の言語の XMLDSig の実装について、「空の鍵」「鍵の種類とアルゴリズムの不一致」を拒否しているか、上記の修正の差分をもとに見比べる。
 - 出典: [NVD CVE-2026-160417](https://nvd.nist.gov/vuln/detail/CVE-2026-160417) / [xmlseclibs 3.2.1](https://github.com/robrichards/xmlseclibs/releases/tag/3.2.1) / [xmlseclibs 5.0.3](https://github.com/robrichards/xmlseclibs/releases/tag/5.0.3)
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2026-12-28] 安全でないデシリアライズ (1): 「ユーザーが触れる入力を復元している」入口を疑う
+- **種類**: デシリアライズ / オブジェクトインジェクション
+- **今日の範囲**: Web Security Academy「Insecure deserialization」本体ページ (シリアライズとは / 発生原因 / 影響)。SSTI の次、デシリアライズの連載 1 回目。
+- **仕組みの肝**: シリアライズはオブジェクトの状態 (属性と値) をバイト列や文字列に落とす処理で、デシリアライズはそれを元のオブジェクトに復元する。危険なのは「ユーザーが触れるデータを復元する」こと。
+  - **属性だけでなくクラスも復元される**: 復元時には、アプリが期待する型と違っても、サイトで使える任意のクラスがインスタンス化される。これが「オブジェクトインジェクション」と呼ばれる所以。
+  - **復元の途中で発火する**: 想定外のクラスは後で例外になることもあるが、多くの攻撃は復元が完了する前に成立する。強い型付けの言語 (Java など) でも、デシリアライズそのものが引き金になる。
+  - **後段の検証は効きにくい**: 復元後に値を検証しても遅いことが多く、全ケースを覆えない。バイナリ形式でも「読みにくいから安全」という思い込みは誤り。
+  - **依存の多さが土台**: 現代の依存ツリーには大量のクラス・メソッドがあり、攻撃者は無関係なメソッド呼び出しを source から sink へ連鎖させられる。
+  - **影響**: 多くは RCE まで至る。至らなくても権限昇格・任意ファイル読取り/削除・DoS の土台になる。攻撃面が一気に広がるのが本質。
+- **実例で見ると**: Laravel 8.0 で `unserialize()` にユーザー入力を渡した日本語の検証記事 (shira79)。確認画面の hidden フィールド `serialized_data` を保存時にそのまま `unserialize()` していた。PHPGGC が持つ Laravel/RCE7 のガジェットチェーンでシリアライズ列を生成すると、`Illuminate\Broadcasting\PendingBroadcast::__destruct` を起点に連鎖が走り、最終的に `system('touch ...')` 相当が実行された (RCE)。「ユーザーが触れる入力を復元している」こと自体が穴で、クラスやガジェットは既にアプリ側にある、という今日の肝がそのまま出ている。
+- **自分の診断で試すこと**:
+  - **復元している入口を洗い出す**: cookie・hidden フィールド・キャッシュ・ジョブキュー・API のトークン風の値など、長い base64 やバイト列を Proxy の履歴から探し、どれがアプリに復元されているかを見る。
+  - **言語ごとの目印で当たりを付ける**: PHP は `O:` や `a:` で始まる文字列、Java は base64 で `rO0` (生バイトは `ac ed`) で始まる塊、.NET は ViewState、Python/Ruby の pickle/marshal など。形で「復元される入力」を見分ける。
+  - **まず改変できるかだけ確かめる**: その値を少しだけ変えて送り、エラーの出方 (型エラー・クラス不明) が変わるかを見る。壊れ方が変われば、サーバー側で復元している証拠。
+  - **ソースが読めるなら**: `unserialize(` / `readObject(` / `pickle.loads(` / `Marshal.load(` を検索し、引数にユーザー入力が届く経路を最優先で追う。
+- 出典: [Web Security Academy: Insecure deserialization](https://portswigger.net/web-security/deserialization) / [zenn (shira79): PHP の unserialize と Laravel + PHPGGC の検証](https://zenn.dev/shlia/articles/f80215c6538f2c)
+
+### [2026-12-28] 安全でないデシリアライズ (2): 属性の書き換えと「型の混同」— 復元だから型を送り込める
+- **種類**: デシリアライズ / 型の混同 / シリアライズ形式
+- **今日の範囲**: 「Exploiting insecure deserialization」ページの前半: シリアライズ形式の見分け方 (PHP / Java)、オブジェクト属性の書き換え、データ型の書き換え (PHP の緩い比較)。
+- **仕組みの肝**: 基本の悪用は、復元される値を書き換えて送り直すだけ。鍵は、通常のパラメータでは送れない「型」まで復元経由なら送り込めること。
+  - **形式を読む (PHP)**: `O:4:"User":2:{...}` の `O:` はオブジェクト、`4` はクラス名の長さ。属性は `s:` (文字列) `b:` (真偽) などの型ラベルと長さで並ぶ。生文字列を直接編集するか、同じ言語で短いスクリプトを書いて作り直す。
+  - **形式を読む (Java)**: バイナリ。先頭が `ac ed` (base64 で `rO0`)。`java.io.Serializable` を実装するクラスが対象で、ソースがあれば `readObject()` を探す。バイナリは編集より生成スクリプトが楽。
+  - **属性の書き換え**: cookie 内の User オブジェクトの `isAdmin` を true に変えて再エンコード、が典型。ただしサーバーがその値を整合性チェック無しに認可に使っている場合に限り効く。
+  - **データ型の書き換え (PHP)**: 緩い比較 `==` が肝。文字列を期待する箇所に整数を送ると比較の結果が変わる。PHP 7 以前は先頭が数字の文字列は数値扱い、非数値文字列は `0` 扱い。PHP 8 以降は文字列→0 変換が無くなり多くが `false` になる (数値文字列 `"5"==5` は引き続き真)。型を変えたら型ラベルと長さも必ず直す。
+- **実例で見ると**: CMS Made Simple の認証バイパス (Invicti/Sven Morgenroth)。認証 cookie は暗号化ではなく base64 + str_rot13 の「符号化」だけで、サーバー側で復元される。チェックサムの照合が `===` でなく `==` だったため、攻撃者は cookie に `uid` = 整数 1 (管理者)、`cksum` = 真偽値 `TRUE` を仕込んで送った。PHP では `TRUE == 空でない文字列` が真になるので、パスワードもハッシュも不要で管理画面に入れた。通常のリクエストでは文字列しか送れず、復元を経由するからこそ `TRUE` という型を送り込めた、という今日の「型の混同」の核心そのもの。cookie 名は版などから導ける MD5 で、推測可能だった。
+- **自分の診断で試すこと**:
+  - **形式を判定する**: 怪しい値を base64 やエンコードを剥がし、`O:`/`a:` (PHP) か `rO0`/`ac ed` (Java) かを確認。どの言語の復元かでこの先の道具が変わる。
+  - **属性を 1 つだけ変える**: `isAdmin`・`role`・`uid`・`user_id` のような認可に効く属性を探し、1 つだけ書き換えて挙動が変わるかを見る。PHP 文字列は長さ `s:N:` も必ず合わせる。
+  - **型を差し替える (PHP)**: 比較に使われていそうな値を、文字列から整数 `i:0;` や真偽 `b:1;` に変えて送る。`==` での判定なら結果が反転することがある。PHP 8 以降は挙動が違う点に注意。
+  - **整合性チェックの有無を見る**: 値を書き換えて拒否されるか。素通りすれば署名/MAC が無い証拠で、属性・型の書き換えが通る前提が整う。
+  - **Burp の補助**: バイナリ形式で型や長さを手で直すのが辛いときは、オフセットを自動調整する Hackvertor 拡張を使う (Academy が挙げる手)。
+- 出典: [Web Security Academy: Exploiting insecure deserialization](https://portswigger.net/web-security/deserialization/exploiting) / [Invicti (Sven Morgenroth): Type juggling auth bypass in CMS Made Simple](https://www.invicti.com/blog/web-security/type-juggling-authentication-bypass-cms-made-simple)
+
+### [2026-12-28] 安全でないデシリアライズ (3): マジックメソッドとガジェットチェーン — ysoserial / PHPGGC と PHAR
+- **種類**: デシリアライズ / ガジェットチェーン / PHAR
+- **今日の範囲**: 「Exploiting」ページの後半: マジックメソッド、任意オブジェクトの注入、ガジェットチェーン、既製ツール (ysoserial / PHPGGC)、カスタムチェーン、PHAR デシリアライズ。
+- **仕組みの肝**: 復元の瞬間に自動で走る「マジックメソッド」を起点に、アプリに既にあるコード片 (ガジェット) を数珠つなぎにして危険な sink まで届ける。攻撃者が作るのは入力だけで、コードは全部サイト側にある。
+  - **マジックメソッド**: PHP は復元時に `__wakeup()`、スクリプト終了時に `__destruct()` が走る。Java は `ObjectInputStream.readObject()` と、クラス独自の private `readObject()`。これ自体は脆弱性でなく、攻撃者の値で危険な処理をする時に問題化する。
+  - **ガジェットチェーン**: 復元時に走るマジックメソッド (kick-off gadget) を起点に、メソッド呼び出しを連鎖させ、最後の sink gadget (コマンド実行・ファイル書込み等) に入力を届ける。広く使われるライブラリ由来のチェーンは、同じ依存を持つ別アプリでも効く。
+  - **既製ツール**: Java は `ysoserial` (ライブラリ名を選びコマンドを渡すとシリアライズ列を生成。Java 16+ は `--add-opens` が必要)。検出専用の `URLDNS` は脆弱ライブラリ非依存で DNS を引かせるだけ、`JRMPClient` は生 IP への TCP 接続で、外向き通信が塞がれた環境の盲検に使う。PHP は `PHPGGC` が相当。
+  - **カスタムチェーン**: ツールが対応しないフレームワークは、公開 exploit を手で移植するか、ソースから kick-off のマジックメソッドを探し、制御できる属性を追って sink まで辿る。
+  - **PHAR デシリアライズ**: `unserialize()` を呼ばなくても、`phar://` ストリームに対する `file_exists()` などのファイル操作で PHAR のメタデータが暗黙に復元される。拡張子は見ないので、画像に偽装した polyglot でも通り、`__wakeup()`/`__destruct()` からチェーンが走る。
+- **実例で見ると**: phpBB 3.2.3 の PHAR デシリアライズ RCE (CVE-2018-19274、Sonar/Keysight の解説)。`phar://` に対するファイル操作 (`file_exists()` など、`include`/`fopen` のような「いかにも危険」でない関数が手薄) でメタデータが暗黙に復元される点を突く。攻撃者は PHAR を画像に偽装した polyglot としてアップロードし、URL 指定のプロフィール画像欄などから `phar://` パスで参照させる。復元時に `__wakeup`/`__destruct` が発火し、サイト内のガジェットを連ねて RCE に至る。「明示的な `unserialize()` が無くても復元は起きる」という今日の肝の典型。
+- **自分の診断で試すこと**:
+  - **まず復元の成立を確かめる (非侵襲)**: Java は `ysoserial` の `URLDNS` 相当で DNS 着信を見るだけ、PHP は評価の副作用が最小の挙動で「復元されたか」だけを確認する。いきなり RCE チェーンを撃たない。
+  - **使っていそうなライブラリを特定**: エラー・バナー・依存の痕跡から対象ライブラリを推定し、`ysoserial`/`PHPGGC` に対応チェーンがあるかを見る。盲検で外向き通信が塞がれているなら `JRMPClient` 系で時間差を測る。
+  - **ファイル操作に `phar://` が刺さる箇所を探す (PHP)**: 画像・添付・URL 指定の取り込みなど、ユーザー値がファイルパスとして `file_exists`/`is_file` 等に届く経路を列挙。拡張子検証だけなら polyglot が通る前提で見る。
+  - **ソースがあれば kick-off を探す**: 復元時に走る `__wakeup`/`readObject` を持つクラスで、制御できる属性を危険な処理に渡すものを起点に、sink まで手で辿る。
+  - **撃つのは許可済み演習環境で**: 完全に動くチェーンやコマンド列は実環境では撃たず、「到達できること」「復元が起きること」の最小確認に留め、所見は『どの入口が・どの関数で復元し・どのマジックメソッドが発火しうるか』で書く。
+- 出典: [Web Security Academy: Exploiting insecure deserialization](https://portswigger.net/web-security/deserialization/exploiting) / [Keysight (Daniel Timofte): Exploiting PHP Phar Deserialization Part 1 (CVE-2018-19274)](https://www.keysight.com/blogs/tech/nwvs/2020/07/23/exploiting-php-phar-deserialization-vulnerabilities-part-1)
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2026-12-27] [続報] OpenAI、BSD 予想の「強い形」の証明を公開したと主張。過程で新しい数学の理論を 2 つ構築
