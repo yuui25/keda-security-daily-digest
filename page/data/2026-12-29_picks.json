@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["FastAPI 0.170.0", "身に覚えのない変更"],
+  "aisec": ["Umber Finch", "AdalFlow", "Mooncrack"],
+  "sec": ["Ansible Galaxy が侵害", "Cacti 1.2.0", "Apache ActiveMQ Classic", "CISA が KEV に 3 件"],
+  "cve": [],
+  "jp": ["イオンリテール", "イケア・ジャパン", "MM総研の集計"],
+  "jvn": ["91629745"]
+}

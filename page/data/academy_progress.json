@@ -1,600 +1,618 @@
 {
-  "note": "「バグバウンティ・実践」欄 (Web Security Academy の深掘り) の進み具合。使い方は page/INSTRUCTIONS.md の手順 3。",
-  "order": [
-    {
-      "topic": "アクセス制御",
-      "start": "https://portswigger.net/web-security/access-control"
-    },
-    {
-      "topic": "認証",
-      "start": "https://portswigger.net/web-security/authentication"
-    },
-    {
-      "topic": "OAuth 2.0",
-      "start": "https://portswigger.net/web-security/oauth"
-    },
-    {
-      "topic": "JWT",
-      "start": "https://portswigger.net/web-security/jwt"
-    },
-    {
-      "topic": "ビジネスロジック",
-      "start": "https://portswigger.net/web-security/logic-flaws"
-    },
-    {
-      "topic": "競合状態 (Race conditions)",
-      "start": "https://portswigger.net/web-security/race-conditions"
-    },
-    {
-      "topic": "SSRF",
-      "start": "https://portswigger.net/web-security/ssrf"
-    },
-    {
-      "topic": "パストラバーサル",
-      "start": "https://portswigger.net/web-security/file-path-traversal"
-    },
-    {
-      "topic": "ファイルアップロード",
-      "start": "https://portswigger.net/web-security/file-upload"
-    },
-    {
-      "topic": "OS コマンドインジェクション",
-      "start": "https://portswigger.net/web-security/os-command-injection"
-    },
-    {
-      "topic": "SQL インジェクション",
-      "start": "https://portswigger.net/web-security/sql-injection"
-    },
-    {
-      "topic": "NoSQL インジェクション",
-      "start": "https://portswigger.net/web-security/nosql-injection"
-    },
-    {
-      "topic": "XXE",
-      "start": "https://portswigger.net/web-security/xxe"
-    },
-    {
-      "topic": "サーバーサイドテンプレートインジェクション",
-      "start": "https://portswigger.net/web-security/server-side-template-injection"
-    },
-    {
-      "topic": "安全でないデシリアライズ",
-      "start": "https://portswigger.net/web-security/deserialization"
-    },
-    {
-      "topic": "情報の露出",
-      "start": "https://portswigger.net/web-security/information-disclosure"
-    },
-    {
-      "topic": "API のテスト",
-      "start": "https://portswigger.net/web-security/api-testing"
-    },
-    {
-      "topic": "GraphQL",
-      "start": "https://portswigger.net/web-security/graphql"
-    },
-    {
-      "topic": "Host ヘッダー攻撃",
-      "start": "https://portswigger.net/web-security/host-header"
-    },
-    {
-      "topic": "Web キャッシュポイズニング",
-      "start": "https://portswigger.net/web-security/web-cache-poisoning"
-    },
-    {
-      "topic": "Web キャッシュデセプション",
-      "start": "https://portswigger.net/web-security/web-cache-deception"
-    },
-    {
-      "topic": "HTTP リクエストスマグリング",
-      "start": "https://portswigger.net/web-security/request-smuggling"
-    },
-    {
-      "topic": "XSS",
-      "start": "https://portswigger.net/web-security/cross-site-scripting"
-    },
-    {
-      "topic": "CSRF",
-      "start": "https://portswigger.net/web-security/csrf"
-    },
-    {
-      "topic": "CORS",
-      "start": "https://portswigger.net/web-security/cors"
-    },
-    {
-      "topic": "クリックジャッキング",
-      "start": "https://portswigger.net/web-security/clickjacking"
-    },
-    {
-      "topic": "DOM ベースの脆弱性",
-      "start": "https://portswigger.net/web-security/dom-based"
-    },
-    {
-      "topic": "WebSocket",
-      "start": "https://portswigger.net/web-security/websockets"
-    },
-    {
-      "topic": "プロトタイプ汚染",
-      "start": "https://portswigger.net/web-security/prototype-pollution"
-    },
-    {
-      "topic": "Web LLM 攻撃",
-      "start": "https://portswigger.net/web-security/llm-attacks"
-    },
-    {
-      "topic": "基本の技術 (エンコードによる難読化など)",
-      "start": "https://portswigger.net/web-security/essential-skills"
-    }
-  ],
-  "done": [
-    {
-      "date": "2026-11-26",
-      "topic": "アクセス制御",
-      "url": "https://portswigger.net/web-security/access-control",
-      "section": "アクセス制御の 3 分類 / 垂直の権限昇格: 保護されていない機能、パラメータ頼みの制御"
-    },
-    {
-      "date": "2026-11-26",
-      "topic": "アクセス制御",
-      "url": "https://portswigger.net/web-security/access-control",
-      "section": "プラットフォームの設定の誤り (X-Original-URL、メソッド) / URL の照合の食い違い"
-    },
-    {
-      "date": "2026-11-26",
-      "topic": "アクセス制御",
-      "url": "https://portswigger.net/web-security/access-control/idor",
-      "section": "水平の権限昇格、水平から垂直へ / IDOR のページ全体"
-    },
-    {
-      "date": "2026-11-27",
-      "topic": "アクセス制御",
-      "url": "https://portswigger.net/web-security/access-control",
-      "section": "多段の処理での制御の漏れ / Referer による制御 / 場所による制御"
-    },
-    {
-      "date": "2026-11-27",
-      "topic": "アクセス制御",
-      "url": "https://portswigger.net/web-security/access-control/security-models",
-      "section": "防ぎ方 (access-control のページの最後の節) / Access control security models のページ全体。アクセス制御はここまでで完了"
-    },
-    {
-      "date": "2026-11-27",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication",
-      "section": "最初のページ全体 (認証とは、認可との違い、欠陥の生まれ方、影響、下位ページの並び)"
-    },
-    {
-      "date": "2026-11-28",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication/password-based",
-      "section": "総当たり (利用者名・パスワードの推測) / 利用者名の列挙 (ステータス、文言、応答時間)"
-    },
-    {
-      "date": "2026-11-28",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication/password-based",
-      "section": "総当たり対策の欠陥 / アカウントのロック (クレデンシャルスタッフィングを含む) / 利用者ごとの回数制限"
-    },
-    {
-      "date": "2026-11-28",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication/password-based",
-      "section": "HTTP Basic 認証。password-based のページはここまでで完了"
-    },
-    {
-      "date": "2026-11-29",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication/multi-factor",
-      "section": "冒頭 (2FA の考え方、メールのコードは 2 要素にならない) / Two-factor authentication tokens (専用機器・アプリ、SMS、SIM スワップ)"
-    },
-    {
-      "date": "2026-11-29",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication/multi-factor",
-      "section": "Bypassing two-factor authentication (2 段目を飛ばして中のページを直接開く)"
-    },
-    {
-      "date": "2026-11-29",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication/multi-factor",
-      "section": "Flawed two-factor verification logic / Brute-forcing 2FA verification codes。multi-factor のページはここまでで完了"
-    },
-    {
-      "date": "2026-11-30",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication/other-mechanisms",
-      "section": "冒頭 / Keeping users logged in (remember me の cookie の作り方と推測)"
-    },
-    {
-      "date": "2026-11-30",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication/other-mechanisms",
-      "section": "Resetting user passwords (Sending passwords by email / Resetting passwords using a URL)。password reset poisoning は名前だけ (Host ヘッダー攻撃のトピックで扱う)"
-    },
-    {
-      "date": "2026-11-30",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication/other-mechanisms",
-      "section": "Changing user passwords。other-mechanisms のページはここまでで完了"
-    },
-    {
-      "date": "2026-12-01",
-      "topic": "認証",
-      "url": "https://portswigger.net/web-security/authentication/securing",
-      "section": "How to secure your authentication mechanisms のページ全体 (7 つの節)。認証はここまでで完了"
-    },
-    {
-      "date": "2026-12-01",
-      "topic": "OAuth 2.0",
-      "url": "https://portswigger.net/web-security/oauth",
-      "section": "What is OAuth? / How does OAuth 2.0 work? / OAuth authentication / How do OAuth authentication vulnerabilities arise? / Identifying OAuth authentication / Recon"
-    },
-    {
-      "date": "2026-12-01",
-      "topic": "OAuth 2.0",
-      "url": "https://portswigger.net/web-security/oauth/grant-types",
-      "section": "OAuth grant types のページ全体 (scopes / authorization code / implicit)"
-    },
-    {
-      "date": "2026-12-02",
-      "topic": "OAuth 2.0",
-      "url": "https://portswigger.net/web-security/oauth",
-      "section": "Exploiting の冒頭 / Vulnerabilities in the OAuth client application: Improper implementation of the implicit grant type / Flawed CSRF protection (state)"
-    },
-    {
-      "date": "2026-12-02",
-      "topic": "OAuth 2.0",
-      "url": "https://portswigger.net/web-security/oauth",
-      "section": "Leaking authorization codes and access tokens / Flawed redirect_uri validation (前方一致・パーサー差・重複パラメーター・localhost・response_mode)"
-    },
-    {
-      "date": "2026-12-02",
-      "topic": "OAuth 2.0",
-      "url": "https://portswigger.net/web-security/oauth",
-      "section": "Stealing codes and access tokens via a proxy page / Flawed scope validation (authorization code flow / implicit flow)"
-    },
-    {
-      "date": "2026-12-03",
-      "topic": "OAuth 2.0",
-      "url": "https://portswigger.net/web-security/oauth",
-      "section": "Unverified user registration / Extending OAuth with OpenID Connect。あわせて https://portswigger.net/web-security/oauth/openid の前半 (What is OpenID Connect? / How does OpenID Connect work?: roles / claims and scopes / ID token)"
-    },
-    {
-      "date": "2026-12-03",
-      "topic": "OAuth 2.0",
-      "url": "https://portswigger.net/web-security/oauth/openid",
-      "section": "Identifying OpenID Connect / OpenID Connect vulnerabilities (Unprotected dynamic client registration / Allowing authorization requests by reference)"
-    },
-    {
-      "date": "2026-12-03",
-      "topic": "OAuth 2.0",
-      "url": "https://portswigger.net/web-security/oauth/preventing",
-      "section": "How to prevent OAuth authentication vulnerabilities のページ全体 (service providers / client applications)。OAuth 2.0 はここまでで完了"
-    },
-    {
-      "date": "2026-12-04",
-      "topic": "JWT",
-      "url": "https://portswigger.net/web-security/jwt",
-      "section": "トピック先頭: What are JWTs? / JWT format / JWT signature / JWT vs JWS vs JWE / What are JWT attacks? / impact / How do vulnerabilities to JWT attacks arise?"
-    },
-    {
-      "date": "2026-12-04",
-      "topic": "JWT",
-      "url": "https://portswigger.net/web-security/jwt",
-      "section": "Exploiting flawed JWT signature verification (Accepting arbitrary signatures / Accepting tokens with no signature = alg:none)"
-    },
-    {
-      "date": "2026-12-04",
-      "topic": "JWT",
-      "url": "https://portswigger.net/web-security/jwt",
-      "section": "Brute-forcing secret keys / Brute-forcing secret keys using hashcat"
-    },
-    {
-      "date": "2026-12-05",
-      "topic": "JWT",
-      "url": "https://portswigger.net/web-security/jwt",
-      "section": "JWT header parameter injections の冒頭 / Injecting self-signed JWTs via the jwk parameter / via the jku parameter"
-    },
-    {
-      "date": "2026-12-05",
-      "topic": "JWT",
-      "url": "https://portswigger.net/web-security/jwt",
-      "section": "Injecting self-signed JWTs via the kid parameter / Other interesting JWT header parameters (cty・x5c)"
-    },
-    {
-      "date": "2026-12-05",
-      "topic": "JWT",
-      "url": "https://portswigger.net/web-security/jwt/algorithm-confusion",
-      "section": "Algorithm confusion attacks のページ全体 (対称/非対称・なぜ起きるか・攻撃の 4 段階・既存トークンからの公開鍵導出)"
-    },
-    {
-      "date": "2026-12-06",
-      "topic": "JWT",
-      "url": "https://portswigger.net/web-security/jwt",
-      "section": "How to prevent JWT attacks / Additional best practice for JWT handling (ページの最後の 2 節)。JWT はここまでで完了"
-    },
-    {
-      "date": "2026-12-06",
-      "topic": "ビジネスロジック",
-      "url": "https://portswigger.net/web-security/logic-flaws",
-      "section": "最初のページ全体 (What are business logic vulnerabilities? / How do they arise? / impact / examples の案内 / How to prevent)"
-    },
-    {
-      "date": "2026-12-06",
-      "topic": "ビジネスロジック",
-      "url": "https://portswigger.net/web-security/logic-flaws/examples",
-      "section": "Examples のページの冒頭 / Excessive trust in client-side controls / Failing to handle unconventional input"
-    },
-    {
-      "date": "2026-12-07",
-      "topic": "ビジネスロジック",
-      "url": "https://portswigger.net/web-security/logic-flaws/examples",
-      "section": "Making flawed assumptions about user behavior の 3 小節 (Trusted users won't always remain trustworthy / Users won't always supply mandatory input / Users won't always follow the intended sequence)"
-    },
-    {
-      "date": "2026-12-07",
-      "topic": "ビジネスロジック",
-      "url": "https://portswigger.net/web-security/logic-flaws/examples",
-      "section": "Domain-specific flaws"
-    },
-    {
-      "date": "2026-12-07",
-      "topic": "ビジネスロジック",
-      "url": "https://portswigger.net/web-security/logic-flaws/examples",
-      "section": "Providing an encryption oracle / Email address parser discrepancies (ページの最後の 2 節)。ビジネスロジックはここまでで完了"
-    },
-    {
-      "date": "2026-12-08",
-      "topic": "競合状態 (Race conditions)",
-      "url": "https://portswigger.net/web-security/race-conditions",
-      "section": "ページ冒頭 (競合状態とは・race window) / Limit overrun race conditions (クーポン二重適用の例・TOCTOU・ギフト券/評価/残高/CAPTCHA/レート制限の変種)"
-    },
-    {
-      "date": "2026-12-08",
-      "topic": "競合状態 (Race conditions)",
-      "url": "https://portswigger.net/web-security/race-conditions",
-      "section": "Detecting and exploiting limit overrun race conditions with Burp Repeater (並列送信・HTTP/2 単一パケット攻撃・20〜30 件) / with Turbo Intruder (BURP2 エンジン・gate)"
-    },
-    {
-      "date": "2026-12-08",
-      "topic": "競合状態 (Race conditions)",
-      "url": "https://portswigger.net/web-security/race-conditions",
-      "section": "Hidden multi-step sequences (隠れた途中状態・2FA の例) / Methodology (predict / probe / prove)"
-    },
-    {
-      "date": "2026-12-09",
-      "topic": "競合状態 (Race conditions)",
-      "url": "https://portswigger.net/web-security/race-conditions",
-      "section": "Multi-endpoint race conditions / Aligning multi-endpoint race windows / Connection warming / Abusing rate or resource limits"
-    },
-    {
-      "date": "2026-12-09",
-      "topic": "競合状態 (Race conditions)",
-      "url": "https://portswigger.net/web-security/race-conditions",
-      "section": "Single-endpoint race conditions / Session-based locking mechanisms"
-    },
-    {
-      "date": "2026-12-09",
-      "topic": "競合状態 (Race conditions)",
-      "url": "https://portswigger.net/web-security/race-conditions",
-      "section": "Partial construction race conditions / Time-sensitive attacks / How to prevent race condition vulnerabilities。競合状態トピックはここまでで完了"
-    },
-    {
-      "date": "2026-12-10",
-      "topic": "SSRF",
-      "url": "https://portswigger.net/web-security/ssrf",
-      "section": "ページ冒頭 (SSRF とは・影響・信用関係) / SSRF attacks against the server (loopback で localhost/admin に到達・ローカル要求を信用する 3 つの理由)"
-    },
-    {
-      "date": "2026-12-10",
-      "topic": "SSRF",
-      "url": "https://portswigger.net/web-security/ssrf",
-      "section": "SSRF attacks against other back-end systems (私用 IP 192.168.0.68/admin・169.254 のメタデータ・ネットワーク位置だけの防御)"
-    },
-    {
-      "date": "2026-12-10",
-      "topic": "SSRF",
-      "url": "https://portswigger.net/web-security/ssrf",
-      "section": "Circumventing common SSRF defenses (ブラックリスト回避: 2130706433/017700000001/127.1・解決ドメイン・リダイレクト / ホワイトリスト回避: @・#・サブドメイン前置き・二重エンコード / オープンリダイレクト経由)。SSRF の本体ページはここまで"
-    },
-    {
-      "date": "2026-12-11",
-      "topic": "SSRF",
-      "url": "https://portswigger.net/web-security/ssrf/blind",
-      "section": "Blind SSRF: 定義・影響 (一方向性) / 検知 (OAST・Burp Collaborator・DNS のみ着信する現象・Referer 等の注入点)"
-    },
-    {
-      "date": "2026-12-11",
-      "topic": "SSRF",
-      "url": "https://portswigger.net/web-security/ssrf/blind",
-      "section": "Blind SSRF の悪用 (内部 IP 空間の掃き出しと既知脆弱性の連鎖 / 攻撃者サーバーへの誘導によるクライアント側 RCE)"
-    },
-    {
-      "date": "2026-12-11",
-      "topic": "SSRF",
-      "url": "https://portswigger.net/research/introducing-the-url-validation-bypass-cheat-sheet",
-      "section": "URL validation bypass cheat sheet: parser discrepancy・IP 別表記 (8進/16進/DWORD 2130706433/IPv6マップ)・Unicode 正規化・regex アンカー不備。SSRF トピックはここで完了"
-    },
-    {
-      "date": "2026-12-12",
-      "topic": "パストラバーサル",
-      "url": "https://portswigger.net/web-security/file-path-traversal",
-      "section": "What is path traversal? (定義・影響: 任意ファイル読み取り、場合により書き込み) / Reading arbitrary files via path traversal (loadImage?filename= の例・../../../etc/passwd・Windows の ..\\win.ini)"
-    },
-    {
-      "date": "2026-12-12",
-      "topic": "パストラバーサル",
-      "url": "https://portswigger.net/web-security/file-path-traversal",
-      "section": "Common obstacles (前半): 絶対パス /etc/passwd・入れ子 ....// ....\\/ ・URL/二重エンコード %2e%2e%2f / %252e%252e%252f・非標準エンコード %c0%af %ef%bc%8f"
-    },
-    {
-      "date": "2026-12-12",
-      "topic": "パストラバーサル",
-      "url": "https://portswigger.net/web-security/file-path-traversal",
-      "section": "Common obstacles (後半): 先頭パス要求 /var/www/images/../../../etc/passwd・拡張子チェックの null バイト %00.png / How to prevent (許可リスト→連結→正規化後に基点配下か確認、getCanonicalPath)。パストラバーサル本体ページは完了"
-    },
-    {
-      "date": "2026-12-13",
-      "topic": "ファイルアップロード",
-      "url": "https://portswigger.net/web-security/file-upload",
-      "section": "脆弱性とは・影響 (Web シェル→RCE) / Exploiting unrestricted file uploads to deploy a web shell (system($_GET['command']) の 1 行 Web シェル・アップロード後に GET で実行) / Flawed file type validation (multipart の part 単位 Content-Type を信じる) / Preventing file execution in user-accessible directories (保存先が実行可能かが分かれ目)"
-    },
-    {
-      "date": "2026-12-13",
-      "topic": "ファイルアップロード",
-      "url": "https://portswigger.net/web-security/file-upload",
-      "section": "Insufficient blacklisting (.php5/.shtml・.htaccess/web.config による上書き・難読化: 大文字小文字/多重拡張子/末尾ドット空白/URL二重エンコード/セミコロン・null バイト/マルチバイト/非再帰除去) / 中身の検証 (signature FF D8 FF・ExifTool polyglot のすり抜け)"
-    },
-    {
-      "date": "2026-12-13",
-      "topic": "ファイルアップロード",
-      "url": "https://portswigger.net/web-security/file-upload",
-      "section": "競合状態 (本番に書いて検証で消す数 ms の窓・uniqid() 推測・URL 指定アップロード) / RCE 以外 (HTML/SVG のストアド XSS・Office XML の XXE) / PUT でのアップロード (OPTIONS で探す) / How to prevent (許可リスト・名前無害化・検証前に永続化しない・確立したライブラリ)。ファイルアップロード本体ページは完了"
-    },
-    {
-      "date": "2026-12-14",
-      "topic": "OS コマンドインジェクション",
-      "url": "https://portswigger.net/web-security/os-command-injection",
-      "section": "What is OS command injection? (stockreport.pl 381 29 の例・productID に & echo & を注入し 3 コマンド実行) / Executing arbitrary commands / Useful commands (whoami・uname -a / ver・ifconfig / ipconfig /all・netstat -an・ps -ef / tasklist)。実例: a2ps CVE-2026-150712 ($f/$N → popen エスケープ漏れ)"
-    },
-    {
-      "date": "2026-12-14",
-      "topic": "OS コマンドインジェクション",
-      "url": "https://portswigger.net/web-security/os-command-injection",
-      "section": "Blind OS command injection (出力が返らない型・mail の例) / 時間遅延 (& ping -c 10 127.0.0.1 &) / 出力リダイレクト (whoami > /var/www/static/whoami.txt を取得) / OAST (nslookup で DNS 着信・backtick でサブドメインに出力を埋めて持ち出し)。実例: FileRun CVE-2026-14863 (サムネイル生成の blind・$() が exec() で展開・connect-back)"
-    },
-    {
-      "date": "2026-12-14",
-      "topic": "OS コマンドインジェクション",
-      "url": "https://portswigger.net/web-security/os-command-injection",
-      "section": "Ways of injecting OS commands (共通: & && | ||、Unix のみ: ; と改行 0x0a、インライン: backtick と $()、引用符内は先に \" ' で閉じる) / How to prevent (OS コマンドを呼ばない・入力検証/許可リスト・エスケープは非推奨)。実例: FileRun の修正提言 (escapeshellarg/proc_open でシェルを起こさない)・a2ps のエスケープ漏れ。OS コマンドインジェクション本体ページは完了"
-    },
-    {
-      "date": "2026-12-15",
-      "topic": "SQL インジェクション",
-      "url": "https://portswigger.net/web-security/sql-injection",
-      "section": "SQLi とは / 隠れデータの取得 (Gifts'-- で AND released=1 をコメント化) / アプリロジックの破壊 (administrator'-- でログイン回避) / 注入箇所 (WHERE・UPDATE・INSERT の値、テーブル/カラム名、ORDER BY)"
-    },
-    {
-      "date": "2026-12-15",
-      "topic": "SQL インジェクション",
-      "url": "https://portswigger.net/web-security/sql-injection/union-attacks",
-      "section": "UNION attacks 前半: 2 条件 (列数一致・型互換) / 列数の特定 (ORDER BY N-- と UNION SELECT NULL 法) / DB 差 (Oracle は FROM DUAL、MySQL は -- の後ろに空白)"
-    },
-    {
-      "date": "2026-12-15",
-      "topic": "SQL インジェクション",
-      "url": "https://portswigger.net/web-security/sql-injection/union-attacks",
-      "section": "UNION attacks 後半: 文字列を返す列の特定 ('a' を各列位置に置く) / 別テーブル取得 (UNION SELECT username,password FROM users) / 1 列に複数値 (Oracle || で連結)"
-    },
-    {
-      "date": "2026-12-16",
-      "topic": "SQL インジェクション",
-      "url": "https://portswigger.net/web-security/sql-injection/examining-the-database",
-      "section": "DB の種類とバージョンの特定 (MS/MySQL は @@version、Oracle は SELECT * FROM v$version、PostgreSQL は version()。UNION SELECT @@version の例)"
-    },
-    {
-      "date": "2026-12-16",
-      "topic": "SQL インジェクション",
-      "url": "https://portswigger.net/web-security/sql-injection/examining-the-database",
-      "section": "DB の中身の列挙 (非 Oracle は information_schema.tables / information_schema.columns WHERE table_name=..、Oracle は all_tables / all_tab_columns)。実例: JoomSport CVE-2026-42647 (sortf の ORDER BY、認証なし time-based blind、全 DB 抽出)"
-    },
-    {
-      "date": "2026-12-16",
-      "topic": "SQL インジェクション",
-      "url": "https://portswigger.net/web-security/sql-injection/blind",
-      "section": "Blind SQLi の入口: 定義 (結果もエラーも出ない、UNION は効かない) / 条件分岐のブーリアン推測 (AND '1'='1 vs '1'='2、SUBSTRING/SUBSTR で 1 文字ずつ) / 条件付きエラー (CASE WHEN ... THEN 1/0) / 可視エラーと CAST。実例: 同 JoomSport (SLEEP 由来の応答時間だけが観測点、ログに残らない)"
-    },
-    {
-      "date": "2026-12-17",
-      "topic": "SQL インジェクション",
-      "url": "https://portswigger.net/web-security/sql-injection/blind",
-      "section": "時間遅延 (Exploiting blind SQLi by triggering time delays)。同期処理ゆえ条件が真のとき IF+遅延で応答が遅れる。MSSQL WAITFOR DELAY '0:0:10'、cheat sheet で Oracle dbms_pipe.receive_message / PostgreSQL pg_sleep / MySQL SLEEP。SUBSTRING で 1 文字ずつ。実例: ITFlow CVE-2026-54597 (expires が MySQL INTERVAL の数値文脈、mysqli_real_escape_string は無力、SLEEP で約2秒遅延を確認、High/8.3)"
-    },
-    {
-      "date": "2026-12-17",
-      "topic": "SQL インジェクション",
-      "url": "https://portswigger.net/web-security/sql-injection/blind",
-      "section": "帯域外/OAST (out-of-band)。非同期処理で結果・エラー・時間が出ない型は外向き通信で読む。DNS が最有力。MSSQL exec master..xp_dirtree '//sub/a'、cheat sheet で Oracle UTL_INADDR/EXTRACTVALUE・PostgreSQL copy..to program nslookup・MySQL(Win) LOAD_FILE。値はサブドメインに連結。Collaborator は Pro 専用。実例: NetSPI の DNS egress (MSSQL xp_dirtree で DB_NAME/@@SERVERNAME/@@VERSION をラベルに載せ 1 回で抜く、RFC1035 63文字/英数ハイフン制約を REPLACE/SUBSTRING で回避)"
-    },
-    {
-      "date": "2026-12-17",
-      "topic": "SQL インジェクション",
-      "url": "https://portswigger.net/web-security/sql-injection/blind",
-      "section": "防御 (How to prevent blind SQLi) + cheat sheet の DB 別構文整理。防ぎ方は通常 SQLi と同じ=パラメータ化。エスケープはクォート文脈のみ・数値/識別子文脈は素通り (ITFlow INTERVAL)。ORDER BY 列名・INTERVAL・テーブル/列名はバインド不可→allowlist。実例: ITFlow 修正 (commit 63d8691) は expires を厳密整数化+単位をコード固定。SQL インジェクション本体ページ (blind 含む) 完了。次トピックは NoSQL インジェクション"
-    },
-    {
-      "date": "2026-12-25",
-      "topic": "NoSQL インジェクション",
-      "url": "https://portswigger.net/web-security/nosql-injection",
-      "section": "概要と構文注入 (NoSQL syntax injection)。構文注入とオペレータ注入の 2 種、MongoDB が主対象。検出はファジング (fuzz 文字列 '\"`{ ;$Foo} $Foo \\xYZ、単体 ')、'||'1'=='1 で常に真=全件、%00 で後続切り捨て、$where/mapReduce() で JS。実例: Rocket.Chat 3.12.1 users.list の top-level $where エラーベース漏えい (throw this.secret で管理者のメール/ハッシュ/2FA をエラー本文に、SonarSource/CVE-2021-22911 連鎖)"
-    },
-    {
-      "date": "2026-12-25",
-      "topic": "NoSQL インジェクション",
-      "url": "https://portswigger.net/web-security/nosql-injection",
-      "section": "オペレータ注入 (NoSQL operator injection)。文字列をオブジェクトに: {username:{$ne:invalid}}。演算子 $ne/$in/$regex/$where、URL は param[$ne]=x、GET→POST+application/json (Content Type Converter)、ログイン回避 {$ne}/{$in:[admin,...]}。実例: Rocket.Chat getPasswordPolicy (CVE-2021-22911) 未認証で params.token をオブジェクト化 {$regex:'^A'} 真偽オラクル→リセットトークン復元→ATO"
-    },
-    {
-      "date": "2026-12-25",
-      "topic": "NoSQL インジェクション",
-      "url": "https://portswigger.net/web-security/nosql-injection",
-      "section": "データ抽出とブラインド (Extracting data / Timing based injection)。$regex ^a.* で前方一致復元、$where で this.password[0] 1文字ずつ・Object.keys(this) でフィールド名列挙、時間ベース {$where:sleep(5000)} と条件付き遅延。実例: Mongoose CVE-2024-53900/CVE-2025-23061 (OPSWAT/SecurityWeek) $where を sift に渡しローカル JS 実行→RCE、$or 配列に入れ子で top-level チェック回避、8.9.5 で修正。NoSQL injection ページ完了"
-    },
-    {
-      "date": "2026-12-26",
-      "topic": "XXE",
-      "url": "https://portswigger.net/web-security/xxe",
-      "section": "XXE の基礎と種類、ファイル取得型。実体は DOCTYPE 内の DTD で宣言 (<!ENTITY ...>、本文で &名前;)、SYSTEM を付けると外部から読み (file:// / http://)。種類=ファイル取得・SSRF・blind OOB・エラー経由。ファイル取得は SYSTEM \"file:///etc/passwd\" の外部実体を定義し、応答に反射される値 (例 productId) の位置で &xxe; 参照。実例: キーエンス Safety Device Configurator CVE-2026-156479 (本日の日報 JVN、細工した設定ファイルを開く XXE で情報漏えい、CWE-611、ローカル要操作、CVSS5.5)"
-    },
-    {
-      "date": "2026-12-26",
-      "topic": "XXE",
-      "url": "https://portswigger.net/web-security/xxe",
-      "section": "SSRF 型とファイルアップロード経由・Content-Type すり替え・XInclude。SYSTEM に内部 URL を指すと XXE 起点の SSRF。入口は明示 XML だけでなく Content-Type: text/xml すり替え、SVG/DOCX 等 XML 内包ファイルのサーバー側変換、DOCTYPE 不可時は XInclude (xmlns:xi / xi:include href=file://)。実例: svglib ≤0.9.3 CVE-2020-10799 (OPSWAT、SVG→PNG 変換時に lxml の resolve_entities 既定 True で外部実体解決、読んだ内容が出力画像に描画。ペイロードは記事内で画像のみ=手口レベルで記載)"
-    },
-    {
-      "date": "2026-12-26",
-      "topic": "XXE",
-      "url": "https://portswigger.net/web-security/xxe/blind",
-      "section": "ブラインド XXE。値が応答に返らない型。OAST で検出 (外部実体を自前ドメインに向け DNS/HTTP 着信)、一般実体が弾かれたらパラメータ実体 (<!ENTITY % 名 SYSTEM ...>、%名;)。帯域外 exfil=外部 DTD に %file/%eval/%exfiltrate を重ねファイル内容を自前 URL のクエリに連結 (改行は FTP か 1 行ファイルで回避)。エラー経由=存在しないパスに連結し FileNotFound 本文に載せる。egress 無しは既存 local DTD (/usr/share/yelp/dtd/docbookx.dtd の custom_entity 再定義) を流用。実例: SharePoint CVE-2024-30043 (ZDI/Bazydło、XmlTextReader が DtdProcessing.Prohibit でもリゾルバがパラメータ実体を禁止チェックより先に解決し OOB 発火、file://localhost\\c$ の URL 解釈差で XmlSecureResolver のホスト制限回避、win.ini 読み出し)。XXE ページ (本体・blind) 完了。次トピックは order の『サーバーサイドテンプレートインジェクション』(SSTI)"
-    },
-    {
-      "date": "2026-12-27",
-      "topic": "サーバーサイドテンプレートインジェクション",
-      "url": "https://portswigger.net/web-security/server-side-template-injection",
-      "section": "SSTI とは・発生原因・影響。エンジンは固定テンプレ+可変データを合成。入力をデータとして渡せば安全 (Twig render(\"Dear {first_name}\", {first_name:...}))、テンプレ文字列に連結すると危険 (render(\"Dear \".$_GET['name']) → ?name={{7*7}} が評価)。編集者に独自テンプレを許す設計もリスク。影響はエンジン依存で多くは RCE=バックエンド完全制御・踏み台、非 RCE でも任意ファイル読取り。実例: imperia CMS SiteActive <=11.5.4 CVE-2026-110355 (本日の日報、CVSS9.8、未認証 /cgi-bin/site_active.pl の TEMPLATE が include ラッパー脱出で SSTI→PHPExec 変換器で RCE、11.8.0 修正)"
-    },
-    {
-      "date": "2026-12-27",
-      "topic": "サーバーサイドテンプレートインジェクション",
-      "url": "https://portswigger.net/web-security/server-side-template-injection",
-      "section": "検出 (Detect) と エンジン特定 (Identify)。ファジング ${{<%[%'\"}}%\\ で例外→式解釈の疑い。plaintext context=反映値に数式 ?username=${7*7}→Hello 49 が PoC (XSS と誤認注意)。code context=式の中に入力 render(\"Hello {{\"+greeting+\"}}\") で ?greeting=data.username→Hello Carlos、まず data.username<tag> で直 XSS 無しを確認し data.username}}<tag> で式を抜けて描画されれば SSTI。特定は無効式のエラー (<%=foobar%>→ERB NameError)、{{7*'7'}} は Twig 49/Jinja2 7777777。実例: gauravnarwani 2019 (登録 username は文字列、再発行メールに差し込まれ評価、username/email 同値で発火、{{7*7}}→49・{{7*'7'}}→7777777 で Jinja2、$1200)"
-    },
-    {
-      "date": "2026-12-27",
-      "topic": "サーバーサイドテンプレートインジェクション",
-      "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting",
-      "section": "悪用 (Exploiting)。まず公式ドキュメントを読む (ネイティブコードブロック=Mako の Python ブロック等が早い、Security 節/危険組み込みの警告は監査チートシート)。環境探索=self/environment オブジェクト (名前空間)、Java 系は静的型アクセス T(...) で java.lang.System 等の env 列挙。カスタム攻撃=オブジェクトチェーン (Velocity ClassTool が $class、inspect()・type で任意クラス到達)。開発者定義の独自オブジェクトが最も非文書化=弱点。サンドボックスは回避されやすく RCE 不可でもパストラバーサルで機密読取り。実例: YesWeHack Brumens 2025 (Jinja2 self→__init__.__globals__、FreeMarker lower_abc/?new()、Twig 自動エスケープが障壁、完全ペイロードは割愛)。SSTI 本体・exploiting 読了。次トピックは order の『安全でないデシリアライズ』"
-    },
-    {
-      "date": "2026-12-28",
-      "topic": "安全でないデシリアライズ",
-      "url": "https://portswigger.net/web-security/deserialization",
-      "section": "本体 (シリアライズとは / 発生原因 / 影響)。状態=属性と値をバイト列/文字列に落とす→復元。危険は user 制御データの復元。期待型と違っても任意クラスがインスタンス化=object injection、復元途中に発火し強い型付けでも成立。後段検証は遅く不十分、バイナリも安全でない、依存ツリーの大量クラスで source→sink 連鎖。影響は多くが RCE、他に権限昇格/任意ファイル/DoS。実例: Laravel 8.0 hidden field serialized_data を unserialize()、PHPGGC Laravel/RCE7 の PendingBroadcast::__destruct 起点で system() 実行 (zenn shira79)"
-    },
-    {
-      "date": "2026-12-28",
-      "topic": "安全でないデシリアライズ",
-      "url": "https://portswigger.net/web-security/deserialization/exploiting",
-      "section": "Exploiting 前半 (形式の見分け方・属性書換え・型の混同)。PHP O:4:\"User\": / s: b: 型ラベル+長さ、serialize()/unserialize()。Java バイナリ先頭 ac ed (base64 rO0)、java.io.Serializable、readObject()。属性書換え=isAdmin を true (整合性チェック無しの認可依存時のみ)。型の混同=PHP 緩い比較 ==、PHP7 以前は先頭数字→数値/非数値→0、PHP8 は false (数値文字列 \"5\"==5 は真)、型変えたら型ラベル/長さも直す、Hackvertor。実例: CMS Made Simple 認証バイパス (Invicti/Morgenroth) cookie=base64+str_rot13 の復元、cksum を TRUE・uid を整数1 で TRUE==非空文字列=真、管理画面侵入。通常リクエストでは型を送れず復元経由だから成立"
-    },
-    {
-      "date": "2026-12-28",
-      "topic": "安全でないデシリアライズ",
-      "url": "https://portswigger.net/web-security/deserialization/exploiting",
-      "section": "Exploiting 後半 (マジックメソッド・ガジェットチェーン・既製ツール・PHAR)。PHP __wakeup()(復元時)/__destruct()(終了時)、Java ObjectInputStream.readObject() と private readObject()。gadget chain=kick-off(復元時のマジックメソッド)→sink gadget、コードは全てサイト側、共通ライブラリ由来は横展開。ysoserial(Java16+ は --add-opens 要)、検出用 URLDNS(ライブラリ非依存で DNS)/JRMPClient(生IP TCP で盲検)、PHP は PHPGGC。カスタム=公開 exploit 移植か source から kick-off 追跡。PHAR=unserialize なしでも phar:// への file_exists 等で暗黙復元、拡張子見ず polyglot 可。実例: phpBB 3.2.3 CVE-2018-19274 PHAR→RCE (Keysight)。デシリアライズ本体・exploiting 読了"
-    }
-  ],
-  "next": "安全でないデシリアライズの本体ページと exploiting ページ (形式の見分け方・属性書換え・型の混同・マジックメソッド・ガジェットチェーン・ysoserial/PHPGGC・カスタムチェーン・PHAR) を読了。次トピックは order の『情報の露出』(https://portswigger.net/web-security/information-disclosure)。続き 3 件は情報露出ページの頭から: (1) 情報の露出とは・よくある出どころ (エラー/デバッグ/バックアップ/robots やディレクトリ一覧/version 文字列)、(2) どう見つけるか (ファジング・Burp のエンジニアリング・差分・コメント/JS の精査)、(3) ありがちな原因 (詳細エラーの本番露出・デバッグページ・ユーザー列挙につながる応答差) と防ぎ方。実例は読めた情報露出の報告/CVE を探す。本文を読めなければ実例欄は省く。"
+ "note": "「バグバウンティ・実践」欄 (Web Security Academy の深掘り) の進み具合。使い方は page/INSTRUCTIONS.md の手順 3。",
+ "order": [
+  {
+   "topic": "アクセス制御",
+   "start": "https://portswigger.net/web-security/access-control"
+  },
+  {
+   "topic": "認証",
+   "start": "https://portswigger.net/web-security/authentication"
+  },
+  {
+   "topic": "OAuth 2.0",
+   "start": "https://portswigger.net/web-security/oauth"
+  },
+  {
+   "topic": "JWT",
+   "start": "https://portswigger.net/web-security/jwt"
+  },
+  {
+   "topic": "ビジネスロジック",
+   "start": "https://portswigger.net/web-security/logic-flaws"
+  },
+  {
+   "topic": "競合状態 (Race conditions)",
+   "start": "https://portswigger.net/web-security/race-conditions"
+  },
+  {
+   "topic": "SSRF",
+   "start": "https://portswigger.net/web-security/ssrf"
+  },
+  {
+   "topic": "パストラバーサル",
+   "start": "https://portswigger.net/web-security/file-path-traversal"
+  },
+  {
+   "topic": "ファイルアップロード",
+   "start": "https://portswigger.net/web-security/file-upload"
+  },
+  {
+   "topic": "OS コマンドインジェクション",
+   "start": "https://portswigger.net/web-security/os-command-injection"
+  },
+  {
+   "topic": "SQL インジェクション",
+   "start": "https://portswigger.net/web-security/sql-injection"
+  },
+  {
+   "topic": "NoSQL インジェクション",
+   "start": "https://portswigger.net/web-security/nosql-injection"
+  },
+  {
+   "topic": "XXE",
+   "start": "https://portswigger.net/web-security/xxe"
+  },
+  {
+   "topic": "サーバーサイドテンプレートインジェクション",
+   "start": "https://portswigger.net/web-security/server-side-template-injection"
+  },
+  {
+   "topic": "安全でないデシリアライズ",
+   "start": "https://portswigger.net/web-security/deserialization"
+  },
+  {
+   "topic": "情報の露出",
+   "start": "https://portswigger.net/web-security/information-disclosure"
+  },
+  {
+   "topic": "API のテスト",
+   "start": "https://portswigger.net/web-security/api-testing"
+  },
+  {
+   "topic": "GraphQL",
+   "start": "https://portswigger.net/web-security/graphql"
+  },
+  {
+   "topic": "Host ヘッダー攻撃",
+   "start": "https://portswigger.net/web-security/host-header"
+  },
+  {
+   "topic": "Web キャッシュポイズニング",
+   "start": "https://portswigger.net/web-security/web-cache-poisoning"
+  },
+  {
+   "topic": "Web キャッシュデセプション",
+   "start": "https://portswigger.net/web-security/web-cache-deception"
+  },
+  {
+   "topic": "HTTP リクエストスマグリング",
+   "start": "https://portswigger.net/web-security/request-smuggling"
+  },
+  {
+   "topic": "XSS",
+   "start": "https://portswigger.net/web-security/cross-site-scripting"
+  },
+  {
+   "topic": "CSRF",
+   "start": "https://portswigger.net/web-security/csrf"
+  },
+  {
+   "topic": "CORS",
+   "start": "https://portswigger.net/web-security/cors"
+  },
+  {
+   "topic": "クリックジャッキング",
+   "start": "https://portswigger.net/web-security/clickjacking"
+  },
+  {
+   "topic": "DOM ベースの脆弱性",
+   "start": "https://portswigger.net/web-security/dom-based"
+  },
+  {
+   "topic": "WebSocket",
+   "start": "https://portswigger.net/web-security/websockets"
+  },
+  {
+   "topic": "プロトタイプ汚染",
+   "start": "https://portswigger.net/web-security/prototype-pollution"
+  },
+  {
+   "topic": "Web LLM 攻撃",
+   "start": "https://portswigger.net/web-security/llm-attacks"
+  },
+  {
+   "topic": "基本の技術 (エンコードによる難読化など)",
+   "start": "https://portswigger.net/web-security/essential-skills"
+  }
+ ],
+ "done": [
+  {
+   "date": "2026-11-26",
+   "topic": "アクセス制御",
+   "url": "https://portswigger.net/web-security/access-control",
+   "section": "アクセス制御の 3 分類 / 垂直の権限昇格: 保護されていない機能、パラメータ頼みの制御"
+  },
+  {
+   "date": "2026-11-26",
+   "topic": "アクセス制御",
+   "url": "https://portswigger.net/web-security/access-control",
+   "section": "プラットフォームの設定の誤り (X-Original-URL、メソッド) / URL の照合の食い違い"
+  },
+  {
+   "date": "2026-11-26",
+   "topic": "アクセス制御",
+   "url": "https://portswigger.net/web-security/access-control/idor",
+   "section": "水平の権限昇格、水平から垂直へ / IDOR のページ全体"
+  },
+  {
+   "date": "2026-11-27",
+   "topic": "アクセス制御",
+   "url": "https://portswigger.net/web-security/access-control",
+   "section": "多段の処理での制御の漏れ / Referer による制御 / 場所による制御"
+  },
+  {
+   "date": "2026-11-27",
+   "topic": "アクセス制御",
+   "url": "https://portswigger.net/web-security/access-control/security-models",
+   "section": "防ぎ方 (access-control のページの最後の節) / Access control security models のページ全体。アクセス制御はここまでで完了"
+  },
+  {
+   "date": "2026-11-27",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication",
+   "section": "最初のページ全体 (認証とは、認可との違い、欠陥の生まれ方、影響、下位ページの並び)"
+  },
+  {
+   "date": "2026-11-28",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication/password-based",
+   "section": "総当たり (利用者名・パスワードの推測) / 利用者名の列挙 (ステータス、文言、応答時間)"
+  },
+  {
+   "date": "2026-11-28",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication/password-based",
+   "section": "総当たり対策の欠陥 / アカウントのロック (クレデンシャルスタッフィングを含む) / 利用者ごとの回数制限"
+  },
+  {
+   "date": "2026-11-28",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication/password-based",
+   "section": "HTTP Basic 認証。password-based のページはここまでで完了"
+  },
+  {
+   "date": "2026-11-29",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication/multi-factor",
+   "section": "冒頭 (2FA の考え方、メールのコードは 2 要素にならない) / Two-factor authentication tokens (専用機器・アプリ、SMS、SIM スワップ)"
+  },
+  {
+   "date": "2026-11-29",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication/multi-factor",
+   "section": "Bypassing two-factor authentication (2 段目を飛ばして中のページを直接開く)"
+  },
+  {
+   "date": "2026-11-29",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication/multi-factor",
+   "section": "Flawed two-factor verification logic / Brute-forcing 2FA verification codes。multi-factor のページはここまでで完了"
+  },
+  {
+   "date": "2026-11-30",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication/other-mechanisms",
+   "section": "冒頭 / Keeping users logged in (remember me の cookie の作り方と推測)"
+  },
+  {
+   "date": "2026-11-30",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication/other-mechanisms",
+   "section": "Resetting user passwords (Sending passwords by email / Resetting passwords using a URL)。password reset poisoning は名前だけ (Host ヘッダー攻撃のトピックで扱う)"
+  },
+  {
+   "date": "2026-11-30",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication/other-mechanisms",
+   "section": "Changing user passwords。other-mechanisms のページはここまでで完了"
+  },
+  {
+   "date": "2026-12-01",
+   "topic": "認証",
+   "url": "https://portswigger.net/web-security/authentication/securing",
+   "section": "How to secure your authentication mechanisms のページ全体 (7 つの節)。認証はここまでで完了"
+  },
+  {
+   "date": "2026-12-01",
+   "topic": "OAuth 2.0",
+   "url": "https://portswigger.net/web-security/oauth",
+   "section": "What is OAuth? / How does OAuth 2.0 work? / OAuth authentication / How do OAuth authentication vulnerabilities arise? / Identifying OAuth authentication / Recon"
+  },
+  {
+   "date": "2026-12-01",
+   "topic": "OAuth 2.0",
+   "url": "https://portswigger.net/web-security/oauth/grant-types",
+   "section": "OAuth grant types のページ全体 (scopes / authorization code / implicit)"
+  },
+  {
+   "date": "2026-12-02",
+   "topic": "OAuth 2.0",
+   "url": "https://portswigger.net/web-security/oauth",
+   "section": "Exploiting の冒頭 / Vulnerabilities in the OAuth client application: Improper implementation of the implicit grant type / Flawed CSRF protection (state)"
+  },
+  {
+   "date": "2026-12-02",
+   "topic": "OAuth 2.0",
+   "url": "https://portswigger.net/web-security/oauth",
+   "section": "Leaking authorization codes and access tokens / Flawed redirect_uri validation (前方一致・パーサー差・重複パラメーター・localhost・response_mode)"
+  },
+  {
+   "date": "2026-12-02",
+   "topic": "OAuth 2.0",
+   "url": "https://portswigger.net/web-security/oauth",
+   "section": "Stealing codes and access tokens via a proxy page / Flawed scope validation (authorization code flow / implicit flow)"
+  },
+  {
+   "date": "2026-12-03",
+   "topic": "OAuth 2.0",
+   "url": "https://portswigger.net/web-security/oauth",
+   "section": "Unverified user registration / Extending OAuth with OpenID Connect。あわせて https://portswigger.net/web-security/oauth/openid の前半 (What is OpenID Connect? / How does OpenID Connect work?: roles / claims and scopes / ID token)"
+  },
+  {
+   "date": "2026-12-03",
+   "topic": "OAuth 2.0",
+   "url": "https://portswigger.net/web-security/oauth/openid",
+   "section": "Identifying OpenID Connect / OpenID Connect vulnerabilities (Unprotected dynamic client registration / Allowing authorization requests by reference)"
+  },
+  {
+   "date": "2026-12-03",
+   "topic": "OAuth 2.0",
+   "url": "https://portswigger.net/web-security/oauth/preventing",
+   "section": "How to prevent OAuth authentication vulnerabilities のページ全体 (service providers / client applications)。OAuth 2.0 はここまでで完了"
+  },
+  {
+   "date": "2026-12-04",
+   "topic": "JWT",
+   "url": "https://portswigger.net/web-security/jwt",
+   "section": "トピック先頭: What are JWTs? / JWT format / JWT signature / JWT vs JWS vs JWE / What are JWT attacks? / impact / How do vulnerabilities to JWT attacks arise?"
+  },
+  {
+   "date": "2026-12-04",
+   "topic": "JWT",
+   "url": "https://portswigger.net/web-security/jwt",
+   "section": "Exploiting flawed JWT signature verification (Accepting arbitrary signatures / Accepting tokens with no signature = alg:none)"
+  },
+  {
+   "date": "2026-12-04",
+   "topic": "JWT",
+   "url": "https://portswigger.net/web-security/jwt",
+   "section": "Brute-forcing secret keys / Brute-forcing secret keys using hashcat"
+  },
+  {
+   "date": "2026-12-05",
+   "topic": "JWT",
+   "url": "https://portswigger.net/web-security/jwt",
+   "section": "JWT header parameter injections の冒頭 / Injecting self-signed JWTs via the jwk parameter / via the jku parameter"
+  },
+  {
+   "date": "2026-12-05",
+   "topic": "JWT",
+   "url": "https://portswigger.net/web-security/jwt",
+   "section": "Injecting self-signed JWTs via the kid parameter / Other interesting JWT header parameters (cty・x5c)"
+  },
+  {
+   "date": "2026-12-05",
+   "topic": "JWT",
+   "url": "https://portswigger.net/web-security/jwt/algorithm-confusion",
+   "section": "Algorithm confusion attacks のページ全体 (対称/非対称・なぜ起きるか・攻撃の 4 段階・既存トークンからの公開鍵導出)"
+  },
+  {
+   "date": "2026-12-06",
+   "topic": "JWT",
+   "url": "https://portswigger.net/web-security/jwt",
+   "section": "How to prevent JWT attacks / Additional best practice for JWT handling (ページの最後の 2 節)。JWT はここまでで完了"
+  },
+  {
+   "date": "2026-12-06",
+   "topic": "ビジネスロジック",
+   "url": "https://portswigger.net/web-security/logic-flaws",
+   "section": "最初のページ全体 (What are business logic vulnerabilities? / How do they arise? / impact / examples の案内 / How to prevent)"
+  },
+  {
+   "date": "2026-12-06",
+   "topic": "ビジネスロジック",
+   "url": "https://portswigger.net/web-security/logic-flaws/examples",
+   "section": "Examples のページの冒頭 / Excessive trust in client-side controls / Failing to handle unconventional input"
+  },
+  {
+   "date": "2026-12-07",
+   "topic": "ビジネスロジック",
+   "url": "https://portswigger.net/web-security/logic-flaws/examples",
+   "section": "Making flawed assumptions about user behavior の 3 小節 (Trusted users won't always remain trustworthy / Users won't always supply mandatory input / Users won't always follow the intended sequence)"
+  },
+  {
+   "date": "2026-12-07",
+   "topic": "ビジネスロジック",
+   "url": "https://portswigger.net/web-security/logic-flaws/examples",
+   "section": "Domain-specific flaws"
+  },
+  {
+   "date": "2026-12-07",
+   "topic": "ビジネスロジック",
+   "url": "https://portswigger.net/web-security/logic-flaws/examples",
+   "section": "Providing an encryption oracle / Email address parser discrepancies (ページの最後の 2 節)。ビジネスロジックはここまでで完了"
+  },
+  {
+   "date": "2026-12-08",
+   "topic": "競合状態 (Race conditions)",
+   "url": "https://portswigger.net/web-security/race-conditions",
+   "section": "ページ冒頭 (競合状態とは・race window) / Limit overrun race conditions (クーポン二重適用の例・TOCTOU・ギフト券/評価/残高/CAPTCHA/レート制限の変種)"
+  },
+  {
+   "date": "2026-12-08",
+   "topic": "競合状態 (Race conditions)",
+   "url": "https://portswigger.net/web-security/race-conditions",
+   "section": "Detecting and exploiting limit overrun race conditions with Burp Repeater (並列送信・HTTP/2 単一パケット攻撃・20〜30 件) / with Turbo Intruder (BURP2 エンジン・gate)"
+  },
+  {
+   "date": "2026-12-08",
+   "topic": "競合状態 (Race conditions)",
+   "url": "https://portswigger.net/web-security/race-conditions",
+   "section": "Hidden multi-step sequences (隠れた途中状態・2FA の例) / Methodology (predict / probe / prove)"
+  },
+  {
+   "date": "2026-12-09",
+   "topic": "競合状態 (Race conditions)",
+   "url": "https://portswigger.net/web-security/race-conditions",
+   "section": "Multi-endpoint race conditions / Aligning multi-endpoint race windows / Connection warming / Abusing rate or resource limits"
+  },
+  {
+   "date": "2026-12-09",
+   "topic": "競合状態 (Race conditions)",
+   "url": "https://portswigger.net/web-security/race-conditions",
+   "section": "Single-endpoint race conditions / Session-based locking mechanisms"
+  },
+  {
+   "date": "2026-12-09",
+   "topic": "競合状態 (Race conditions)",
+   "url": "https://portswigger.net/web-security/race-conditions",
+   "section": "Partial construction race conditions / Time-sensitive attacks / How to prevent race condition vulnerabilities。競合状態トピックはここまでで完了"
+  },
+  {
+   "date": "2026-12-10",
+   "topic": "SSRF",
+   "url": "https://portswigger.net/web-security/ssrf",
+   "section": "ページ冒頭 (SSRF とは・影響・信用関係) / SSRF attacks against the server (loopback で localhost/admin に到達・ローカル要求を信用する 3 つの理由)"
+  },
+  {
+   "date": "2026-12-10",
+   "topic": "SSRF",
+   "url": "https://portswigger.net/web-security/ssrf",
+   "section": "SSRF attacks against other back-end systems (私用 IP 192.168.0.68/admin・169.254 のメタデータ・ネットワーク位置だけの防御)"
+  },
+  {
+   "date": "2026-12-10",
+   "topic": "SSRF",
+   "url": "https://portswigger.net/web-security/ssrf",
+   "section": "Circumventing common SSRF defenses (ブラックリスト回避: 2130706433/017700000001/127.1・解決ドメイン・リダイレクト / ホワイトリスト回避: @・#・サブドメイン前置き・二重エンコード / オープンリダイレクト経由)。SSRF の本体ページはここまで"
+  },
+  {
+   "date": "2026-12-11",
+   "topic": "SSRF",
+   "url": "https://portswigger.net/web-security/ssrf/blind",
+   "section": "Blind SSRF: 定義・影響 (一方向性) / 検知 (OAST・Burp Collaborator・DNS のみ着信する現象・Referer 等の注入点)"
+  },
+  {
+   "date": "2026-12-11",
+   "topic": "SSRF",
+   "url": "https://portswigger.net/web-security/ssrf/blind",
+   "section": "Blind SSRF の悪用 (内部 IP 空間の掃き出しと既知脆弱性の連鎖 / 攻撃者サーバーへの誘導によるクライアント側 RCE)"
+  },
+  {
+   "date": "2026-12-11",
+   "topic": "SSRF",
+   "url": "https://portswigger.net/research/introducing-the-url-validation-bypass-cheat-sheet",
+   "section": "URL validation bypass cheat sheet: parser discrepancy・IP 別表記 (8進/16進/DWORD 2130706433/IPv6マップ)・Unicode 正規化・regex アンカー不備。SSRF トピックはここで完了"
+  },
+  {
+   "date": "2026-12-12",
+   "topic": "パストラバーサル",
+   "url": "https://portswigger.net/web-security/file-path-traversal",
+   "section": "What is path traversal? (定義・影響: 任意ファイル読み取り、場合により書き込み) / Reading arbitrary files via path traversal (loadImage?filename= の例・../../../etc/passwd・Windows の ..\\win.ini)"
+  },
+  {
+   "date": "2026-12-12",
+   "topic": "パストラバーサル",
+   "url": "https://portswigger.net/web-security/file-path-traversal",
+   "section": "Common obstacles (前半): 絶対パス /etc/passwd・入れ子 ....// ....\\/ ・URL/二重エンコード %2e%2e%2f / %252e%252e%252f・非標準エンコード %c0%af %ef%bc%8f"
+  },
+  {
+   "date": "2026-12-12",
+   "topic": "パストラバーサル",
+   "url": "https://portswigger.net/web-security/file-path-traversal",
+   "section": "Common obstacles (後半): 先頭パス要求 /var/www/images/../../../etc/passwd・拡張子チェックの null バイト %00.png / How to prevent (許可リスト→連結→正規化後に基点配下か確認、getCanonicalPath)。パストラバーサル本体ページは完了"
+  },
+  {
+   "date": "2026-12-13",
+   "topic": "ファイルアップロード",
+   "url": "https://portswigger.net/web-security/file-upload",
+   "section": "脆弱性とは・影響 (Web シェル→RCE) / Exploiting unrestricted file uploads to deploy a web shell (system($_GET['command']) の 1 行 Web シェル・アップロード後に GET で実行) / Flawed file type validation (multipart の part 単位 Content-Type を信じる) / Preventing file execution in user-accessible directories (保存先が実行可能かが分かれ目)"
+  },
+  {
+   "date": "2026-12-13",
+   "topic": "ファイルアップロード",
+   "url": "https://portswigger.net/web-security/file-upload",
+   "section": "Insufficient blacklisting (.php5/.shtml・.htaccess/web.config による上書き・難読化: 大文字小文字/多重拡張子/末尾ドット空白/URL二重エンコード/セミコロン・null バイト/マルチバイト/非再帰除去) / 中身の検証 (signature FF D8 FF・ExifTool polyglot のすり抜け)"
+  },
+  {
+   "date": "2026-12-13",
+   "topic": "ファイルアップロード",
+   "url": "https://portswigger.net/web-security/file-upload",
+   "section": "競合状態 (本番に書いて検証で消す数 ms の窓・uniqid() 推測・URL 指定アップロード) / RCE 以外 (HTML/SVG のストアド XSS・Office XML の XXE) / PUT でのアップロード (OPTIONS で探す) / How to prevent (許可リスト・名前無害化・検証前に永続化しない・確立したライブラリ)。ファイルアップロード本体ページは完了"
+  },
+  {
+   "date": "2026-12-14",
+   "topic": "OS コマンドインジェクション",
+   "url": "https://portswigger.net/web-security/os-command-injection",
+   "section": "What is OS command injection? (stockreport.pl 381 29 の例・productID に & echo & を注入し 3 コマンド実行) / Executing arbitrary commands / Useful commands (whoami・uname -a / ver・ifconfig / ipconfig /all・netstat -an・ps -ef / tasklist)。実例: a2ps CVE-2026-150712 ($f/$N → popen エスケープ漏れ)"
+  },
+  {
+   "date": "2026-12-14",
+   "topic": "OS コマンドインジェクション",
+   "url": "https://portswigger.net/web-security/os-command-injection",
+   "section": "Blind OS command injection (出力が返らない型・mail の例) / 時間遅延 (& ping -c 10 127.0.0.1 &) / 出力リダイレクト (whoami > /var/www/static/whoami.txt を取得) / OAST (nslookup で DNS 着信・backtick でサブドメインに出力を埋めて持ち出し)。実例: FileRun CVE-2026-14863 (サムネイル生成の blind・$() が exec() で展開・connect-back)"
+  },
+  {
+   "date": "2026-12-14",
+   "topic": "OS コマンドインジェクション",
+   "url": "https://portswigger.net/web-security/os-command-injection",
+   "section": "Ways of injecting OS commands (共通: & && | ||、Unix のみ: ; と改行 0x0a、インライン: backtick と $()、引用符内は先に \" ' で閉じる) / How to prevent (OS コマンドを呼ばない・入力検証/許可リスト・エスケープは非推奨)。実例: FileRun の修正提言 (escapeshellarg/proc_open でシェルを起こさない)・a2ps のエスケープ漏れ。OS コマンドインジェクション本体ページは完了"
+  },
+  {
+   "date": "2026-12-15",
+   "topic": "SQL インジェクション",
+   "url": "https://portswigger.net/web-security/sql-injection",
+   "section": "SQLi とは / 隠れデータの取得 (Gifts'-- で AND released=1 をコメント化) / アプリロジックの破壊 (administrator'-- でログイン回避) / 注入箇所 (WHERE・UPDATE・INSERT の値、テーブル/カラム名、ORDER BY)"
+  },
+  {
+   "date": "2026-12-15",
+   "topic": "SQL インジェクション",
+   "url": "https://portswigger.net/web-security/sql-injection/union-attacks",
+   "section": "UNION attacks 前半: 2 条件 (列数一致・型互換) / 列数の特定 (ORDER BY N-- と UNION SELECT NULL 法) / DB 差 (Oracle は FROM DUAL、MySQL は -- の後ろに空白)"
+  },
+  {
+   "date": "2026-12-15",
+   "topic": "SQL インジェクション",
+   "url": "https://portswigger.net/web-security/sql-injection/union-attacks",
+   "section": "UNION attacks 後半: 文字列を返す列の特定 ('a' を各列位置に置く) / 別テーブル取得 (UNION SELECT username,password FROM users) / 1 列に複数値 (Oracle || で連結)"
+  },
+  {
+   "date": "2026-12-16",
+   "topic": "SQL インジェクション",
+   "url": "https://portswigger.net/web-security/sql-injection/examining-the-database",
+   "section": "DB の種類とバージョンの特定 (MS/MySQL は @@version、Oracle は SELECT * FROM v$version、PostgreSQL は version()。UNION SELECT @@version の例)"
+  },
+  {
+   "date": "2026-12-16",
+   "topic": "SQL インジェクション",
+   "url": "https://portswigger.net/web-security/sql-injection/examining-the-database",
+   "section": "DB の中身の列挙 (非 Oracle は information_schema.tables / information_schema.columns WHERE table_name=..、Oracle は all_tables / all_tab_columns)。実例: JoomSport CVE-2026-42647 (sortf の ORDER BY、認証なし time-based blind、全 DB 抽出)"
+  },
+  {
+   "date": "2026-12-16",
+   "topic": "SQL インジェクション",
+   "url": "https://portswigger.net/web-security/sql-injection/blind",
+   "section": "Blind SQLi の入口: 定義 (結果もエラーも出ない、UNION は効かない) / 条件分岐のブーリアン推測 (AND '1'='1 vs '1'='2、SUBSTRING/SUBSTR で 1 文字ずつ) / 条件付きエラー (CASE WHEN ... THEN 1/0) / 可視エラーと CAST。実例: 同 JoomSport (SLEEP 由来の応答時間だけが観測点、ログに残らない)"
+  },
+  {
+   "date": "2026-12-17",
+   "topic": "SQL インジェクション",
+   "url": "https://portswigger.net/web-security/sql-injection/blind",
+   "section": "時間遅延 (Exploiting blind SQLi by triggering time delays)。同期処理ゆえ条件が真のとき IF+遅延で応答が遅れる。MSSQL WAITFOR DELAY '0:0:10'、cheat sheet で Oracle dbms_pipe.receive_message / PostgreSQL pg_sleep / MySQL SLEEP。SUBSTRING で 1 文字ずつ。実例: ITFlow CVE-2026-54597 (expires が MySQL INTERVAL の数値文脈、mysqli_real_escape_string は無力、SLEEP で約2秒遅延を確認、High/8.3)"
+  },
+  {
+   "date": "2026-12-17",
+   "topic": "SQL インジェクション",
+   "url": "https://portswigger.net/web-security/sql-injection/blind",
+   "section": "帯域外/OAST (out-of-band)。非同期処理で結果・エラー・時間が出ない型は外向き通信で読む。DNS が最有力。MSSQL exec master..xp_dirtree '//sub/a'、cheat sheet で Oracle UTL_INADDR/EXTRACTVALUE・PostgreSQL copy..to program nslookup・MySQL(Win) LOAD_FILE。値はサブドメインに連結。Collaborator は Pro 専用。実例: NetSPI の DNS egress (MSSQL xp_dirtree で DB_NAME/@@SERVERNAME/@@VERSION をラベルに載せ 1 回で抜く、RFC1035 63文字/英数ハイフン制約を REPLACE/SUBSTRING で回避)"
+  },
+  {
+   "date": "2026-12-17",
+   "topic": "SQL インジェクション",
+   "url": "https://portswigger.net/web-security/sql-injection/blind",
+   "section": "防御 (How to prevent blind SQLi) + cheat sheet の DB 別構文整理。防ぎ方は通常 SQLi と同じ=パラメータ化。エスケープはクォート文脈のみ・数値/識別子文脈は素通り (ITFlow INTERVAL)。ORDER BY 列名・INTERVAL・テーブル/列名はバインド不可→allowlist。実例: ITFlow 修正 (commit 63d8691) は expires を厳密整数化+単位をコード固定。SQL インジェクション本体ページ (blind 含む) 完了。次トピックは NoSQL インジェクション"
+  },
+  {
+   "date": "2026-12-25",
+   "topic": "NoSQL インジェクション",
+   "url": "https://portswigger.net/web-security/nosql-injection",
+   "section": "概要と構文注入 (NoSQL syntax injection)。構文注入とオペレータ注入の 2 種、MongoDB が主対象。検出はファジング (fuzz 文字列 '\"`{ ;$Foo} $Foo \\xYZ、単体 ')、'||'1'=='1 で常に真=全件、%00 で後続切り捨て、$where/mapReduce() で JS。実例: Rocket.Chat 3.12.1 users.list の top-level $where エラーベース漏えい (throw this.secret で管理者のメール/ハッシュ/2FA をエラー本文に、SonarSource/CVE-2021-22911 連鎖)"
+  },
+  {
+   "date": "2026-12-25",
+   "topic": "NoSQL インジェクション",
+   "url": "https://portswigger.net/web-security/nosql-injection",
+   "section": "オペレータ注入 (NoSQL operator injection)。文字列をオブジェクトに: {username:{$ne:invalid}}。演算子 $ne/$in/$regex/$where、URL は param[$ne]=x、GET→POST+application/json (Content Type Converter)、ログイン回避 {$ne}/{$in:[admin,...]}。実例: Rocket.Chat getPasswordPolicy (CVE-2021-22911) 未認証で params.token をオブジェクト化 {$regex:'^A'} 真偽オラクル→リセットトークン復元→ATO"
+  },
+  {
+   "date": "2026-12-25",
+   "topic": "NoSQL インジェクション",
+   "url": "https://portswigger.net/web-security/nosql-injection",
+   "section": "データ抽出とブラインド (Extracting data / Timing based injection)。$regex ^a.* で前方一致復元、$where で this.password[0] 1文字ずつ・Object.keys(this) でフィールド名列挙、時間ベース {$where:sleep(5000)} と条件付き遅延。実例: Mongoose CVE-2024-53900/CVE-2025-23061 (OPSWAT/SecurityWeek) $where を sift に渡しローカル JS 実行→RCE、$or 配列に入れ子で top-level チェック回避、8.9.5 で修正。NoSQL injection ページ完了"
+  },
+  {
+   "date": "2026-12-26",
+   "topic": "XXE",
+   "url": "https://portswigger.net/web-security/xxe",
+   "section": "XXE の基礎と種類、ファイル取得型。実体は DOCTYPE 内の DTD で宣言 (<!ENTITY ...>、本文で &名前;)、SYSTEM を付けると外部から読み (file:// / http://)。種類=ファイル取得・SSRF・blind OOB・エラー経由。ファイル取得は SYSTEM \"file:///etc/passwd\" の外部実体を定義し、応答に反射される値 (例 productId) の位置で &xxe; 参照。実例: キーエンス Safety Device Configurator CVE-2026-156479 (本日の日報 JVN、細工した設定ファイルを開く XXE で情報漏えい、CWE-611、ローカル要操作、CVSS5.5)"
+  },
+  {
+   "date": "2026-12-26",
+   "topic": "XXE",
+   "url": "https://portswigger.net/web-security/xxe",
+   "section": "SSRF 型とファイルアップロード経由・Content-Type すり替え・XInclude。SYSTEM に内部 URL を指すと XXE 起点の SSRF。入口は明示 XML だけでなく Content-Type: text/xml すり替え、SVG/DOCX 等 XML 内包ファイルのサーバー側変換、DOCTYPE 不可時は XInclude (xmlns:xi / xi:include href=file://)。実例: svglib ≤0.9.3 CVE-2020-10799 (OPSWAT、SVG→PNG 変換時に lxml の resolve_entities 既定 True で外部実体解決、読んだ内容が出力画像に描画。ペイロードは記事内で画像のみ=手口レベルで記載)"
+  },
+  {
+   "date": "2026-12-26",
+   "topic": "XXE",
+   "url": "https://portswigger.net/web-security/xxe/blind",
+   "section": "ブラインド XXE。値が応答に返らない型。OAST で検出 (外部実体を自前ドメインに向け DNS/HTTP 着信)、一般実体が弾かれたらパラメータ実体 (<!ENTITY % 名 SYSTEM ...>、%名;)。帯域外 exfil=外部 DTD に %file/%eval/%exfiltrate を重ねファイル内容を自前 URL のクエリに連結 (改行は FTP か 1 行ファイルで回避)。エラー経由=存在しないパスに連結し FileNotFound 本文に載せる。egress 無しは既存 local DTD (/usr/share/yelp/dtd/docbookx.dtd の custom_entity 再定義) を流用。実例: SharePoint CVE-2024-30043 (ZDI/Bazydło、XmlTextReader が DtdProcessing.Prohibit でもリゾルバがパラメータ実体を禁止チェックより先に解決し OOB 発火、file://localhost\\c$ の URL 解釈差で XmlSecureResolver のホスト制限回避、win.ini 読み出し)。XXE ページ (本体・blind) 完了。次トピックは order の『サーバーサイドテンプレートインジェクション』(SSTI)"
+  },
+  {
+   "date": "2026-12-27",
+   "topic": "サーバーサイドテンプレートインジェクション",
+   "url": "https://portswigger.net/web-security/server-side-template-injection",
+   "section": "SSTI とは・発生原因・影響。エンジンは固定テンプレ+可変データを合成。入力をデータとして渡せば安全 (Twig render(\"Dear {first_name}\", {first_name:...}))、テンプレ文字列に連結すると危険 (render(\"Dear \".$_GET['name']) → ?name={{7*7}} が評価)。編集者に独自テンプレを許す設計もリスク。影響はエンジン依存で多くは RCE=バックエンド完全制御・踏み台、非 RCE でも任意ファイル読取り。実例: imperia CMS SiteActive <=11.5.4 CVE-2026-110355 (本日の日報、CVSS9.8、未認証 /cgi-bin/site_active.pl の TEMPLATE が include ラッパー脱出で SSTI→PHPExec 変換器で RCE、11.8.0 修正)"
+  },
+  {
+   "date": "2026-12-27",
+   "topic": "サーバーサイドテンプレートインジェクション",
+   "url": "https://portswigger.net/web-security/server-side-template-injection",
+   "section": "検出 (Detect) と エンジン特定 (Identify)。ファジング ${{<%[%'\"}}%\\ で例外→式解釈の疑い。plaintext context=反映値に数式 ?username=${7*7}→Hello 49 が PoC (XSS と誤認注意)。code context=式の中に入力 render(\"Hello {{\"+greeting+\"}}\") で ?greeting=data.username→Hello Carlos、まず data.username<tag> で直 XSS 無しを確認し data.username}}<tag> で式を抜けて描画されれば SSTI。特定は無効式のエラー (<%=foobar%>→ERB NameError)、{{7*'7'}} は Twig 49/Jinja2 7777777。実例: gauravnarwani 2019 (登録 username は文字列、再発行メールに差し込まれ評価、username/email 同値で発火、{{7*7}}→49・{{7*'7'}}→7777777 で Jinja2、$1200)"
+  },
+  {
+   "date": "2026-12-27",
+   "topic": "サーバーサイドテンプレートインジェクション",
+   "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting",
+   "section": "悪用 (Exploiting)。まず公式ドキュメントを読む (ネイティブコードブロック=Mako の Python ブロック等が早い、Security 節/危険組み込みの警告は監査チートシート)。環境探索=self/environment オブジェクト (名前空間)、Java 系は静的型アクセス T(...) で java.lang.System 等の env 列挙。カスタム攻撃=オブジェクトチェーン (Velocity ClassTool が $class、inspect()・type で任意クラス到達)。開発者定義の独自オブジェクトが最も非文書化=弱点。サンドボックスは回避されやすく RCE 不可でもパストラバーサルで機密読取り。実例: YesWeHack Brumens 2025 (Jinja2 self→__init__.__globals__、FreeMarker lower_abc/?new()、Twig 自動エスケープが障壁、完全ペイロードは割愛)。SSTI 本体・exploiting 読了。次トピックは order の『安全でないデシリアライズ』"
+  },
+  {
+   "date": "2026-12-28",
+   "topic": "安全でないデシリアライズ",
+   "url": "https://portswigger.net/web-security/deserialization",
+   "section": "本体 (シリアライズとは / 発生原因 / 影響)。状態=属性と値をバイト列/文字列に落とす→復元。危険は user 制御データの復元。期待型と違っても任意クラスがインスタンス化=object injection、復元途中に発火し強い型付けでも成立。後段検証は遅く不十分、バイナリも安全でない、依存ツリーの大量クラスで source→sink 連鎖。影響は多くが RCE、他に権限昇格/任意ファイル/DoS。実例: Laravel 8.0 hidden field serialized_data を unserialize()、PHPGGC Laravel/RCE7 の PendingBroadcast::__destruct 起点で system() 実行 (zenn shira79)"
+  },
+  {
+   "date": "2026-12-28",
+   "topic": "安全でないデシリアライズ",
+   "url": "https://portswigger.net/web-security/deserialization/exploiting",
+   "section": "Exploiting 前半 (形式の見分け方・属性書換え・型の混同)。PHP O:4:\"User\": / s: b: 型ラベル+長さ、serialize()/unserialize()。Java バイナリ先頭 ac ed (base64 rO0)、java.io.Serializable、readObject()。属性書換え=isAdmin を true (整合性チェック無しの認可依存時のみ)。型の混同=PHP 緩い比較 ==、PHP7 以前は先頭数字→数値/非数値→0、PHP8 は false (数値文字列 \"5\"==5 は真)、型変えたら型ラベル/長さも直す、Hackvertor。実例: CMS Made Simple 認証バイパス (Invicti/Morgenroth) cookie=base64+str_rot13 の復元、cksum を TRUE・uid を整数1 で TRUE==非空文字列=真、管理画面侵入。通常リクエストでは型を送れず復元経由だから成立"
+  },
+  {
+   "date": "2026-12-28",
+   "topic": "安全でないデシリアライズ",
+   "url": "https://portswigger.net/web-security/deserialization/exploiting",
+   "section": "Exploiting 後半 (マジックメソッド・ガジェットチェーン・既製ツール・PHAR)。PHP __wakeup()(復元時)/__destruct()(終了時)、Java ObjectInputStream.readObject() と private readObject()。gadget chain=kick-off(復元時のマジックメソッド)→sink gadget、コードは全てサイト側、共通ライブラリ由来は横展開。ysoserial(Java16+ は --add-opens 要)、検出用 URLDNS(ライブラリ非依存で DNS)/JRMPClient(生IP TCP で盲検)、PHP は PHPGGC。カスタム=公開 exploit 移植か source から kick-off 追跡。PHAR=unserialize なしでも phar:// への file_exists 等で暗黙復元、拡張子見ず polyglot 可。実例: phpBB 3.2.3 CVE-2018-19274 PHAR→RCE (Keysight)。デシリアライズ本体・exploiting 読了"
+  },
+  {
+   "date": "2026-12-29",
+   "topic": "情報の露出",
+   "url": "https://portswigger.net/web-security/information-disclosure",
+   "section": "本体ページ全体 (情報の露出とは・典型例 / 原因 3 系統=内部内容の消し忘れ・設定不備・設計と挙動の欠陥 / 影響と重大度の見立て=技術情報は使い道を示せて初めて重い、古い版+既知脆弱性、単体で機微な情報は例外 / 防ぎ方 5 項目)。実例: Basecamp の SVG→古い librsvg の未初期化メモリ漏れで AWS キーと cookie、$8,868 (HackerOne ブログ、@neex)、日報の Mooncrack (.git/config と LiteLLM_CredentialsTable)"
+  },
+  {
+   "date": "2026-12-29",
+   "topic": "情報の露出",
+   "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
+   "section": "How to test (ファジング=想定外の型・時間差・どのエラーか、Intruder の grep 一致 error/invalid/SELECT/SQL と grep 抽出、Logger++ / Burp Scanner は Pro 専用 / Engagement tools=Search・Find comments・Discover content / Engineering informative responses=無効な操作でスタックトレースに情報を載せる)。実例: 米国防総省 VDP /nrotc の未認証パス走査で Trace.axd (302 を返すが平文パスワード・SSN・セッショントークン等、Critical、HackerOne ブログ 2019)"
+  },
+  {
+   "date": "2026-12-29",
+   "topic": "情報の露出",
+   "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
+   "section": "Common sources 前半 5 節 (Files for web crawlers=/robots.txt・/sitemap.xml を手で要求 / Directory listings=単体では必ずしも脆弱性でない / Developer comments / Error messages=型・エンジン・DB・版、差分は SQLi と列挙 / Debugging data=セッション変数・バックエンドのホスト名と資格情報・ファイル名・暗号鍵、別ファイルのログ)。実例: Invicti の Laravel APP_DEBUG 項目 (CWE-200、Medium、APP_DEBUG=false + php artisan config:cache)、DoD Trace.axd"
+  }
+ ],
+ "next": "情報の露出は本体ページ全体と、exploiting ページの「How to test」「Common sources 前半 5 節 (crawler files / directory listings / developer comments / error messages / debugging data)」まで読了。続きは exploiting ページ (https://portswigger.net/web-security/information-disclosure/exploiting) の Common sources 後半 4 節: (1) User account pages (GET /user/personal-info?user=carlos 型、ログイン中ユーザーとの一致確認が無い=IDOR 寄り) と Backup files (チルダ ~ や別拡張子の一時バックアップでソースが返る、直書きの鍵)、(2) Insecure configuration (HTTP TRACE が受信リクエストをそのまま返し、リバースプロキシが足す内部認証ヘッダー名が分かる)、(3) Version control history (/.git の露出、丸ごと取得してローカルの Git で履歴と diff を読む、変更行の直書き秘密)。これで情報の露出は完了。3 件に足りなければ次トピック order の『API のテスト』(https://portswigger.net/web-security/api-testing) の頭に進む。実例候補: .git 露出は qiita sei_official の記事 (CTF 再現なので『実例』でなく再現記事と明記)、日報の Mooncrack。読めなければ実例欄は省く。"
 }

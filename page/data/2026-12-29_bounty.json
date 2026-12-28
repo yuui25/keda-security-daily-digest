@@ -1,0 +1,83 @@
+{
+  "id": "bb",
+  "title": "バグバウンティ・実践",
+  "items": [
+    {
+      "date": "12/29", "pick": true,
+      "title": "情報の露出 (1): 「漏れている」だけで終わらせず、その情報で何ができるかで重大度を決める",
+      "tags": ["情報の露出", "重大度評価"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "Web Security Academy「Information disclosure vulnerabilities」本体ページ (情報の露出とは / 起きる原因 / 影響と重大度の見立て / 防ぎ方)。デシリアライズの次、情報の露出の連載 1 回目。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "情報の露出 (information leakage) は、サイトが意図せず機微な情報を利用者に見せてしまうこと。普通に閲覧していて見えることもあるが、多くは「想定外の操作をして、応答を細かく読む」ことで引き出される。", "sub": [
+          "**漏れるものは 3 種類**: 他の利用者のデータ (ユーザー名・金銭情報)、業務上の機微データ、サイトと基盤の技術情報。技術情報は攻撃面を広げ、複雑な攻撃の「足りない 1 ピース」になるので軽く見ない。",
+          "**Academy が挙げる典型**: `robots.txt` やディレクトリ一覧による隠しディレクトリの露出、一時バックアップ経由のソース、エラーメッセージ中の DB のテーブル名・カラム名、ソースに直書きした API キー・IP・DB の資格情報、挙動の微妙な差によるリソースやユーザー名の有無の示唆。",
+          "**原因は 3 系統**: (1) 内部向けの内容を公開物から消し忘れる (本番に残った開発者コメント)、(2) 設定の不備 (デバッグ・診断機能の有効化、既定の冗長なエラー)、(3) 設計と挙動の欠陥 (エラー状態ごとに応答が違い、有効なユーザー名などを列挙できる)。",
+          "**重大度は「使い道」で決まる**: 技術情報の露出は、それで害のあることができると示せて初めて意味を持つ。完全にパッチ済みのフレームワークの版は弱いが、古くて既知の脆弱性がある版なら公開済みの exploit で足りる。カード情報のように単体で機微なものは例外で、それ自体が高い。",
+          "**防ぎ方**: 何が機微かを関係者全員で共有する、QA やビルドでコメント除去などを自動化して監査する、エラーは汎用の文言にする、本番でデバッグ・診断機能が無効かを二重に確認する、使う第三者製品の設定を理解し不要な機能を切る。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "", "sub": [
+          "**Basecamp の SVG 処理 (HackerOne の解説、報告者 @neex)**: アップロードした SVG を処理する古い `librsvg` に未初期化メモリの漏れがあり、プレビュー生成の結果から AWS のキーと利用者の cookie が読めた。重大度 High、報奨金 8,868 ドル。報告者は librsvg の更新、SVG アバターの禁止かプレビュー生成の停止、長期的にはネットワークの無い隔離環境での生成を勧めている。「技術的な漏れ」でも、漏れた中身が鍵と cookie なら基盤の侵害とアカウント乗っ取りに直結する、という重大度の見立ての好例。",
+          "**今日の日報の Mooncrack (Broadcom の観測)**: AI ゲートウェイのハニーポットに対し、攻撃者は `.git/config` を繰り返し要求し、`LiteLLM_CredentialsTable` というテーブル名まで指定して SQL インジェクションを試みた。設定やテーブル名といった技術情報が、次の攻撃の入力としてそのまま使われている。"
+        ]},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**漏れを 3 種類に仕分ける**: 見つけた情報を「他人のデータ」「業務データ」「技術情報」に分け、技術情報は「これで次に何を試せるか」を 1 行で書けるかを確かめる。書けなければ所見は低く、書ければその先を実際に確かめる。",
+          "**版が出たら既知の脆弱性と突き合わせる**: エラーやヘッダーに出たフレームワーク・サーバーの版を控え、公開済みの脆弱性があるかを調べる。パッチ済みの最新版なら情報提供レベル、古い版なら所見を引き上げる。",
+          "**応答の差を拾う**: 存在する ID と存在しない ID、正しいユーザー名と誤ったユーザー名で、文言・ステータス・長さ・時間の差が出るかを見る。差があれば列挙に使える。",
+          "**報告は「影響と悪用可能性」で書く**: 「版が見える」で止めず、「この版には○○があり、この入口から届く」まで書く。単体で機微な情報 (鍵・カード・個人情報) は、存在だけで所見になる。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: Information disclosure vulnerabilities](https://portswigger.net/web-security/information-disclosure) / [HackerOne (Sandeep Singh): How an Information Disclosure Vulnerability Led to Critical Data Exposure](https://www.hackerone.com/blog/how-information-disclosure-vulnerability-led-critical-data-exposure) / [The Hacker News: Mooncrack](https://thehackernews.com/2026/12/react2shell-attacker-steals-litellm.html)"
+    },
+    {
+      "date": "12/29", "pick": true,
+      "title": "情報の露出 (2): 探し方 — ファジングで応答の差を拾い、Burp の Engagement tools でリンクの無い中身を掘る",
+      "tags": ["情報の露出", "ファジング", "Burp"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "「How to find and exploit information disclosure vulnerabilities」ページの前半「How to test for information disclosure vulnerabilities」(ファジング / Burp Scanner / Engagement tools / 情報を出させる応答の作り方)。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "情報はどこからでも漏れるので、1 つの脆弱性だけを追う「視野狭窄」を避ける。別の検査の途中で見つかることが多く、肝は「面白い情報を見たときに気付けること」。", "sub": [
+          "**ファジング**: 気になるパラメータに、想定外の型のデータや細工した文字列を送る。エラー文が何も語らなくても、応答時間のわずかな差や「どのエラーに落ちたか」が情報になる。",
+          "**Burp Intruder で自動化**: ペイロード位置を置いて用意済みのファジング用リストを流し、ステータス・応答時間・長さを比べる。grep の一致ルールで `error`・`invalid`・`SELECT`・`SQL` などの語を拾い、grep の抽出ルールで応答中の値を取り出して並べる。全ツールの通信を記録して高度なフィルタで絞れる Logger++ 拡張も挙がっている。",
+          "**Burp Scanner は Professional 専用**: 応答中の秘密鍵・メールアドレス・カード番号、バックアップファイル、ディレクトリ一覧などを自動で指摘する。Community 版には無い。",
+          "**Engagement tools**: HTTP メッセージ・Proxy の履歴・サイトマップの項目を右クリックして開く。`Search` (正規表現・否定検索)、`Find comments` (開発者コメントの抽出)、`Discover content` (見えているページからリンクされていないディレクトリやファイルの発見) の 3 つを使う。",
+          "**情報を出させる応答を作る**: 入力でエラーがどう変わるかを観察し、特定のデータに対して無効な操作 (不正なパラメータ値など) をさせて、スタックトレースやデバッグ応答に目的の情報を載せさせる。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "米国防総省の VDP への報告 (HackerOne の解説、Aaron Esau 氏ら、2019 年 8 月)。`/nrotc` というサブディレクトリを未認証でパス走査したところ、`Trace.axd` というページが見つかった。この入口はログインページへ 302 で飛ばす応答を返していたが、社会保障番号、ユーザー名、メールアドレス、平文のパスワード、セッショントークン、CSRF トークン、ソフトウェアとファイルシステムの情報、HTTP ヘッダーが読める状態で、Critical と判定された。画面からリンクされていない中身を走査で掘る、という今日の `Discover content` の考え方そのもので、「リダイレクトが返る = 守られている」と決めつけない教訓でもある。", "sub": []},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**型を変えて送る**: 数値の ID に文字列・配列・空・極端に長い値を入れ、エラーの種類・ステータス・長さ・時間がどう変わるかを記録する。別のエラーに落ちれば、内部の分岐が見えている。",
+          "**grep の語を決めておく**: Intruder の結果に `error`・`invalid`・`SELECT`・`SQL` などの一致列を出し、1 件だけ光る行を開く。Community 版は送信が遅いので、リストは数十件に絞る。",
+          "**履歴全体を Search する**: 一通り巡回したあと、Proxy の履歴に対して鍵・トークン・内部ホスト名・メールアドレスらしい形を正規表現で検索する。`Find comments` も同じタイミングでまとめて流す。",
+          "**リンクの無いパスを当てる**: サイトマップに無いディレクトリやファイルを要求し、302 や 403 が返った先も応答本文まで読む。リダイレクトの本文に中身が載っていることがある。",
+          "**エラーに目的の値を載せられないか考える**: 識別子に無効な値を入れたとき、エラー文やスタックトレースに元のデータ・クエリ・パスが出るかを見る。出れば、入力を変えて欲しい情報を出させられる可能性がある。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: How to find and exploit information disclosure vulnerabilities](https://portswigger.net/web-security/information-disclosure/exploiting) / [HackerOne (johnk): 8 High-Impact Bugs — Information Disclosure](https://www.hackerone.com/security-compliance/8-high-impact-bugs-and-how-hackerone-customers-avoided-breach-information)"
+    },
+    {
+      "date": "12/29", "pick": true,
+      "title": "情報の露出 (3): よくある出どころ・前半 — クローラ向けファイル、ディレクトリ一覧、コメント、エラー、デバッグデータ",
+      "tags": ["情報の露出", "エラーメッセージ", "デバッグ"],
+      "fields": [
+        {"label": "今日の範囲", "inline": false, "text": "同ページの後半「Common sources of information disclosure」のうち前半 5 節 (Files for web crawlers / Directory listings / Developer comments / Error messages / Debugging data)。", "sub": []},
+        {"label": "仕組みの肝", "inline": false, "text": "出どころは多いが、最初に当たる場所は決まっている。どれも「本番に残すつもりの無かったもの」が残っている、という構図。", "sub": [
+          "**クローラ向けファイル**: `/robots.txt` と `/sitemap.xml` は、クローラに避けさせたいディレクトリを列挙していることが多い。サイトからリンクされないので Burp のサイトマップに出ないことがあり、手で要求する。",
+          "**ディレクトリ一覧**: index の無いディレクトリを自動で一覧表示する設定。一時ファイルやクラッシュダンプの発見を助ける。一覧そのものが必ず脆弱性というわけではなく、アクセス制御も無いときにはっきり問題になる。",
+          "**開発者コメント**: HTML のコメントは本番前に消すのが普通だが、消し忘れや意図的な放置がある。画面には出ないが Burp や開発者ツールで読め、隠しディレクトリやロジックの手掛かりになる。",
+          "**エラーメッセージ**: 最もよくある原因の 1 つ。パラメータが期待する入力や型、テンプレートエンジン・DB・サーバーの種類と版が出る。版が分かれば既知の exploit・ありがちな設定ミス・危険な既定値を調べられ、OSS のフレームワークなら公開ソースが読める。エラー文の差は SQL インジェクションやユーザー名の列挙にも効く。",
+          "**デバッグデータ**: 独自のエラー処理が出すデバッグ出力やログ。ユーザー入力で操作できるセッション変数の値、バックエンドのホスト名と資格情報、サーバー上のファイル名・ディレクトリ名、クライアント経由のデータを暗号化する鍵が載りうる。別ファイルに記録されていれば、実行時の状態を知る参照資料になる。"
+        ]},
+        {"label": "実例で見ると", "inline": false, "text": "", "sub": [
+          "**Laravel のデバッグモード (Invicti の脆弱性データベースの項目。個別の事案ではなく検出項目の説明)**: 本番で `APP_DEBUG` が有効だと、詳細なエラー、スタックトレース、環境変数、アプリの設定が応答に出る。分類は CWE-200、重大度は Medium。対処は `.env` で `APP_DEBUG=false` にして `php artisan config:cache` を実行し、わざとエラーを起こして確認すること。今日の「エラーメッセージ」と「デバッグデータ」が 1 つの設定で同時に出る典型。",
+          "**国防総省の `Trace.axd` (前項の実例)**: 診断用のページが本番に残り、平文のパスワードやセッショントークンが読めた。Academy が挙げるデバッグデータの中身 (資格情報、セッションの値、ファイルシステムの情報) とほぼ一致する。"
+        ]},
+        {"label": "自分の診断で試すこと", "inline": false, "text": "", "sub": [
+          "**最初に 2 つを手で要求する**: `/robots.txt` と `/sitemap.xml` を Repeater で取り、Disallow に並ぶパスを 1 つずつ開く。「隠したい場所の一覧」として読む。",
+          "**ディレクトリを末尾スラッシュで開く**: 画像・アップロード・静的ファイルの親ディレクトリを要求し、一覧が返るかを見る。返ったら、一時ファイル・ダンプ・バックアップらしい名前と、認証なしで取れるかを確かめる。",
+          "**コメントをまとめて読む**: `Find comments` で全応答のコメントを出し、パス・TODO・無効化した機能・内部の名前を拾う。",
+          "**エラーをわざと出す**: 型違い・存在しない ID・壊れた JSON を送り、フレームワーク名・版・クエリ・ファイルパスが出るかを見る。版が出たら (1) の手順で既知の脆弱性と突き合わせる。",
+          "**デバッグ出力の中身を分類する**: スタックトレースやデバッグ画面が出たら、資格情報・ホスト名・セッション変数・鍵・ファイルパスのどれが載っているかを控える。資格情報や鍵が載っていれば、それだけで重大な所見になる。"
+        ]}
+      ],
+      "sources": "[Web Security Academy: How to find and exploit information disclosure vulnerabilities](https://portswigger.net/web-security/information-disclosure/exploiting) / [Invicti: Laravel debug mode enabled](https://www.invicti.com/web-application-vulnerabilities/laravel-debug-mode-enabled) / [HackerOne (johnk): 8 High-Impact Bugs — Information Disclosure](https://www.hackerone.com/security-compliance/8-high-impact-bugs-and-how-hackerone-customers-avoided-breach-information)"
+    }
+  ]
+}
