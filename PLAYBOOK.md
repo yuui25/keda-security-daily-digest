@@ -459,3 +459,21 @@
 - **手順**: まず復元の成立だけを非侵襲で確認する。Java は ysoserial の `URLDNS`（ライブラリ非依存で DNS を引かせるだけ）、外向き通信が塞がれていそうなら `JRMPClient`（生 IP への TCP）で Repeater の応答時間差を測る。使っていそうなライブラリを推定し、対応チェーンが ysoserial / PHPGGC にあるかを見る。PHP は、ユーザー値がファイルパスとして `file_exists`/`is_file` 等に届く入口（画像・添付・URL 取り込み）を洗い、`phar://` が刺さるかを確認する。
 - **当たり**: URLDNS 相当で自前ドメインに DNS/HTTP の着信があれば復元が起きている確証。ファイル操作に `phar://` パスを渡せて、拡張子検証だけなら polyglot（画像偽装 PHAR）が通る前提が立つ。
 - **精査**: Collaborator が無い Community 版では、自前の DNS/HTTP ログや応答時間差で着信を代替確認する。実環境ではそのまま動く完全なチェーン・コマンド列は撃たず、到達性と復元の成立までに留める。所見は「どの入口が・どの関数で復元し・どのマジックメソッド（`__wakeup`/`__destruct`/`readObject`）が発火しうるか」で書く。撃ち込み検証は許可を得た演習環境のダミー値で。
+
+### 情報の露出 (1): 漏れた情報で何ができるかで重大度を決める
+`機能` Proxy（履歴）・Repeater・Comparer ・ [Academy](https://portswigger.net/web-security/information-disclosure) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-29_security_digest.md#バグバウンティ実践)
+- **手順**: Proxy の履歴で見つけた漏れを「他人のデータ」「業務データ」「技術情報」に仕分ける。技術情報（フレームワークやサーバーの版、テーブル名、内部パス）は控えて、既知の脆弱性があるかを調べる。Repeater で存在する ID と存在しない ID、正しいユーザー名と誤ったユーザー名を送り、Comparer で文言・ステータス・長さの差を見る。
+- **当たり**: 古い版で既知の脆弱性がある、応答の差でユーザー名やリソースの有無を列挙できる、鍵・cookie・カード情報・個人情報のように単体で機微な値が出ている。
+- **精査**: パッチ済みの最新版が見えるだけなら情報提供レベルに留める。所見は「版が見える」で止めず、「この情報で次に何ができ、どの入口から届くか」まで確かめて書く。確認は許可を得た範囲で、取得した他人のデータは最小限にする。
+
+### 情報の露出 (2): ファジングと Engagement tools でリンクの無い中身を掘る
+`機能` Intruder（Community 版は低速）・Proxy の検索とフィルタ・Repeater・Logger++ 拡張 ・ [Academy](https://portswigger.net/web-security/information-disclosure/exploiting) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-29_security_digest.md#バグバウンティ実践)
+- **手順**: 気になるパラメータに型違い（文字列・配列・空・長い値）を Intruder で数十件だけ流し、ステータス・長さ・時間の列と、`error`・`invalid`・`SELECT`・`SQL` の grep 一致列を見る。Academy が挙げる Engagement tools（`Search`・`Find comments`・`Discover content`）のうち Community 版で使えないものは、Proxy 履歴の検索・フィルタ、Logger++ 拡張、短い語彙リストの Intruder で代用する。Scanner は Professional 専用なので使わない前提で進める。
+- **当たり**: 1 件だけ長さや時間が違う行、スタックトレースやクエリを含むエラー、サイトマップに無いパスが 200・302・403 を返す。リダイレクトの応答本文に中身が載っていることもある。
+- **精査**: 302 や 403 は「守られている」と決めつけず、Repeater で応答本文と、認証なしの場合の差を確かめる。エラーに元のデータが載るなら、無効な値を変えて欲しい情報を出させられるかを最小限の回数で確認する。語彙リストの総当たりは対象と合意した範囲と速度で行う。
+
+### 情報の露出 (3): よくある出どころ・前半（robots.txt・ディレクトリ一覧・コメント・エラー・デバッグ）
+`機能` Repeater・Proxy（履歴の検索）・ブラウザの開発者ツール ・ [Academy](https://portswigger.net/web-security/information-disclosure/exploiting) ・ [日報](https://github.com/yuui25/keda-security-daily-digest/blob/main/digests/2026/12/2026-12-29_security_digest.md#バグバウンティ実践)
+- **手順**: Repeater で `/robots.txt` と `/sitemap.xml` を手で要求し、Disallow のパスを 1 つずつ開く。画像・アップロード・静的ファイルの親ディレクトリを末尾スラッシュ付きで要求して一覧が返るかを見る。Proxy 履歴の応答を `<!--` で検索してコメントを読む。型違い・存在しない ID・壊れた JSON を送ってエラーをわざと出す。
+- **当たり**: Disallow のパスが認証なしで開く、ディレクトリ一覧に一時ファイルやダンプが並ぶ、コメントに内部パスや無効化した機能が残る、エラーにフレームワーク名・版・クエリ・ファイルパスが出る、デバッグ画面に環境変数・資格情報・セッション変数・鍵が出る（Laravel なら `APP_DEBUG` が有効な状態）。
+- **精査**: ディレクトリ一覧は、それだけでは必ずしも脆弱性ではないので、中身が機微か・認証なしで取れるかで判定する。デバッグ出力は、載っている項目を資格情報・ホスト名・セッション値・鍵・パスに分類し、資格情報や鍵があれば単体で重大として報告する。出てきた資格情報は使わず、存在の証跡だけを残す。
