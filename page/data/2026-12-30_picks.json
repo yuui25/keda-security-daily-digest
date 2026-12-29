@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Senior SWE-bench", "仲間を自分で募らせた"],
+  "aisec": ["UI-TARS", "LiteLLM を狙う 2 つの攻撃", "Embrace The Red"],
+  "sec": ["Halo2Shell に CVE-2026-160777", "Laravel Livewire", "mailcow", "CISA が KEV に 4 件"],
+  "cve": [],
+  "jp": ["トレジャー・ファクトリー", "小学館 ID", "対応ガイド (加盟店様向け)"],
+  "jvn": []
+}

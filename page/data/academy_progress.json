@@ -612,7 +612,25 @@
       "topic": "情報の露出",
       "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
       "section": "Common sources 前半 5 節 (Files for web crawlers=/robots.txt・/sitemap.xml を手で要求 / Directory listings=単体では必ずしも脆弱性でない / Developer comments / Error messages=型・エンジン・DB・版、差分は SQLi と列挙 / Debugging data=セッション変数・バックエンドのホスト名と資格情報・ファイル名・暗号鍵、別ファイルのログ)。実例: Invicti の Laravel APP_DEBUG 項目 (CWE-200、Medium、APP_DEBUG=false + php artisan config:cache)、DoD Trace.axd"
+    },
+    {
+      "date": "2026-12-30",
+      "topic": "情報の露出",
+      "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
+      "section": "Common sources 後半: User account pages (GET /user/personal-info?user=carlos、ページ単位は防いでも項目単位の取得で user とログイン中ユーザーの一致確認が無い=IDOR 寄り) と Source code disclosure via backup files (.php は実行されるがエディタの一時バックアップ=末尾チルダ ~ や別拡張子は中身が返る、直書きの API キー・資格情報、ソースがあればデシリアライズ等を探せる)。実例: Bugcrowd の Bureau of Indian Affairs VDP、IBM Maximo の login.jsp.bak で JSP ソース全体、P3、2026-01 開示 (Mrinfinite)"
+    },
+    {
+      "date": "2026-12-30",
+      "topic": "情報の露出",
+      "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
+      "section": "Information disclosure due to insecure configuration (第三者製品の設定の理解不足、本番のデバッグ切り忘れ、HTTP TRACE が受信リクエストをそのまま返し、リバースプロキシが足す内部認証ヘッダー名が分かる)。あわせて PortSwigger KB『HTTP TRACE method is enabled』(Information、CWE-16、HttpOnly 回避は現行ブラウザで不可、本番で無効化)。実例: Adobe AEM as a Cloud Service の KB KA-21187 (ペンテストで中リスク指摘、X-Original-Host からホスト名とインスタンス名、vhost に TraceEnable off。ページ後半は要約経由で確認)"
+    },
+    {
+      "date": "2026-12-30",
+      "topic": "情報の露出",
+      "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
+      "section": "Version control history (Git は .git に全データ、本番で /.git が届く、全体を取得してローカルの Git で履歴を読む、全ソースでなくても diff で断片、変更行に直書きの機微データ)。実例: MSRC 2021-12 Azure App Service Linux (Wiz 報告、Local Git デプロイで .git がコンテンツルートに、PHP イメージは静的に全部返す設定)、HackerOne TomTom betaforum (2019-04、/.git は 403 だが配下の config・logs/HEAD は取得可)、Security Affairs 2026-02 の Mysterium VPN 調査 (496 万 IP、252,733 件の .git/config に資格情報)。これで情報の露出の本体・exploiting 読了"
     }
   ],
-  "next": "情報の露出は本体ページ全体と、exploiting ページの「How to test」「Common sources 前半 5 節 (crawler files / directory listings / developer comments / error messages / debugging data)」まで読了。続きは exploiting ページ (https://portswigger.net/web-security/information-disclosure/exploiting) の Common sources 後半 4 節: (1) User account pages (GET /user/personal-info?user=carlos 型、ログイン中ユーザーとの一致確認が無い=IDOR 寄り) と Backup files (チルダ ~ や別拡張子の一時バックアップでソースが返る、直書きの鍵)、(2) Insecure configuration (HTTP TRACE が受信リクエストをそのまま返し、リバースプロキシが足す内部認証ヘッダー名が分かる)、(3) Version control history (/.git の露出、丸ごと取得してローカルの Git で履歴と diff を読む、変更行の直書き秘密)。これで情報の露出は完了。3 件に足りなければ次トピック order の『API のテスト』(https://portswigger.net/web-security/api-testing) の頭に進む。実例候補: .git 露出は qiita sei_official の記事 (CTF 再現なので『実例』でなく再現記事と明記)、日報の Mooncrack。読めなければ実例欄は省く。"
+  "next": "情報の露出は本体ページと exploiting ページを最後 (Version control history) まで読了。次は order の『API のテスト』(https://portswigger.net/web-security/api-testing) の頭から。WebSearch (allowed_domains: portswigger.net) で『API testing Web Security Academy』を検索し、最初のページを開いて節と下位ページ (API recon / API documentation / endpoints の特定と操作 / mass assignment / server-side parameter pollution など) の並びを確かめ、ページの順に 3 件進む。実例は、今日の日報に API の認可漏れやマスアサインメントがあればそれを使い、無ければ『mass assignment HackerOne report』『API documentation exposed writeup』などを検索して読めたものだけ。読めなければ実例欄は省く。"
 }
