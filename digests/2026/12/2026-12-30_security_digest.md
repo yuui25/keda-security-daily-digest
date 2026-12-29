@@ -34,6 +34,65 @@
   - **Axis 1.x の横断的な棚卸し**: `/axis/services/`、`/services/AdminService`、`?wsdl` への応答、レスポンスヘッダや SOAP の Fault に含まれる `Apache-Axis` / `org.apache.axis` の文字列で、社内と顧客の外部公開資産を洗い出します。ファイルシステムでは `axis-1.4.jar` / `axis.jar` を探します。
 - 出典: [The Hacker News](https://thehackernews.com/2026/12/citrix-says-hacker-stole-customer-data.html) / [SecurityWeek](https://www.securityweek.com/citrix-cloud-service-hacked-via-known-apache-vulnerability/) / [The Record](https://therecord.media/citrix-cyberattack-breach-cloud) / [BleepingComputer](https://www.bleepingcomputer.com/news/security/citrix-urges-customers-to-rotate-api-keys-access-tokens-after-cloud-breach/)
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2026-12-30] 情報の露出 (4): アカウントページの項目単位の確認漏れと、バックアップファイルからのソース露出を確かめる
+- **種類**: 情報の露出 / バックアップファイル / IDOR
+- **今日の範囲**: 「How to find and exploit information disclosure vulnerabilities」の Common sources 後半のうち「User account pages」と「Source code disclosure via backup files」の 2 節。
+- **仕組みの肝**: どちらも「正面の入口は守られているが、脇の取り出し口は確認が抜けている」という構図。
+  - **アカウントページ**: メールアドレス、電話番号、API キーなどが載る。自分のページしか見えないのが普通なので、それ自体は脆弱性ではない。Academy の例は `GET /user/personal-info?user=carlos` のように `user` パラメータで読み込む相手を決める形。
+  - **ページ単位と項目単位の差**: 多くのサイトは、このパラメータを書き換えて他人のページを丸ごと開くことは防いでいる。しかし、登録メールアドレスのような **個々の項目を取ってくる処理** が、`user` とログイン中のユーザーの一致を確かめていないことがある。その場合、自分のページの中に他人の項目が表示される。Academy はこの先をアクセス制御と IDOR の章に回している。
+  - **バックアップファイル**: `.php` のような拡張子のファイルは、要求してもサーバーが実行するので中身は返らない。ところがテキストエディタは編集中に一時バックアップを作り、ファイル名の末尾にチルダ (`~`) を付けるか、別の拡張子にする。その名前で要求すると、実行されずに **中身がそのまま返る** ことがある。
+  - **ソースが読めると何が変わるか**: API キーやバックエンドの資格情報が直書きされていることがある。加えて、ソース無しではほぼ見つけられない種類の脆弱性 (Academy の例は安全でないデシリアライズ) を探せるようになる。
+- **実例で見ると**: 米国インディアン事務局 (Bureau of Indian Affairs) の脆弱性開示プログラム (Bugcrowd、2026 年 1 月に開示)。IBM Maximo のログイン部品のバックアップ `login.jsp.bak` が、`*.bia.gov` のホストの `/maximo/webclient/login/` 配下でそのまま取得できた。報告者によると、認証の流れ、セッションとタイムアウトの扱い、ログインのパラメータ、内部のエンドポイントを含む JSP のソース全体が読めた。優先度は P3 で、事務局は「設定の誤りを直し、該当ファイルへのアクセスを止めた」としている。`.jsp` なら実行されるが `.jsp.bak` は静的ファイルとして返る、という今日の後半そのままの例。
+- **自分の診断で試すこと**:
+  - **プロフィール画面の裏のリクエストを分解する**: アカウント画面を開いたときの Proxy 履歴を見て、ページ本体とは別に項目を取りに行くリクエスト (メール、API キー、通知設定など) を拾う。ユーザーを指す値 (`user`、`id`、`username`) があれば印を付ける。
+  - **項目単位で他人の値を指定する**: 検証用の 2 アカウントを用意し、A のセッションのまま、項目を取るリクエストだけ B の識別子に替える。ページ全体は拒否されるのに、項目の応答に B の値が返れば当たり。
+  - **ソースファイルの別名を要求する**: 履歴に出た実行系のファイル名 (`.php`、`.jsp` など) に、末尾の `~` や `.bak`、`.old` といった控えの名前を付けて要求する。HTML ではなくコードの本文が `200` で返れば当たり。
+  - **返ったソースを読む順番を決める**: 直書きの鍵・DB の接続情報、認証とセッションの処理、内部のエンドポイント名の順に見る。資格情報は使わず、ファイル名と該当行の存在だけを証跡にする。
+- 出典: [Web Security Academy: How to find and exploit information disclosure vulnerabilities](https://portswigger.net/web-security/information-disclosure/exploiting) / [Bugcrowd (Mrinfinite): Server-Side Source Code Disclosure via .jsp.bak](https://bugcrowd.com/disclosures/bfb4f27e-af84-4f95-a29c-eee97f2b805d/server-side-source-code-disclosure-via-jsp-bak)
+
+### [2026-12-30] 情報の露出 (5): 設定の不備 — HTTP TRACE の応答で、プロキシが足した内部ヘッダーを確かめる
+- **種類**: 情報の露出 / 設定不備 / TRACE
+- **今日の範囲**: 同ページの「Information disclosure due to insecure configuration」の節と、Burp の検出項目「HTTP TRACE method is enabled」の説明。
+- **仕組みの肝**: 広く使われる第三者製品は設定項目が多く、意味を理解しないまま本番に出ると、診断用の機能がそのまま残る。
+  - **設定不備の 2 つの型**: (1) 設定項目を実装者がよく理解していない第三者製品、(2) 本番でデバッグ用のオプションを切り忘れる。前回のデバッグデータの話の原因側に当たる。
+  - **`TRACE` の働き**: 診断用の HTTP メソッド。有効だと、サーバーは **受け取ったリクエストをそのまま** 応答に書いて返す。
+  - **なぜ漏れになるか**: 手元から送った内容が返るだけならたいてい無害。しかし間にリバースプロキシがあると、プロキシが足したヘッダーも一緒に返る。Academy が挙げるのは **内部の認証用ヘッダーの名前** が分かる場合。
+  - **Burp の扱い**: 検出項目としての重大度は Information、分類は CWE-16 (Configuration)。`TRACE` で HttpOnly の cookie を読む昔の手口は、今のブラウザでは成立しないと明記されている。対処は本番で `TRACE` を無効にすること。
+- **実例で見ると**: Adobe Experience Manager as a Cloud Service のサポート記事 (KA-21187)。ペネトレーションテストで「不要な `TRACE` が有効」が中リスクとして指摘され、`TRACE` の応答から元のホスト名と AEM のインスタンス名が読めた。原因は仮想ホストで `TRACE` が有効だったことで、ロードバランサーが足す `X-Original-Host` が応答に写っていた。対処は Apache の各 vhost に `TraceEnable off` を入れること。プロキシが足したヘッダーが返る、という Academy の説明どおりの形 (この記事は要約経由で確認した)。
+- **自分の診断で試すこと**:
+  - **メソッドを `TRACE` に替えて送る**: Repeater で通常の `GET` のメソッドだけを `TRACE` にする。`200` で、本文に送ったリクエストが写っていれば有効。`405` や `501` なら無効。
+  - **送っていないヘッダーを探す**: 応答に写ったリクエストと、自分が送ったリクエストを Comparer で比べる。`X-Forwarded-*`、`X-Original-Host`、認証やユーザーを表す独自ヘッダーなど、**途中で足された行** が差分に出れば当たり。
+  - **経路ごとに確かめる**: CDN や WAF 経由のホスト名と、直接届くホスト名や別の vhost で結果が変わる。既定の vhost だけ `TRACE` が残っていることがある。
+  - **足されたヘッダーの使い道を確認する**: 見つけた内部ヘッダー名を、外から自分で付けて送ったときにアプリの挙動が変わるかを、許可された範囲で確かめる。変わるなら、情報の露出ではなくアクセス制御の所見として重大度を上げる。
+- 出典: [Web Security Academy: How to find and exploit information disclosure vulnerabilities](https://portswigger.net/web-security/information-disclosure/exploiting) / [PortSwigger: HTTP TRACE method is enabled](https://portswigger.net/kb/issues/00500a00_http-trace-method-is-enabled) / [Adobe Experience League: HTTP Trace method contains instance information](https://experienceleague.adobe.com/en/docs/experience-cloud-kcs/kbarticles/ka-21187)
+
+### [2026-12-30] 情報の露出 (6): バージョン管理の履歴 — 本番に残った `/.git` から、差分に書かれた秘密を確かめる
+- **種類**: 情報の露出 / .git / ソース露出
+- **今日の範囲**: 同ページの最後の節「Version control history」。これで情報の露出のトピックは読了。
+- **仕組みの肝**: Git はプロジェクトのバージョン管理データをすべて `.git` というフォルダーに置くので、それごと本番に出ると履歴が丸ごと読める。
+  - **入口**: 本番でこのフォルダーが公開されていると、`/.git` をたどるだけで届くことがある。
+  - **読み方**: 生のファイル構造を手で 1 つずつ見るのは現実的でない。フォルダー全体を取得し、手元の Git で開いて履歴を読む。コミットログなどが手掛かりになる。
+  - **何が取れるか**: ソースの全体が手に入るとは限らないが、差分を比べればコードの断片が読める。
+  - **狙いどころ**: 変更された行に **直書きの機微なデータ** が残っていることがある。後のコミットで消した値も、履歴には残る。
+- **実例で見ると**:
+  - **Azure App Service (Linux) (MSRC、2021 年 12 月)**: Wiz の報告。コンテンツルートにファイルを置いた後で Local Git でデプロイすると、`.git` フォルダーがコンテンツルートに作られ、静的ファイルを返すアプリでは外から取得できた。PHP のイメージはルート配下の静的コンテンツをすべて返す設定だったので影響を受け、Microsoft は PHP のイメージで `.git` を返さないように直し、該当する顧客に通知した。Windows 版は IIS 上で動くため対象外。
+  - **TomTom のフォーラム (HackerOne、2019 年 4 月の報告)**: `/.git` そのものは `403` だったが、`/.git/config` や `/.git/logs/HEAD` といった **配下のファイルは取得できた**。フォルダーの `403` だけ見て「守られている」と判断できない例。
+  - **規模 (Security Affairs が伝える Mysterium VPN の調査、2026 年 2 月)**: `.git` を公開している IP は約 496 万、`.git/config` にデプロイ用の資格情報が残っていたものは 252,733 件 (約 5%)。
+- **自分の診断で試すこと**:
+  - **フォルダーではなく配下のファイルを要求する**: Repeater で `/.git/config` と `/.git/HEAD` を要求する。`/.git/` が `403` や `404` でも、こちらが `200` でテキストを返せば当たり。
+  - **応答の中身で本物か見分ける**: `HEAD` はブランチを指す 1 行、`config` は設定の節が並ぶ形。トップページやエラーページが `200` で返っているだけの誤検知を除く。
+  - **階層を変えて探す**: ルートだけでなく、アプリやテーマ、プラグインのディレクトリ直下にも置かれる。Proxy 履歴に出た主要なディレクトリごとに同じ 2 ファイルを要求する。
+  - **取得は合意の範囲で、読むのは差分**: 全体の取得は対象と合意してから行う。手元の Git で履歴を開き、設定ファイルや認証まわりのコミットの差分を読む。`config` のリモート URL に資格情報が埋まっていないかも見る。
+  - **証跡の残し方**: 見つけた秘密は使わない。ファイルのパス、コミットの識別子、該当行があることだけを記録し、報告では鍵の失効と再発行を勧める。
+- 出典: [Web Security Academy: How to find and exploit information disclosure vulnerabilities](https://portswigger.net/web-security/information-disclosure/exploiting) / [MSRC: Azure App Service Linux source repository exposure](https://www.microsoft.com/en-us/msrc/blog/2021/12/azure-app-service-linux-source-repository-exposure) / [HackerOne (daniel_v): TomTom — Exposed Git Repo](https://vulners.com/hackerone/H1:541349) / [Security Affairs (Pierluigi Paganini)](https://securityaffairs.com/187674/security/nearly-5-million-web-servers-found-exposing-git-metadata-study-reveals-widespread-risk-of-code-and-credential-leaks.html)
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2026-12-29] OpenAI の Codex Cloud が、iPhone / iPad アプリのライブプレビューに対応。Xcode を開かずにブラウザや iPhone 上で操作を試せる
