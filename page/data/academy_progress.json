@@ -630,7 +630,25 @@
       "topic": "情報の露出",
       "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
       "section": "Version control history (Git は .git に全データ、本番で /.git が届く、全体を取得してローカルの Git で履歴を読む、全ソースでなくても diff で断片、変更行に直書きの機微データ)。実例: MSRC 2021-12 Azure App Service Linux (Wiz 報告、Local Git デプロイで .git がコンテンツルートに、PHP イメージは静的に全部返す設定)、HackerOne TomTom betaforum (2019-04、/.git は 403 だが配下の config・logs/HEAD は取得可)、Security Affairs 2026-02 の Mysterium VPN 調査 (496 万 IP、252,733 件の .git/config に資格情報)。これで情報の露出の本体・exploiting 読了"
+    },
+    {
+      "date": "2026-12-31",
+      "topic": "API のテスト",
+      "url": "https://portswigger.net/web-security/api-testing",
+      "section": "冒頭 + API recon + API documentation (ドキュメントの発見・機械可読ドキュメントの利用)。偵察=エンドポイント(例 GET /api/books)を見つけ各入口の必須/任意パラメータ・対応メソッド/メディア形式・レート制限/認証を調べる。ドキュメントは人間向け/機械可読、公開ならまず読む。非公開でも Burp Scanner クロールや /api・/swagger/index.html・/openapi.json、親パス (/api/swagger/v1→/api/swagger→/api) を当てる。OpenAPI Parser BApp・Postman・SoapUI。実例: Intruder Autoswagger (2025-07 Daniel Andrew) の MPN /1/dashboard/mpn/program/api/config/ が資格情報と API キー(有効 Redis 含む)露出・ByDate 回しで 6万件超、CloudSEK 公開 Swagger UI (2022-06) の /api/MobileOptIn・/api/OptOutGupshup 誰でも実行"
+    },
+    {
+      "date": "2026-12-31",
+      "topic": "API のテスト",
+      "url": "https://portswigger.net/web-security/api-testing",
+      "section": "Identifying API endpoints + Interacting (対応 HTTP メソッド・対応コンテンツタイプ・Intruder で隠れた入口)。1 入口に複数メソッド (GET/POST/DELETE /api/tasks、OPTIONS で一覧、Intruder の HTTP verbs、試験は低優先度オブジェクト)。Content-Type を替えると情報漏れ/防御迂回/処理差(JSON安全・XML injectable)、Content type converter BApp。PUT /api/user/update の /update を Intruder で delete/add に。実例: メソッドスワップ (Hohky, YesWeHack) GET /users/1=403 だが DELETE /users/1=200 で削除、Shopify Stocky (HackerOne #1245736, $1,600) /users/me のトークン使い回しで POST /users/create_admin が機能レベル認可欠落"
+    },
+    {
+      "date": "2026-12-31",
+      "topic": "API のテスト",
+      "url": "https://portswigger.net/web-security/api-testing",
+      "section": "Finding hidden parameters + Mass assignment + Preventing。auto-binding で想定外項目まで更新可。隠しパラメータは API が返すオブジェクトから発見 (PATCH /api/users/ は username/email だが GET /api/users/123 に id・isAdmin:\"false\")。検証 3 段=isAdmin:false 追加→無効値 \"foo\" で応答差→isAdmin:true。道具=Intruder・Param miner BApp(最大65536名)・Content discovery。防止=更新可項目の allowlist/機微項目の blocklist、ドキュメント保護・許可メソッド allowlist・コンテンツタイプ検証・汎用エラー・全バージョン保護。実例: GitHub/Rails Homakov (2012-03) update_attributes に user_id 束ねで鍵所有者書換え→push、Trellis ラボ POST /signup に role=admin 追加で管理者。これで API のテストの親ページ読了。次は子ページ Server-side parameter pollution (https://portswigger.net/web-security/api-testing/server-side-parameter-pollution) の頭から。"
     }
   ],
-  "next": "情報の露出は本体ページと exploiting ページを最後 (Version control history) まで読了。次は order の『API のテスト』(https://portswigger.net/web-security/api-testing) の頭から。WebSearch (allowed_domains: portswigger.net) で『API testing Web Security Academy』を検索し、最初のページを開いて節と下位ページ (API recon / API documentation / endpoints の特定と操作 / mass assignment / server-side parameter pollution など) の並びを確かめ、ページの順に 3 件進む。実例は、今日の日報に API の認可漏れやマスアサインメントがあればそれを使い、無ければ『mass assignment HackerOne report』『API documentation exposed writeup』などを検索して読めたものだけ。読めなければ実例欄は省く。"
+  "next": "API のテストの親ページ (api-testing) を読了。次は子ページ『Server-side parameter pollution』(https://portswigger.net/web-security/api-testing/server-side-parameter-pollution) の頭から。WebSearch (allowed_domains: portswigger.net) で『server-side parameter pollution Web Security Academy』を検索し、節 (Testing the query string=truncating/injecting invalid/injecting valid/overriding existing, Testing REST paths, Testing structured data formats, Testing with automated tools, Preventing) の順に 3 件進む。その後は GraphQL (order の次トピック) へ。実例は、日報に API の認可漏れ・パラメータ汚染があればそれを使い、無ければ『server-side parameter pollution writeup』『HTTP parameter pollution bug bounty』などを検索して読めたものだけ。"
 }

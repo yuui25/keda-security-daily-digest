@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["DMM AI Router", "12 月だけで脆弱性は約 1 万 9,000 件"],
+  "aisec": ["CaravanCrawler", "ZDR 契約の企業にも", "RPG Stealer"],
+  "sec": ["Apache Syncope の公開デモ", "CISA が KEV に 8 件", "NetScaler 9,337 台", "UniFi OS の 10 件"],
+  "cve": [],
+  "jp": ["マツダ", "TOKIUM", "ソフマップ"],
+  "jvn": []
+}

@@ -1,0 +1,143 @@
+{
+  "id": "bb",
+  "title": "バグバウンティ・実践",
+  "items": [
+    {
+      "date": "12/31",
+      "pick": true,
+      "title": "API のテスト (1): ドキュメントの発見と偵察 — 公開された OpenAPI/Swagger から、隠れたエンドポイントを洗い出す",
+      "tags": ["API", "偵察", "API ドキュメント"],
+      "fields": [
+        {
+          "label": "今日の範囲",
+          "inline": false,
+          "text": "「API testing」の冒頭と「API recon」「API documentation」(ドキュメントの発見・機械可読ドキュメントの利用) の節。情報の露出を終え、今日から API のテストに入る。",
+          "sub": []
+        },
+        {
+          "label": "仕組みの肝",
+          "inline": false,
+          "text": "テストの前に、API の入口 (エンドポイント) と、各入口への正しい投げ方を集めて攻撃面を地図にする。その近道がドキュメント。",
+          "sub": [
+            "**エンドポイントとは**: 特定の資源を受け持つ場所。Academy の例は `GET /api/books` が本の一覧、`/api/books/mystery` が別の入口。各入口について、必須・任意のパラメータ、受け付ける HTTP メソッドとメディア形式、レート制限と認証を調べる。",
+            "**ドキュメントの 2 種**: 人間向け (説明・例) と、機械可読 (JSON / XML の構造化データ)。公開されていれば、まずそこから偵察を始める。",
+            "**非公開でも見つかる**: Burp Scanner でクロールするか、Burp のブラウザで手動で巡る。候補のパスは `/api`、`/swagger/index.html`、`/openapi.json`。資源の入口 `/api/swagger/v1/users/123` が見つかったら、親の `/api/swagger/v1`・`/api/swagger`・`/api` も確かめる。Intruder で定番パスの一覧を当てる手もある。",
+            "**機械可読ドキュメントの利用**: Burp Scanner は OpenAPI (や任意の JSON / YAML) のドキュメントをクロール・監査できる。`OpenAPI Parser` BApp で解析、Postman や SoapUI で記載のエンドポイントを試せる。"
+          ]
+        },
+        {
+          "label": "実例で見ると",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**Intruder の Autoswagger 調査 (Daniel Andrew、2025-07)**: OpenAPI スキーマを解析し、各エンドポイントを 1 つずつ『有効な API トークンの確認が無いか』で試すツール。実際のバグバウンティで、Microsoft Partner Program の API に、深くて推測では届かない `/1/dashboard/mpn/program/api/config/` という `config` エンドポイントがあり、複数のデータストアの資格情報・API キーが露出していた (うち 1 つはパートナーの個人情報を持つ有効な Redis)。公開された OpenAPI スキーマが無ければまず見つからなかった、としている。別の対象では `ByDate` パラメータを回すだけで 6 万件超の顧客レコードが取れた。多くは『内部用のつもりの API』で、ドキュメントが公開されていたのが発端。",
+            "**CloudSEK: 公開 Swagger UI の悪用 (2022-06)**: ある企業の Swagger UI がインターネットに露出し、UI の『Try it Out』から `/api/MobileOptIn` (検証済み WhatsApp ビジネスアカウントでメッセージ送信) や `/api/OptOutGupshup` を誰でも叩けた。推奨対処は『重要なエンドポイントに厳格な認可を入れる』。ドキュメントの UI がそのまま操作卓になった例。"
+          ]
+        },
+        {
+          "label": "自分の診断で試すこと",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**定番パスを手で確かめる**: Repeater で `/openapi.json`・`/swagger/index.html`・`/swagger/v1/swagger.json`・`/api-docs` などを要求し、JSON/YAML のスキーマや Swagger UI が `200` で返るかを見る。",
+            "**親パスを削って探る**: 見つけた資源の入口からパスを 1 段ずつ削って要求し (`/api/v1/...`→`/api/v1`→`/api`)、一覧やドキュメントが出る層を探す。",
+            "**JavaScript から入口を拾う**: Proxy 履歴の JS ファイルを開き、`/api/` を含む文字列や fetch/axios の URL を拾う。ブラウザが実際には呼ばない入口が書かれていることがある。",
+            "**スキーマを食わせて面を広げる**: 取れた OpenAPI を Burp にインポート (OpenAPI Parser BApp) し、記載どおりの最小リクエストを組んで、各入口が認証なしで応答するかを 1 つずつ確かめる。『401/403 以外が返る』のが当たりの合図。"
+          ]
+        }
+      ],
+      "sources": "[Web Security Academy: API testing](https://portswigger.net/web-security/api-testing) / [Intruder (Daniel Andrew): Broken Authorization in APIs — Autoswagger](https://www.intruder.io/research/broken-authorization-apis-autoswagger) / [CloudSEK: Threat Actors Use Exposed Swagger UI](https://www.cloudsek.com/threatintelligence/threat-actors-use-exposed-swagger-ui-to-misuse-a-companys-endpoints-and-target-customers)"
+    },
+    {
+      "date": "12/31",
+      "pick": true,
+      "title": "API のテスト (2): エンドポイントへの投げ方 — メソッドとコンテンツタイプを替えて、隠れた動作と入口を暴く",
+      "tags": ["API", "HTTP メソッド", "メソッドスワップ"],
+      "fields": [
+        {
+          "label": "今日の範囲",
+          "inline": false,
+          "text": "「Identifying API endpoints」と「Interacting with API endpoints」(対応 HTTP メソッドの特定・対応コンテンツタイプの特定・Intruder で隠れた入口を探す) の節。",
+          "sub": []
+        },
+        {
+          "label": "仕組みの肝",
+          "inline": false,
+          "text": "入口を見つけたら、Repeater と Intruder でメソッド・メディア形式を変えて反応を見る。同じ URL でも、メソッドやコンテンツタイプごとに別の処理が動くことがある。",
+          "sub": [
+            "**1 つの入口に複数メソッド**: `GET /api/tasks` は一覧、`POST /api/tasks` は作成、`DELETE /api/tasks/1` は削除。すべて試す。`OPTIONS` は対応メソッドの一覧を返す。Intruder の組み込み `HTTP verbs` でメソッドを順に回せる。**注意**: 試すときは、重要な資源を壊さないよう優先度の低いオブジェクトを狙う。",
+            "**コンテンツタイプで挙動が変わる**: `Content-Type` を替えて本文も合わせると、エラーで情報が漏れたり、不備な防御を迂回できたり、処理の差 (JSON では安全だが XML では injectable) が出たりする。`Content type converter` BApp で XML⇄JSON を自動変換。",
+            "**兄弟エンドポイントを当てる**: `PUT /api/user/update` を見つけたら、`/update` の位置に Intruder で `delete`・`add` などを入れ、同じ構造の別入口を探す。語彙は API の命名規則 + 偵察で得たアプリ固有の語。"
+          ]
+        },
+        {
+          "label": "実例で見ると",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**メソッドスワップ (Hohky、YesWeHack 報告、2024)**: 利用者アカウントの入口で、`GET /users/1` は `403 Forbidden` を返したのに、同じパスへ `DELETE /users/1` を送ると `200 OK` が返り、他人のアカウントが削除できた。認可の確認が `GET` にしか掛かっておらず、メソッドを替えるだけで抜けた。『読み取りは禁止、でも削除は通る』という、今日のメソッド別の処理の盲点そのもの。",
+            "**Shopify Stocky の管理者作成 (HackerOne #1245736、$1,600、2021)**: `/users/me` の Cookie と authenticity token を使い回して `POST /users/create_admin` を送ると、非権限ユーザーが管理者アカウントを作ってログインできた。原因はトークンが入口ごとに絞られておらず、この入口が『誰が管理者を作れるか』を確認していなかったこと (マスアサインメントではなく、機能レベルの認可の欠落)。隠れた/未使用の入口を直接叩く発想が効いた例。"
+          ]
+        },
+        {
+          "label": "自分の診断で試すこと",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**同じ URL でメソッドを総当たりする**: Repeater で `GET` が `403`/`404` の入口に、`POST`・`PUT`・`PATCH`・`DELETE`・`OPTIONS` を順に送る。`OPTIONS` の `Allow` ヘッダや、思わぬ `200`/`500` が返れば当たり。検証は優先度の低いオブジェクトで行う。",
+            "**コンテンツタイプを替える**: JSON の入口に `Content-Type: application/xml` と XML 本文 (Content type converter BApp で変換) を送り、エラー内容や処理差を見る。逆向きも試す。",
+            "**兄弟の動詞を当てる**: `.../update` のような末尾語を Intruder の位置にし、`delete`/`add`/`create`/`remove` などの語彙で、同じ構造の別入口が応答するかを確かめる。",
+            "**壊す操作は最後に、合意の範囲で**: `DELETE` や `POST` が通りそうなら、本番データではなく自分で作ったテスト資源に対してだけ実行し、応答コードと副作用の有無を証跡にする。"
+          ]
+        }
+      ],
+      "sources": "[Web Security Academy: API testing](https://portswigger.net/web-security/api-testing) / [Hohky: Beware of Method Swapping](https://infosecwriteups.com/beware-of-method-swapping-unveiling-a-potential-security-vulnerability-cc66c867e3b2) / [HackerOne (Andrew Pratt): Privilege Escalation to Admin Account Creation in Shopify](https://www.hackerone.com/blog/how-privilege-escalation-led-unrestricted-admin-account-creation-shopify)"
+    },
+    {
+      "date": "12/31",
+      "pick": true,
+      "title": "API のテスト (3): 隠しパラメータとマスアサインメント — 応答に出る項目を、こっそり書き換えられないか確かめる",
+      "tags": ["API", "マスアサインメント", "隠しパラメータ"],
+      "fields": [
+        {
+          "label": "今日の範囲",
+          "inline": false,
+          "text": "「Finding hidden parameters」と「Mass assignment vulnerabilities」(隠しパラメータの特定・マスアサインメントの検証)、および「Preventing vulnerabilities in APIs」の節。",
+          "sub": []
+        },
+        {
+          "label": "仕組みの肝",
+          "inline": false,
+          "text": "フレームワークがリクエストのパラメータを内部オブジェクトの項目へ自動で束ねる (auto-binding) ため、開発者が想定しない項目まで更新できてしまうことがある。",
+          "sub": [
+            "**隠しパラメータの見つけ方**: マスアサインメントはオブジェクトの項目からパラメータが生まれるので、**API が返すオブジェクトを見る**と候補が分かる。Academy の例: `PATCH /api/users/` は本文 `username`・`email` だけを更新する。だが `GET /api/users/123` の応答には `id`・`name`・`email` に加え `isAdmin: \"false\"` がある。`id` と `isAdmin` が隠しパラメータの候補。",
+            "**検証の 3 段**: (1) `PATCH` の本文に `\"isAdmin\": false` を足す。(2) 無効な値 `\"isAdmin\": \"foo\"` を送り、応答が変わるか見る (変われば値が処理に効いている)。(3) `\"isAdmin\": true` を送り、検証なしで束ねられていれば権限が上がる。管理機能にアクセスできるかで確かめる。",
+            "**探索の道具**: `Burp Intruder` (既存パラメータの置換や語彙からの追加)、`Param miner` BApp (1 リクエストで最大 65,536 個のパラメータ名を推測)、`Content discovery` (リンクされていない項目を発見)。",
+            "**防ぎ方**: 更新してよい項目を許可リストにし、機微な項目は拒否リストに。ドキュメントの保護、許可メソッドの allowlist、コンテンツタイプの検証、汎用エラーメッセージ、全バージョンの保護も Academy が挙げる。"
+          ]
+        },
+        {
+          "label": "実例で見ると",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**GitHub / Rails の Homakov 事件 (2012-03)**: 自分の公開鍵を更新する `update` で、Rails の `update_attributes(params[:key])` が送られた属性をすべて束ねていた (ホワイトリストなし)。攻撃者は自分の鍵の更新リクエストに、他人 (Rails リポジトリのメンバー) の `user_id` を足して `PUT` し、鍵の所有者を書き換えて Rails リポジトリに push できた。認証フィルタは『ログイン済みか』しか見ておらず、束ねる項目を絞っていなかった。対処は `attr_accessible` / `whitelist_attributes`。まさに今日の『応答に出る項目 (`user_id`) を足して送る』形。",
+            "**Trellis の管理者作成 (Shivansh Sharma、演習ラボ)**: `POST /signup` (フォーム形式) の本文に、画面に無い `role=admin` を足すと、検証されずに登録され、`/admin/boards` の内部ボードに入れた。入力がそのままユーザーモデルに束ねられ、認可に使う `role` が登録時に設定できてしまっていた。対処は受け付ける項目 (`name`・`email`・`password`) の許可リスト化と、クライアント指定の `role` を受け取らないこと。"
+          ]
+        },
+        {
+          "label": "自分の診断で試すこと",
+          "inline": false,
+          "text": "",
+          "sub": [
+            "**応答から隠し項目を拾う**: 更新系の入口 (`PATCH`/`PUT`/`POST`) と対になる `GET` の応答を見て、更新本文には無いが応答にはある項目 (`isAdmin`・`role`・`id`・`verified` など) を控える。",
+            "**無効な値で効きを確かめる**: 拾った項目を本文に足し、まず無効値 (`\"isAdmin\": \"foo\"` など) を送って、応答やエラーが変わるかを見る。変われば処理に届いている。",
+            "**権限を上げる値を試す (合意の範囲で)**: 検証用アカウントで `\"isAdmin\": true` や `\"role\": \"admin\"` を送り、管理機能に自分がアクセスできるようになるかで束ねの有無を確かめる。本番の他人のアカウントは対象にしない。",
+            "**語彙で隠しパラメータを掘る**: Param miner や Intruder で `role`・`is_admin`・`user_id`・`account_id` など、アプリ固有の語を含む名前を試し、応答が変わる名前を見つける。"
+          ]
+        }
+      ],
+      "sources": "[Web Security Academy: API testing](https://portswigger.net/web-security/api-testing) / [Peter Nixey: How Homakov hacked GitHub (Rails mass assignment)](https://gist.github.com/peternixey/1978249) / [Shivansh Sharma: Mass Assignment leading to Admin Account Creation (Trellis)](https://kelvin-0110.github.io/posts/mass-assignment-leading-to-admin-account-creation-trellis/)"
+    }
+  ]
+}
