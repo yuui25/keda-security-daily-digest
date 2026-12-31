@@ -37,6 +37,62 @@
   - 署名と鍵: `grep -rE "ES256|EdDSA|ssh-ed25519|ecdsa-sha2-nistp256"` で、設定や IaC、JWT ライブラリの設定を棚卸しします。ML-DSA / SLH-DSA (署名) と ML-KEM (鍵確立) への移行計画の対象に加えます。
 - 出典: [The Hacker News](https://thehackernews.com/2026/12/nsa-cisa-urge-immediate-action-on-3.html) / [BleepingComputer](https://www.bleepingcomputer.com/news/security/nsa-confirms-weaknesses-in-ecc-dsa-and-diffie-hellman-cryptography/) / [The Record](https://therecord.media/nsa-cisa-dni-nist-specify-four-cryptologic-algorithms-for-upgrades) / [The Hacker News (Android の PQ TLS)](https://thehackernews.com/2026/12/google-rolls-out-post-quantum-tls.html) / [Unite.AI (BN254)](https://www.unite.ai/justin-drake-urges-withdrawals-from-bn254-pools-citing-ai-risk/)
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2027-01-01] サーバーサイドパラメータ汚染 (1): クエリ文字列への注入 — # で切り詰め、& で追加・上書きして内部 API の条件を書き換える
+- **種類**: SSPP / パラメータ汚染 / 内部 API
+- **今日の範囲**: 「Server-side parameter pollution」の冒頭と「Testing the query string」の節 (クエリ文字列の切り詰め・無効なパラメータの注入・有効なパラメータの注入・既存パラメータの上書き)。API のテストの子ページで、昨日の親ページの続き。
+- **仕組みの肝**: 表のアプリが、こちらの入力を内部 API へのサーバー間リクエストに、十分なエンコードをせずに埋め込むと、入力に含めたクエリ構文で内部側のパラメータを足したり上書きしたりできる。Academy の例は、ブラウザの `GET /userSearch?name=peter&back=/home` が、内部で `GET /users/search?name=peter&publicProfile=true` を呼ぶ形。
+  - **切り詰め (`%23` = `#`)**: `name=peter%23foo` を送ると内部クエリが `...?name=peter#foo&publicProfile=true` になり、`#` 以降が切れて `publicProfile=true` の条件が消える。素の `#` は表側がフラグメントとして食べて内部に届かないので、必ず URL エンコードする。`peter` がそのまま返れば切り詰め成立、`foo` 込みで『該当なし』なら切れていない。
+  - **無効なパラメータの注入 (`%26` = `&`)**: `name=peter%26foo=xyz` で内部が `...?name=peter&foo=xyz&publicProfile=true`。応答が変わらなければ『注入はされたが無視された』可能性で、さらに検証が要る。
+  - **有効なパラメータの注入**: 偵察で見つけた本物のパラメータ名 (隠しパラメータ探し) を `name=peter%26email=foo` のように足し、処理のされ方の手がかりを見る。
+  - **既存パラメータの上書き**: `name=peter%26name=carlos` と同名を二重に送る。結果はフレームワークの重複キーの扱いで変わる — **PHP は最後が勝つ (carlos)**、**ASP.NET は連結 (`peter,carlos` で『無効』になりがち)**、**Node.js/Express は最初が勝つ (peter)**。元の値を上書きできれば、検索対象や認証対象を別のユーザーに差し替えられる。
+- **実例で見ると**: パラメータ汚染が最初に公表された 2009 年の報告 (Stefano di Paola・Luca Carettoni、OWASP AppSec EU) では、**Yahoo! Mail Classic**、**Google Search Appliance のフロントエンドのスクリプト**、**Ask.com** が影響を受けると名指しされた。報告自体は『何ができたか』の詳細を載せていない (Yahoo の攻撃経路は後日の動画で、と告知) が、『重複・区切り文字の扱いがプラットフォームごとに違う』ことを突いて、現実の大手サービスのクエリ処理を書き換えられたことを示す初出。上の『既存パラメータの上書き』が、まさにこの重複キーの扱いの差を使う型。
+- **自分の診断で試すこと**:
+  - **区切り文字を 1 つずつ入れて差を見る**: 入力値に `%23`・`%26`・`%3d` (`=`) を順に混ぜ、応答 (文面・件数・エラー) が変わる入口を探す。変化そのものが『内部リクエストが書き換わった』合図。
+  - **`%23` で切り詰めを確かめる**: 値の末尾に `%23` と目印の文字列を付け、目印が効かず元の値だけで処理されたら、以降の内部パラメータ (絞り込み条件など) が落ちている可能性。公開範囲の条件が消えて非公開データが出ないかを見る。
+  - **`%26` で同名パラメータを二重送信**: `key=A%26key=B` を送り、A が勝つか B が勝つか連結かで裏のフレームワークを推定し、こちらに都合のよい値 (別ユーザー名など) で元の値を上書きできるか確かめる。
+  - **上書きの当たり**: 本来の対象ではないデータが返る、別ユーザーとして扱われる、エラー文言が変わる、のいずれか。検証は自分の検証用アカウント・公開済みの資源に限る。
+- 出典: [Web Security Academy: Server-side parameter pollution](https://portswigger.net/web-security/api-testing/server-side-parameter-pollution) / [Bugtraq (di Paola, Carettoni): HTTP Parameter Pollution 公表 (2009-05)](https://seclists.org/bugtraq/2009/May/165)
+
+### [2027-01-01] サーバーサイドパラメータ汚染 (2): REST のパスへの注入 — ../ で内部 API の別パス・ルートへ回り込む
+- **種類**: SSPP / REST / パストラバーサル
+- **今日の範囲**: 同ページの「Server-side parameter pollution in REST paths」の節。パラメータだけでなく、内部 API の URL パスにこちらの値が連結される場合を扱う。
+- **仕組みの肝**: RESTful な内部 API は、名前や識別子を『クエリ』ではなく『パス』に置く (`/api/users/123` の `/123`)。表の値がそのパスに連結されると、パストラバーサルで別の資源に回り込める。
+  - **基本形**: 表の `GET /edit_profile.php?name=peter` が内部で `GET /api/private/users/peter` を呼ぶ。`name` の値がパスの末尾に素で入る。
+  - **トラバーサルを混ぜる**: `name=peter%2f..%2fadmin` を送ると内部が `/api/private/users/peter/../admin` になり、後段か内部クライアントがパスを正規化すると `/api/private/users/admin` に解決される。Academy が示す記号は `%2f` (`/`) と `..`。
+  - **狙いどころ**: 自分の識別子しか指定できないはずの入口から、他人や管理用の資源 (`/admin`、一覧、別の API ルート) へ横に逃げられる。SSRF 的に内部ホストの別パスへ届くこともある。
+- **実例で見ると**: Bryan Matthew (FMI) のバグバウンティ報告 (2026-02、対象は伏字)。表の `GET /product-count` に JSON 本文 `{"id": 123}` を送ると、裏で `内部ホスト/{id}/somepath/` という内部 API 呼び出しに `id` が連結されていた。`id` に `"62/aaa"` を入れると、内部側が返したエラーに内部 API の完全な URL (`https://<内部ホスト>/count-product-transaction/62//aaa`、メソッド `get`) がそのまま漏れ、隠れていた内部エンドポイントが判明。続けて `"62/../../"` を送ると HTTP 200 で内部 API のルートの応答が返り、数値 ID のつもりの入力がパスとして効く『セカンダリコンテキスト』の SSRF/パストラバーサルだと確認できた。ID の数値検証はあっても、内部 URL に組み込む段での検証が無かった形。
+- **自分の診断で試すこと**:
+  - **まず区切り記号で反応を見る**: パスに入りそうな値 (ID・名前・スラグ) に `/`・`%2f`・`.`・`#`・`?` を 1 つずつ付け、エラーや応答が変わるか・内部 URL が漏れるかを見る。エラーに内部ホスト名やフルパスが出れば、連結先の形が分かる。
+  - **トラバーサルで 1 段ずつ上る**: `<値>%2f..%2f<別資源>` の形で `..` の数を増やし、`200` が返るか・別の資源の内容が返るかを見る。`/admin` や一覧の入口に当たれば権限の越境。
+  - **当たりの合図**: 自分の ID のはずが他人・管理用・一覧の応答が返る、内部ホストのルート (`/`) が応答する、エラーに内部の完全な URL が出る。
+  - **精査**: 正規化が表・内部クライアント・内部 API のどこで起きるかを切り分け、到達した内部パスの範囲 (存在確認まで) を証跡にする。内部データの中身は必要最小限に留め、破壊操作はしない。
+- 出典: [Web Security Academy: Server-side parameter pollution](https://portswigger.net/web-security/api-testing/server-side-parameter-pollution) / [Bryan Matthew (FMI): Secondary Context Bug → SSRF & Path Traversal in Backend API Calls](https://medium.com/fmisec/how-i-exploited-a-secondary-context-bug-to-trigger-ssrf-path-traversal-in-backend-api-calls-f1023cac5384)
+
+### [2027-01-01] サーバーサイドパラメータ汚染 (3): 構造化データ (JSON) への注入と、自動化ツール・防ぎ方
+- **種類**: SSPP / JSON インジェクション / 対策
+- **今日の範囲**: 同ページの「Testing structured data formats」「Automated tools」「Preventing server-side parameter pollution」の節。クエリ・パスに続き、内部リクエストが JSON などの構造化データで組まれる場合。
+- **仕組みの肝**: 表の入力が、内部向けの JSON (や XML) 本文に、エスケープなしで埋め込まれると、文字列を閉じて別のキーを足せる。応答側で返ってくる JSON に混ざる場合も同じ要領で見つかる。
+  - **フォーム入力からの注入**: ブラウザが `POST /myaccount` に `name=peter` を送り、裏で `PATCH /users/7312/update {"name":"peter"}` を組む形。入力値を `peter","access_level":"administrator` にすると、裏の JSON が `{"name":"peter","access_level":"administrator"}` になり、想定外のキーが入る。
+  - **JSON 入力からの注入**: 元から JSON を送る入口では、`peter\",\"access_level\":\"administrator` のようにエスケープしたクォートが、デコード後に裏の JSON に素で埋まる。入力が一度デコードされてからエンコードなしで組み込まれる、が条件。
+  - **応答側の変種**: 安全に保存された値が、後から内部 API の JSON 応答にエンコードなしで埋め込まれる場合も、同じ検知・悪用ができる。XML 版は XXE の XInclude の節で扱われる。
+- **自動化ツールと防ぎ方**:
+  - **Burp Scanner (Pro)** は監査中に『疑わしい入力変換 (suspicious input transformations)』を挙げる — 入力が変換されてさらに処理される兆候で、脆弱性の確定ではないので手で追う。Community 版は監査が無いので、上の観点を Repeater で手動確認する。
+  - **Backslash Powered Scanner BApp** は入力を boring / interesting / vulnerable に分類する。interesting は手で追う対象。
+  - **防ぎ方**: エンコードせず通してよい文字を許可リストにし、それ以外のユーザー入力は内部リクエストに入れる前にすべてエンコードする。入力が期待する形式・構造に合うことも確かめる。
+- **自分の診断で試すこと**:
+  - **裏が JSON かを疑う**: プロフィール更新など、表はフォームでも裏で JSON 化していそうな入口で、値にクォート `"` や `}` を 1 つ入れ、500 やパースエラー・応答差が出るかを見る。崩れれば裏の JSON に素で入っている疑い。
+  - **キーを 1 つ足してみる (合意の範囲で)**: 検証用アカウントで、値に `","<応答に出る項目>":"<値>` を付け、昨日のマスアサインメントと同じく `isAdmin`・`role` など権限に関わるキーが効くかを確かめる。まず無効値で応答差を見てから効く値へ。
+  - **応答の JSON も見る**: 保存した値が別の画面の JSON 応答に出る場合、そこでクォートが閉じられて構造が変わらないかを見る。
+  - **精査と報告**: 入った項目名と、権限や処理が変わった事実だけを証跡にし、対策は『入力の許可リスト化とエンコード、裏リクエストは値をパラメータ/バインドで組む』を勧める。動く完全なペイロードは出さない。
+- 出典: [Web Security Academy: Server-side parameter pollution](https://portswigger.net/web-security/api-testing/server-side-parameter-pollution)
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2026-12-31] NYT: OpenAI のエージェントが「テンソル幾何」と呼ばれる新しい手法でリーマン予想を解いたと主張。専門家も「見慣れない数学」と困惑
