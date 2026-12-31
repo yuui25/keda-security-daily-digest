@@ -648,7 +648,25 @@
       "topic": "API のテスト",
       "url": "https://portswigger.net/web-security/api-testing",
       "section": "Finding hidden parameters + Mass assignment + Preventing。auto-binding で想定外項目まで更新可。隠しパラメータは API が返すオブジェクトから発見 (PATCH /api/users/ は username/email だが GET /api/users/123 に id・isAdmin:\"false\")。検証 3 段=isAdmin:false 追加→無効値 \"foo\" で応答差→isAdmin:true。道具=Intruder・Param miner BApp(最大65536名)・Content discovery。防止=更新可項目の allowlist/機微項目の blocklist、ドキュメント保護・許可メソッド allowlist・コンテンツタイプ検証・汎用エラー・全バージョン保護。実例: GitHub/Rails Homakov (2012-03) update_attributes に user_id 束ねで鍵所有者書換え→push、Trellis ラボ POST /signup に role=admin 追加で管理者。これで API のテストの親ページ読了。次は子ページ Server-side parameter pollution (https://portswigger.net/web-security/api-testing/server-side-parameter-pollution) の頭から。"
+    },
+    {
+      "date": "2027-01-01",
+      "topic": "API のテスト / SSPP",
+      "url": "https://portswigger.net/web-security/api-testing/server-side-parameter-pollution",
+      "section": "Server-side parameter pollution 冒頭 + Testing the query string (切り詰め %23=#, 無効なパラメータ注入 %26=&, 有効なパラメータ注入, 既存パラメータの上書き=重複キーの扱いが PHP 最後/ASP.NET 連結/Node 最初)。内部 /users/search?name=...&publicProfile=true を書き換えて非公開条件を外す・対象ユーザーを差し替える。実例: HPP 初出の 2009 di Paola/Carettoni 報告 (Yahoo! Mail Classic・Google Search Appliance・Ask.com を名指し、impact 詳細は非公開)"
+    },
+    {
+      "date": "2027-01-01",
+      "topic": "API のテスト / SSPP",
+      "url": "https://portswigger.net/web-security/api-testing/server-side-parameter-pollution",
+      "section": "Server-side parameter pollution in REST paths (%2f と .. で内部 URL パスにトラバーサル、/api/private/users/peter/../admin → /admin へ回り込む、正規化は後段/内部クライアント)。実例: Bryan Matthew (FMI) 2026-02 のセカンダリコンテキスト SSRF、JSON {id:123} が内部 ashoputils.<host>/{id}/somepath に連結、'62/aaa' でエラーに内部フル URL 漏洩、'62/../../' で内部ルート (HEYHO/200) 到達、数値 ID 検証はあるが URL 組込時の検証欠如"
+    },
+    {
+      "date": "2027-01-01",
+      "topic": "API のテスト / SSPP",
+      "url": "https://portswigger.net/web-security/api-testing/server-side-parameter-pollution",
+      "section": "Testing structured data formats (フォーム→内部 PATCH {\"name\":\"peter\"}、入力 peter\",\"access_level\":\"administrator で JSON にキー追加、JSON 入力は \\\" のエスケープが残る、応答側 JSON の変種、XML は XXE の XInclude) + Automated tools (Burp Scanner の suspicious input transformations=Pro、Backslash Powered Scanner BApp の boring/interesting/vulnerable) + Preventing (通す文字の allowlist・それ以外は内部リクエスト前に全エンコード・形式検証)。これで SSPP 子ページ読了"
     }
   ],
-  "next": "API のテストの親ページ (api-testing) を読了。次は子ページ『Server-side parameter pollution』(https://portswigger.net/web-security/api-testing/server-side-parameter-pollution) の頭から。WebSearch (allowed_domains: portswigger.net) で『server-side parameter pollution Web Security Academy』を検索し、節 (Testing the query string=truncating/injecting invalid/injecting valid/overriding existing, Testing REST paths, Testing structured data formats, Testing with automated tools, Preventing) の順に 3 件進む。その後は GraphQL (order の次トピック) へ。実例は、日報に API の認可漏れ・パラメータ汚染があればそれを使い、無ければ『server-side parameter pollution writeup』『HTTP parameter pollution bug bounty』などを検索して読めたものだけ。"
+  "next": "SSPP 子ページを読了 (クエリ文字列/REST パス/構造化データ・自動化・防止)。これで『API のテスト』トピックを終了。次は order の次トピック『GraphQL』(https://portswigger.net/web-security/graphql) の頭から。WebSearch (allowed_domains: portswigger.net) で『GraphQL Web Security Academy』を検索し、Finding the GraphQL endpoint / universal queries / Discovering schema information (introspection, suggestions) / バイパス (Bypassing introspection defences, __schema の代替) / CSRF over GraphQL などの節の順に 3 件進む。実例は、日報に GraphQL/API の認可漏れがあればそれを使い、無ければ『GraphQL introspection bug bounty』『GraphQL IDOR writeup』などを検索して読めたものだけ。"
 }

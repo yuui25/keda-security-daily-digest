@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Agentic Resource Discovery", "AI の墓場"],
+  "aisec": ["ARTEX に CVE 2 件", "侵入の試みを防いだ", "Chicane"],
+  "sec": ["コントロールプレーン", "ZeroTier", "Halo2Shell が KEV", "Vim の modeline"],
+  "cve": [],
+  "jp": ["プエンテ", "鎌倉新書"],
+  "jvn": []
+}
