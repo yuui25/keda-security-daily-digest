@@ -33,6 +33,15 @@
   - 自分のリポジトリで `grep -rn "pull_request_target" .github/workflows` を実行し、PR 側のファイルを checkout / 実行している箇所と、`xargs` やシェル展開にファイル名を渡している箇所を確認します。
 - 出典: [StepSecurity](https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing) / [The Hacker News](https://thehackernews.com/2027/01/projectdiscoverys-own-ai-agents-push.html)
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+> 本日は、Web Security Academy のページを開けなかったため、掲載はありません。
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2026-12-31] SpaceX Super Intelligence、「Grok 5」をベータ公開。1.8 兆パラメーターのループ型で、入力 100 万トークン 2 ドル
