@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["Grok 5", "9Router"],
+  "aisec": ["Sift に約 2 年半", "ツール呼び出しの JSON", "Ollama は長すぎる入力"],
+  "sec": ["d0wnp0ur", "Foxit", "Zapier", "Qt 5.9"],
+  "cve": [],
+  "jp": ["ATOMica", "リファスタ", "日鉄ソリューションズ", "名前ベースの検知ルール"],
+  "jvn": []
+}
