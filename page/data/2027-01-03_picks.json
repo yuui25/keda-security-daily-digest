@@ -1,0 +1,9 @@
+{
+  "hide": ["cve", "deep"],
+  "ai": ["tools in a loop", "unkernel"],
+  "aisec": ["nuclei-templates", "WhatsApp Business", "ThingsBoard"],
+  "sec": ["MantisBT", "Roblox", "Foxit"],
+  "cve": [],
+  "jp": ["マイレージバンク", "WeIns", "フリーウェイジャパン"],
+  "jvn": []
+}
