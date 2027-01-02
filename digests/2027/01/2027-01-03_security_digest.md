@@ -27,6 +27,64 @@
   - 見つかった環境は作り直し、その環境から読めた資格情報 (クラウドのキー、OIDC で引き受けたロールのセッション、Dagster Cloud のトークン、CI の秘密情報) を **別の端末から** ローテーションし、クラウドの監査ログで外部からの利用を確認する。
   - 社内の PyPI プロキシ・キャッシュから該当の版を削除し、`dagster` 系を 1.13.35 / 0.29.35 に固定する。PyPI の Trusted Publishing と「sdist が無い・タグが無い版」の自動ブロックを検討する。
 
+<!-- bounty:start -->
+## バグバウンティ・実践
+
+> PortSwigger の Web Security Academy を、1 日 3 件ずつトピックの順に日本語で深掘りし、実際の報告での現れ方 (実例) を絡めて解説する欄。定期タスク「KEDA Daily Digest ページ更新」が、ページ版と同じ内容をここに追記している。
+
+### [2027-01-03] GraphQL (1): エンドポイントを見つけ、引数経由の IDOR を疑う
+- **種類**: GraphQL / IDOR / アクセス制御
+- **今日の範囲**: 「GraphQL API vulnerabilities」の冒頭・「Finding GraphQL endpoints」(Universal queries / Common endpoint names / Request methods / Initial testing)・「Exploiting unsanitized arguments」。API のテストに続く新トピックの頭。
+- **仕組みの肝**: GraphQL は全リクエストが 1 つのエンドポイントに集まるので、そこさえ見つければ攻撃面が一望できる。さらに、クエリの引数でオブジェクトを直に引く作りだと、REST の IDOR と同じ『他人の ID を指定すると返る』型が起きる。
+  - **一発判定 (universal query)**: どの GraphQL にも予約フィールド `__typename` があり、`query{__typename}` を送ると `{"data":{"__typename":"query"}}` 相当が返る。これで『ここは GraphQL か』を確定できる。
+  - **よくあるパス**: `/graphql`・`/api`・`/api/graphql`・`/graphql/api`・`/graphql/graphql`。反応が無ければ末尾に `/v1` を足して再試行。
+  - **メソッドと Content-Type**: 本番は POST + `application/json` のみが望ましい。GET や `x-www-form-urlencoded` の POST も受けるなら、後述の CSRF やフィルタ回避の余地になる。POST で見つからないときは別メソッドで universal query を送り直す。
+  - **引数 = IDOR の入口**: 一覧に出ない ID (例: 公開品が 1,2,4 なら欠番の 3) を `product(id: 3){ id name listed }` の形で直に引くと、未公開のオブジェクトが返ることがある。
+- **実例で見ると**: HackerOne の 2023 Ambassador World Cup で J. Francisco Bolivar 氏が報告した e コマースの認証バイパス (HackerOne ブログ, 2024-07-29)。トップページのプロモ用バナーを管理する、別サブドメインの第三者連携の GraphQL エンドポイントが入口だった。まず universal query 相当でそこが GraphQL だと分かり、次に引数やスキーマ経由で『本来は裏側のページからしか呼べない』操作に素で到達できた。『どの入口が GraphQL か』を押さえた上で各 operation の認可を 1 つずつ疑う、という今日の流れそのもの。
+- **自分の診断で試すこと**:
+  - **エンドポイント探し (Repeater)**: 上の候補パスに `query{__typename}` を POST し、`__typename` が返るところを GraphQL と確定する。GraphQL は非 GraphQL リクエストに『query が無い』系のエラーを返すので、それを『外れ』と誤判定しない。
+  - **メソッド差 (Repeater)**: 見つけた入口に同じ universal query を GET・`x-www-form-urlencoded` でも投げ、どのメソッド/Content-Type を受けるかを記録する。受けるものが多いほど後段の攻撃面が広い。
+  - **引数 IDOR (Repeater)**: 一覧に出ない ID や欠番を引数に入れて単体取得し、`listed` が false・下書き・他人の資源が返らないか見る。当たりは『UI で見えないはずのオブジェクトが応答に出る』こと。
+  - **精査**: ID を総当たりせず、存在確認できる最小限の値だけで証跡化する。検証は自分の検証用アカウントと、許可された範囲の資源に限る。
+- 出典: [Web Security Academy: GraphQL API vulnerabilities](https://portswigger.net/web-security/graphql) / [HackerOne Blog: How a GraphQL Bug Resulted in Authentication Bypass (Haoxi Tan)](https://www.hackerone.com/blog/how-graphql-bug-resulted-authentication-bypass)
+
+### [2027-01-03] GraphQL (2): イントロスペクションでスキーマ全体を引き出し、隠れた mutation を洗う
+- **種類**: GraphQL / イントロスペクション / 情報露出
+- **今日の範囲**: 「Discovering schema information」(Using introspection / Probing for introspection / Running a full introspection query / Visualizing introspection results / Suggestions)。
+- **仕組みの肝**: イントロスペクションは GraphQL の標準機能で、全クエリの root 型にある `__schema` を問い合わせると、型・フィールド・query・mutation の一覧が取れる。本番では切るのが定石だが守られていないことが多く、切られていても『候補提示 (suggestions)』から断片が漏れる。
+  - **有効かの当たり (probe)**: リクエスト本文 `{"query":"{__schema{queryType{name}}}"}` を送り、クエリ一覧が返ればイントロスペクション有効。Burp Scanner は『GraphQL introspection enabled』として検出する。
+  - **フル取得**: `IntrospectionQuery` で型・mutation・directive まで一括取得できる。`onOperation`/`onFragment`/`onField` の directive 行はエラーになることがあり、消すと通る。
+  - **可視化**: 出力は長大なので、nathanrandal の GraphQL visualizer などで operation と型の関係図にして、隠れた mutation を探す。
+  - **suggestions (Apollo)**: イントロスペクションを切っても、綴り違いに『Did you mean "productInformation"?』と返す機能から型名が漏れる。Clairvoyance はこれでスキーマを復元する。Apollo v4+ の `hideSchemaDetailsFromClientErrors` で無効化。
+  - **説明フィールドの露出**: スキーマの description には『将来の置き換え』など内部情報が書かれることがあり、そこから設計意図が読める。
+- **実例で見ると**:
+  - **HackerOne 自身への報告 (reporter: zuriel, #291531, 2017-11)**: `https://hackerone.com/graphql` でイントロスペクションが有効だった。root で deprecated 扱いの node 型 (Report・Team・User) が依然 root から引け、`deprecationReason` に『Query for a <Node> at the root level is not recommended. Ref T12456』のような内部チケット番号や、`genius_execution_id`・`original_report_id` といった未公開の設計情報が露出。通常出ないはずの `sla_failed_count`・`sla_missed_count` も root の team クエリから読めた。
+  - **On (on-running.com) への報告 (reporter: sahil__soni, #1132803, 2021-03)**: `/en-in/graphql` でアカウントを持つ誰でもイントロスペクションが可能。型・フィールド・query・mutation の一覧が取れ、`userExists(email:"...")` で任意メールの登録有無まで判定できた。
+- **自分の診断で試すこと**:
+  - **有効判定 (Repeater)**: `{__schema{queryType{name}}}` を送り、query 一覧が返るかを見る。返れば以降のスキーマ取得が成立する合図。
+  - **mutation の棚卸し**: フル取得の結果から mutation 名だけを抜き、`Register`・`CreateAdminUser` のような『本来 UI に無い』操作が無いか探す。見つけたら、未認証/一般権限で呼べるかを (2) の引数 IDOR と同じ要領で確かめる。
+  - **説明フィールド確認**: 型や field の description に内部チケット番号・将来フィールド名・権限の示唆が書かれていないか読む。
+  - **精査**: 一覧の取得と存在確認に留め、未公開 mutation を実際に実行して状態を変えない。影響の証明は『呼べる経路がある』ことの提示までにする。
+- 出典: [Web Security Academy: Discovering schema information](https://portswigger.net/web-security/graphql#discovering-schema-information) / [HackerOne #291531 (zuriel)](https://hackerone.com/reports/291531) / [HackerOne #1132803 (sahil__soni)](https://hackerone.com/reports/1132803)
+
+### [2027-01-03] GraphQL (3): イントロスペクション封じ・レート制限・CSRF をまとめて崩せないか見る
+- **種類**: GraphQL / レート制限 / CSRF
+- **今日の範囲**: 「Bypassing GraphQL introspection defenses」「Bypassing rate limiting using aliases」「GraphQL CSRF」「Preventing GraphQL attacks」。GraphQL トピックの後半と防御のまとめ。
+- **仕組みの肝**: 封じ込めが甘いと、イントロスペクション禁止もレート制限も alias も CSRF も回避できる。いずれも『GraphQL の文法の緩さ』と『HTTP 単位でしか見ていない防御』のずれを突く。
+  - **イントロスペクション封じの回避**: `__schema{` だけを正規表現で弾く実装だと、`__schema` の後ろに空白・改行・カンマを挟むと素通りする (GraphQL は無視する字)。POST だけ弾いていれば、GET や `x-www-form-urlencoded` で同じ probe を送る手もある。
+  - **alias でレート制限回避**: alias は本来『同じ型を 1 応答に複数入れる』機能。これを使うと 1 つの HTTP リクエストに多数の operation を詰められる。HTTP リクエスト数で数える制限は、operation 数を数えないので破れ、割引コードや OTP の総当たりができてしまう。
+  - **CSRF の成立条件**: エンドポイントが Content-Type を検証せず CSRF トークンも無いと成立する。`application/json` の POST は Content-Type を検証してはじめて安全で、GET や `x-www-form-urlencoded` の POST を受けると被害者のブラウザから強制送信できる。
+  - **防御側の正解**: 非公開 API はイントロスペクション無効・suggestions 無効・スキーマに email や内部 ID を置かない。総当たり対策は query 深さ・operation/ alias/ root field の上限・クエリサイズ上限・コスト分析。CSRF 対策は JSON POST のみ受理+Content-Type 検証+CSRF トークン。
+- **実例で見ると**: 国内では ISOG-J (日本セキュリティオペレーション事業者協議会) WG1 が『GraphQL 脆弱性診断ガイドライン』を公開 (2021-12-25 公開、ScanNetSecurity 2022-01-21 報道)。GraphQL の概要・GraphQL で起こりやすい問題・GraphQL 特有でない問題・Appendix の構成で、実際の報告事例を交えつつ、開発者が自前で診断する手順を示す。一般的な Web アプリの脆弱性は『Web アプリケーション脆弱性診断ガイドライン』と併読するよう案内しており、GraphQL 診断を体系化した日本語の一次資料として使える。
+- **自分の診断で試すこと**:
+  - **封じの回避確認 (Repeater)**: イントロスペクションが弾かれる入口で、`__schema` の直後に改行やカンマを 1 つ挟んだ probe を送る。通ればフィルタが文字列一致止まりだと分かる。POST が駄目なら GET でも送って差を見る。
+  - **alias でレート確認 (Repeater)**: コード検証のような入口で、alias を 2〜3 個だけ並べた 1 リクエストを送り、複数の判定結果が 1 応答で返るか、レート制限のカウンタが 1 としか増えないかを見る。増えなければ HTTP 単位の制限が回避可能。総当たりはせず、成立の確認に留める。
+  - **Content-Type 検証 (Repeater)**: `application/json` を `text/plain` や `x-www-form-urlencoded` に替えて同じ query を送り、受理されるか見る。受理され CSRF トークンも無ければ CSRF 成立の下地。
+  - **精査と報告**: 回避が成立したら、影響は『封じ込めが効いていない事実』の提示までにし、総当たりや大量送信で本番に負荷をかけない。報告には上の防御側チェックリストをそのまま改善案として添える。
+- 出典: [Web Security Academy: Bypassing GraphQL introspection defenses / CSRF](https://portswigger.net/web-security/graphql#bypassing-graphql-introspection-defenses) / [ScanNetSecurity: ISOG-J、GraphQL脆弱性診断ガイドラインを公開](https://scan.netsecurity.ne.jp/article/2022/01/21/46982.html) / [ISOG-J ガイドライン](https://isog-j.org/output/2021/graphqlguideline.html)
+
+<!-- bounty:end -->
+
 ## AI 技術・トレンド
 
 ### [2027-01-02] 米国で対中 AI チップ規制の 3 法が成立。Anthropic の Amodei CEO は「強い AI 安全法への懸念が和らぐはず」
