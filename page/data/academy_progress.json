@@ -666,7 +666,25 @@
       "topic": "API のテスト / SSPP",
       "url": "https://portswigger.net/web-security/api-testing/server-side-parameter-pollution",
       "section": "Testing structured data formats (フォーム→内部 PATCH {\"name\":\"peter\"}、入力 peter\",\"access_level\":\"administrator で JSON にキー追加、JSON 入力は \\\" のエスケープが残る、応答側 JSON の変種、XML は XXE の XInclude) + Automated tools (Burp Scanner の suspicious input transformations=Pro、Backslash Powered Scanner BApp の boring/interesting/vulnerable) + Preventing (通す文字の allowlist・それ以外は内部リクエスト前に全エンコード・形式検証)。これで SSPP 子ページ読了"
+    },
+    {
+      "date": "2027-01-03",
+      "topic": "GraphQL",
+      "url": "https://portswigger.net/web-security/graphql",
+      "section": "トピック冒頭 + Finding GraphQL endpoints (Universal queries=query{__typename}/Common endpoint names=/graphql・/api・/api/graphql・/graphql/api・/graphql/graphql、末尾に /v1、Request methods=本番は POST+application/json のみが理想、GET や x-www-form-urlencoded も受けると攻撃面に、Initial testing) + Exploiting unsanitized arguments (引数でオブジェクト直引き=IDOR、欠番 product(id:3) の例)。実例: HackerOne 2023 AWC の認証バイパス (J. Francisco Bolivar 報告、HackerOne ブログ Haoxi Tan 2024-07-29、別サブドメインの第三者連携 GraphQL、Register→CreateAdminUser mutation に per-operation 認可が無かった)"
+    },
+    {
+      "date": "2027-01-03",
+      "topic": "GraphQL",
+      "url": "https://portswigger.net/web-security/graphql",
+      "section": "Discovering schema information (Using introspection=__schema は全クエリ root 型に存在、Probing={__schema{queryType{name}}}、Running a full introspection query=IntrospectionQuery、onOperation/onFragment/onField directive は消すと通る、Visualizing=nathanrandal visualizer、Suggestions=Apollo の Did you mean? から型名漏れ・Clairvoyance・hideSchemaDetailsFromClientErrors)。実例: HackerOne #291531 (zuriel 2017-11、hackerone.com/graphql で deprecated root node (Report/Team/User) が依然 root から引け、deprecationReason に内部チケット T12456・genius_execution_id・original_report_id、sla_failed_count/sla_missed_count も露出)、On #1132803 (sahil__soni 2021-03、/en-in/graphql で認証済みなら誰でも introspection、userExists(email) で登録有無判定)"
+    },
+    {
+      "date": "2027-01-03",
+      "topic": "GraphQL",
+      "url": "https://portswigger.net/web-security/graphql",
+      "section": "Bypassing introspection defenses (__schema の後ろに空白/改行/カンマで正規表現回避、POST が駄目なら GET や x-www-form-urlencoded) + Bypassing rate limiting using aliases (1 HTTP リクエストに多数 operation を alias で詰め、HTTP 数で数える制限を回避→総当たり) + GraphQL CSRF (Content-Type 未検証かつ CSRF トークン無しで成立、GET/x-www-form-urlencoded POST が危険) + Preventing (introspection/suggestions 無効・スキーマに email/内部 ID を置かない・query 深さ/operation/alias/root field 上限・クエリサイズ上限・コスト分析・JSON POST のみ+Content-Type 検証+CSRF トークン)。これで GraphQL トピック読了。実例: ISOG-J『GraphQL 脆弱性診断ガイドライン』(2021-12-25 公開、ScanNetSecurity 2022-01-21、概要/起こりやすい問題/特有でない問題/Appendix、Web アプリ診断ガイドラインと併読案内)"
     }
   ],
-  "next": "SSPP 子ページを読了 (クエリ文字列/REST パス/構造化データ・自動化・防止)。これで『API のテスト』トピックを終了。次は order の次トピック『GraphQL』(https://portswigger.net/web-security/graphql) の頭から。WebSearch (allowed_domains: portswigger.net) で『GraphQL Web Security Academy』を検索し、Finding the GraphQL endpoint / universal queries / Discovering schema information (introspection, suggestions) / バイパス (Bypassing introspection defences, __schema の代替) / CSRF over GraphQL などの節の順に 3 件進む。実例は、日報に GraphQL/API の認可漏れがあればそれを使い、無ければ『GraphQL introspection bug bounty』『GraphQL IDOR writeup』などを検索して読めたものだけ。"
+  "next": "GraphQL トピックを読了 (エンドポイント発見/引数 IDOR・イントロスペクションとスキーマ取得・封じ回避/alias レート回避/CSRF・防御)。次は order の次トピック『Host ヘッダー攻撃』(https://portswigger.net/web-security/host-header) の頭から。WebSearch (allowed_domains: portswigger.net) で『HTTP Host header attacks Web Security Academy』を検索し、How HTTP Host headers work / How Host header vulnerabilities arise / Exploiting (password reset poisoning, web cache poisoning via Host, accessing restricted/internal, SSRF via Host, routing-based SSRF) / How to bypass Host validation (absolute URL, X-Forwarded-Host など) の節の順に 3 件進む。実例は、日報に Host ヘッダー/パスワードリセット/キャッシュ汚染の項目があればそれを使い、無ければ『Host header password reset poisoning writeup』『Host header injection bug bounty』などを検索して読めたものだけ。"
 }
