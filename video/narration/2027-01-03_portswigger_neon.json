@@ -1,0 +1,240 @@
+{
+ "title": "GraphQL：単一エンドポイントとスキーマ露出を突く",
+ "date": "2027-01-03",
+ "voice": "ja-JP-NanamiNeural",
+ "scenes": [
+  {
+   "type": "title",
+   "series": "GRAPHQL",
+   "eyebrow": "ENDPOINT · INTROSPECTION · IDOR",
+   "title": "GraphQL を『入口』と『スキーマ』から崩す",
+   "chips": [
+    "__typename",
+    "introspection",
+    "IDOR / CSRF"
+   ],
+   "narration": "今日はポートスウィガーのウェブセキュリティアカデミーから、グラフキューエルの脆弱性です。グラフキューエルは全リクエストが一つのエンドポイントに集まるのが特徴で、そこをまず見つけ、次にスキーマを引き出し、隠れた操作の認可を一つずつ疑います。引数の直引きによるアイドア、イントロスペクションによるスキーマ露出、そしてエイリアスでレート制限を破る型とシーエスアールエフまで、診断の手順で追います。",
+   "captions": [
+    "全リクエストが1つのエンドポイントに集まる",
+    "入口発見→スキーマ取得→認可を疑う",
+    "IDOR・スキーマ露出・alias・CSRF"
+   ]
+  },
+  {
+   "series": "BASICS",
+   "eyebrow": "ONE ENDPOINT, TYPED SCHEMA",
+   "title": "GraphQL とは：1 つの入口と型付きスキーマ",
+   "chips": [
+    "query / mutation",
+    "POST + json"
+   ],
+   "note": "REST の多数の URL と違い、操作は<b>単一エンドポイント</b>に集まる。<div class=\"tlist\"><div><span class=\"n\">•</span><code>query</code>=取得（GET 相当）、<code>mutation</code>=変更（POST/PUT/DELETE 相当）、<code>subscription</code>=push</div><div><span class=\"n\">•</span>本番は <b>POST + application/json のみ</b>が理想。GET や x-www-form-urlencoded も受けると攻撃面に</div><div><span class=\"n\">•</span>スキーマが型・フィールド・引数を厳密に定義する＝攻撃側にも地図になる</div></div>",
+   "narration": "まず前提です。レストが多数のユーアールエルに機能を分けるのに対し、グラフキューエルは操作を単一のエンドポイントに集めます。取得はクエリ、変更はミューテーション、サーバー側からの配信はサブスクリプションです。本番は、ポストでコンテンツタイプがアプリケーション・ジェイソンのものだけを受けるのが理想で、ゲットやフォーム形式も受けると攻撃面が広がります。スキーマが型とフィールドと引数を厳密に定義するのは良い設計ですが、それは攻撃側にとっての地図にもなります。",
+   "captions": [
+    "操作は単一エンドポイントに集まる",
+    "query=取得 / mutation=変更",
+    "本番はPOST+jsonのみが理想",
+    "スキーマ=攻撃側の地図にもなる"
+   ]
+  },
+  {
+   "series": "FIND",
+   "eyebrow": "UNIVERSAL QUERY",
+   "title": "入口を見つける：__typename で一発判定",
+   "chips": [
+    "__typename",
+    "候補パス"
+   ],
+   "log": {
+    "head": "Burp Repeater · エンドポイント探索（出力サンプル・値はダミー）",
+    "rows": [
+     "POST /graphql        body: query{__typename}",
+     {
+      "t": "→ {\"data\":{\"__typename\":\"query\"}}  ← ここは GraphQL で確定",
+      "hl": true
+     },
+     "候補: /graphql ・ /api ・ /api/graphql ・ /graphql/api ・ /graphql/graphql",
+     "反応無し→末尾に /v1 を足す / GET や x-www-form-urlencoded で再送",
+     "非GraphQLには『query が無い』系エラー→これは外れではない"
+    ]
+   },
+   "note": "どの GraphQL にも予約フィールド <code>__typename</code> がある。<code>query{__typename}</code> を送ると型名が返るので、入口かどうかを確実に判定できる。<div class=\"chk\">候補パスへ universal query を POST → 反応した入口を記録。受けるメソッド・Content-Type も控える（後段の CSRF 判断に効く）</div>",
+   "narration": "入口の見つけ方です。どのグラフキューエルにも、アンダーバー・タイプネームという予約フィールドがあります。クエリの中でこれを問い合わせると、型名が返るので、ここがグラフキューエルだと確実に判定できます。候補となるパスは、スラッシュ・グラフキューエルや、スラッシュ・エーピーアイ・グラフキューエルなど。反応が無ければ末尾にスラッシュ・ブイワンを足し、ゲットやフォーム形式でも送り直します。なお、グラフキューエルは非対応のリクエストに『クエリが無い』という類のエラーを返すので、これを外れと誤判定しないでください。",
+   "captions": [
+    "予約フィールド__typenameで判定",
+    "候補パスにquery{__typename}をPOST",
+    "反応無ければ/v1・別メソッドで再送",
+    "『queryが無い』エラーは外れではない"
+   ]
+  },
+  {
+   "series": "IDOR",
+   "eyebrow": "UNSANITIZED ARGUMENTS",
+   "title": "引数の直引き：欠番を指定して未公開を引く",
+   "chips": [
+    "IDOR",
+    "アクセス制御"
+   ],
+   "log": {
+    "head": "products → product(id) の応答差（概念・値はダミー）",
+    "rows": [
+     "一覧: products → id = 1, 2, 4 だけ返る（3 が欠番）",
+     {
+      "t": "単体: query{ product(id:3){ id name listed } }",
+      "hl": true
+     },
+     "→ id:3 / name:\"Product 3\" / listed:false  ← 未公開が返った",
+     "UI に出ないオブジェクトがクエリで直に取れる＝IDOR"
+    ]
+   },
+   "note": "API が引数でオブジェクトを<b>直に</b>引く作りだと、REST の IDOR と同じ型になる。一覧に出ない ID・欠番を単体取得の引数に入れ、未公開・下書き・他人の資源が返らないか見る。<div class=\"chk\">当たり＝UI で見えないはずのオブジェクトが応答に出る。ID を総当たりせず、存在確認できる最小値だけで証跡化する</div>",
+   "narration": "引数の直引きです。エーピーアイが引数でオブジェクトを直に引く作りだと、レストのアイドアと同じ型になります。たとえば一覧が一・二・四だけを返し、三が欠番なら、単体取得のクエリで三を直に指定します。もし、未公開を示すリステッドが偽のオブジェクトが返れば、ユーザー画面に出ないものがクエリで直に取れている、アイドアです。当たりは、見えないはずのオブジェクトが応答に出ること。診断では、アイディーを総当たりせず、存在確認できる最小限の値だけで証跡にしてください。",
+   "captions": [
+    "引数で直引き→RESTと同じIDOR",
+    "一覧の欠番を単体取得で指定",
+    "未公開(listed:false)が返れば当たり",
+    "総当たりせず最小値で証跡化"
+   ]
+  },
+  {
+   "series": "SCHEMA",
+   "eyebrow": "INTROSPECTION",
+   "title": "スキーマ取得：__schema で地図を丸ごと引く",
+   "chips": [
+    "__schema",
+    "IntrospectionQuery"
+   ],
+   "log": {
+    "head": "Burp Repeater · introspection probe（出力サンプル・値はダミー）",
+    "rows": [
+     "probe: {\"query\":\"{__schema{queryType{name}}}\"}",
+     {
+      "t": "→ query 一覧が返る = introspection 有効",
+      "hl": true
+     },
+     "フル: IntrospectionQuery で型・mutation・directive を一括取得",
+     "通らない時は onOperation/onFragment/onField の directive 行を削る",
+     "出力を nathanrandal の visualizer に貼り mutation を洗う"
+    ]
+   },
+   "note": "<code>__schema</code> は全クエリの root 型にある。ここを引くと型・フィールド・query・mutation が丸ごと取れる。<div class=\"tlist\"><div><span class=\"n\">•</span>まず <code>{__schema{queryType{name}}}</code> で有効か判定</div><div><span class=\"n\">•</span>有効なら <code>IntrospectionQuery</code> でフル取得→ <code>Register</code> や <code>CreateAdminUser</code> 等 UI に無い mutation を探す</div><div><span class=\"n\">•</span>型の description に内部チケット番号・将来フィールド名が書かれがち</div></div>",
+   "narration": "スキーマ取得です。アンダーバー・スキーマは全クエリの根っこの型にあり、ここを引くと、型もフィールドもクエリもミューテーションも丸ごと取れます。まず、クエリタイプの名前だけを問い合わせて、イントロスペクションが有効かを判定します。有効なら、イントロスペクション・クエリでフル取得し、レジスターやクリエイト・アドミン・ユーザーのような、本来ユーザー画面に無いミューテーションを探します。なお、型の説明欄には、内部チケット番号や将来のフィールド名が書かれがちで、ここからも設計意図が読めます。出力は長大なので、可視化ツールで関係図にすると洗いやすいです。",
+   "captions": [
+    "__schemaは全クエリのroot型にある",
+    "まずqueryType名でintrospection有効判定",
+    "フル取得で隠れたmutationを探す",
+    "descriptionに内部情報が漏れがち"
+   ]
+  },
+  {
+   "series": "BYPASS",
+   "eyebrow": "DEFENSE != DISABLED",
+   "title": "封じ回避と suggestions：切っても漏れる",
+   "chips": [
+    "regex 回避",
+    "suggestions"
+   ],
+   "note": "introspection を『切った』つもりでも抜ける。<div class=\"cmp\"><div><div class=\"h\">× 文字列一致で弾く</div><div><code>__schema{</code> だけを regex で止める実装は、<code>__schema</code> の後ろに空白・改行・カンマを挟むと素通り。POST だけ弾くなら GET で送る</div></div><div><div class=\"h\">○ suggestions から漏れる</div><div>Apollo の『Did you mean \"productInformation\"?』で型名が漏れる。Clairvoyance がこれでスキーマ復元。v4+ は hideSchemaDetailsFromClientErrors で無効化</div></div></div>",
+   "narration": "封じ込めの回避です。イントロスペクションを切ったつもりでも抜ける道があります。アンダーバー・スキーマの直後の波括弧だけを正規表現で弾く実装なら、アンダーバー・スキーマの後ろに空白や改行やカンマを一つ挟むと素通りします。これらはグラフキューエルが無視する字だからです。ポストだけを弾いているなら、ゲットで送る手もあります。また、イントロスペクションを完全に切っても、アポロの『こう綴りたかったのでは』という候補提示から型名が漏れます。クレアボヤンスというツールは、これだけでスキーマを復元します。アポロのバージョン四以降なら、ハイドスキーマディテールズの設定で無効化できます。",
+   "captions": [
+    "__schema後に空白/改行/カンマで正規表現回避",
+    "POSTだけ弾くならGETで送る",
+    "suggestionsの『Did you mean?』で型名漏れ",
+    "Clairvoyanceがスキーマ復元"
+   ]
+  },
+  {
+   "series": "RATELIMIT",
+   "eyebrow": "ALIASES IN ONE REQUEST",
+   "title": "alias でレート制限回避：1 リクエストに多数詰める",
+   "chips": [
+    "alias",
+    "brute force"
+   ],
+   "log": {
+    "head": "alias による並列化（概念・値はダミー）",
+    "rows": [
+     "通常: alias は同じ型を 1 応答に複数入れる機能",
+     {
+      "t": "isValidDiscount / isValidDiscount2 / isValidDiscount3 を 1 query に並べる",
+      "hl": true
+     },
+     "→ 1 HTTP リクエストで複数コードを一度に検証",
+     "HTTP 数で数える制限は operation 数を見ないので回避可能"
+    ]
+   },
+   "note": "alias は本来、同じ型のフィールドを 1 応答に複数入れるためのもの。これを使うと <b>1 つの HTTP リクエストに多数の operation</b> を詰められる。<div class=\"chk\">HTTP リクエスト数でカウントするレート制限は operation 数を見ないため破れ、割引コードや OTP の総当たりが成立しうる。確認は alias を 2〜3 個だけ並べ、カウンタの増え方を見る程度に留める</div>",
+   "narration": "エイリアスによるレート制限の回避です。エイリアスは本来、同じ型のフィールドを一つの応答に複数入れるための機能です。ところがこれを使うと、一つのエイチティーティーピーリクエストに、多数の操作を詰め込めます。レート制限が、エイチティーティーピーのリクエスト数で数えていて、中の操作の数を見ていないと、この制限は破れてしまい、割引コードやワンタイムパスワードの総当たりが成立します。診断での確認は、エイリアスを二つか三つだけ並べて、制限のカウンタが一しか増えないかを見る程度に留め、実際の総当たりはしないでください。",
+   "captions": [
+    "aliasは同型を1応答に複数入れる機能",
+    "1 HTTPリクエストに多数operationを詰める",
+    "HTTP数で数える制限は回避される",
+    "確認は2〜3個でカウンタの増えを見る"
+   ]
+  },
+  {
+   "series": "EXAMPLE",
+   "eyebrow": "DISCLOSED REPORTS",
+   "title": "実例：introspection 有効が報告された 2 件",
+   "chips": [
+    "HackerOne #291531",
+    "On #1132803"
+   ],
+   "log": {
+    "head": "公開報告の要点（HackerOne reports・値は原文より）",
+    "rows": [
+     "#291531 (zuriel, 2017): hackerone.com/graphql で introspection 有効",
+     {
+      "t": "→ deprecated の root node (Report/Team/User) が依然 root から引けた",
+      "hl": true
+     },
+     "deprecationReason に内部チケット T12456・未公開フィールド名が露出",
+     "#1132803 (sahil__soni, 2021): on-running.com/en-in/graphql",
+     "→ 認証済みなら誰でも introspection、userExists(email) で登録有無を判定"
+    ]
+   },
+   "note": "<b>#291531</b>：HackerOne 自身への報告。introspection から、deprecated 扱いのはずの root クエリ（Report・Team・User）が依然引け、<code>deprecationReason</code> に内部チケットや将来フィールド名まで漏れた。<br><b>#1132803</b>：On（on-running.com）。アカウントを持つ誰でも introspection でき、<code>userExists</code> で任意メールの登録有無まで判定できた。どちらも修正提案は『introspection を本番で無効化』。",
+   "narration": "実例です。ハッカーワンへの報告、番号二九一五三一。ハッカーワン自身のグラフキューエルでイントロスペクションが有効で、本来は非推奨のはずの、ルートから引くクエリ、レポート・チーム・ユーザーが、依然としてルートから引けました。さらに、非推奨の理由の欄に、内部チケット番号や、未公開のフィールド名まで漏れていました。もう一件、番号一一三二八〇三。オンというブランドのエンドポイントで、アカウントを持つ人なら誰でもイントロスペクションができ、ユーザーイグジスツという操作で、任意のメールアドレスが登録済みかどうかまで判定できました。どちらも、修正提案は本番でのイントロスペクション無効化です。",
+   "captions": [
+    "#291531 HackerOne自身のGraphQL",
+    "deprecatedなroot nodeが依然引けた",
+    "deprecationReasonに内部情報が漏れた",
+    "#1132803 userExistsで登録有無を判定"
+   ]
+  },
+  {
+   "series": "FIX",
+   "eyebrow": "CSRF & HARDENING",
+   "title": "直し方：CSRF 対策とスキーマの締め",
+   "chips": [
+    "Content-Type 検証",
+    "introspection 無効"
+   ],
+   "note": "CSRF は <b>Content-Type を検証せず CSRF トークンも無い</b>ときに成立する。<div class=\"cmp\"><div><div class=\"h\">× 受理が緩い</div><div>GET や x-www-form-urlencoded の POST を受ける→被害者のブラウザから強制送信できる</div></div><div><div class=\"h\">○ 締める</div><div>JSON の POST のみ受理＋Content-Type 検証＋CSRF トークン。非公開 API は introspection と suggestions を無効化。スキーマに email や内部 ID を置かない</div></div></div><div class=\"chk\">総当たり対策＝query 深さ・operation/alias/root field 数・クエリサイズの上限とコスト分析（レート制限だけに頼らない）</div>",
+   "narration": "直し方です。シーエスアールエフは、コンテンツタイプを検証せず、シーエスアールエフトークンも無いときに成立します。ゲットやフォーム形式のポストを受けると、被害者のブラウザから強制送信できてしまいます。対策は、ジェイソンのポストだけを受理し、コンテンツタイプを検証し、シーエスアールエフトークンを使うこと。非公開のエーピーアイなら、イントロスペクションと候補提示を無効化し、スキーマにメールアドレスや内部アイディーを置かないことです。総当たり対策は、クエリの深さや、操作やエイリアスやルートフィールドの数、クエリサイズの上限と、コスト分析です。レート制限だけに頼らないのが肝です。",
+   "captions": [
+    "CSRF=Content-Type未検証かつトークン無し",
+    "GET/フォームPOSTを受けると強制送信可",
+    "JSON POSTのみ+Content-Type検証+トークン",
+    "深さ/alias/サイズ上限とコスト分析"
+   ]
+  },
+  {
+   "series": "CHECKLIST",
+   "eyebrow": "TODAY'S CHECK",
+   "title": "今日のチェックリスト",
+   "chips": [
+    "GraphQL",
+    "introspection"
+   ],
+   "note": "<div class=\"chk\">① 候補パスへ <code>query{__typename}</code> を送り入口を確定。受けるメソッド・Content-Type も控える</div><div class=\"chk\">② 引数の直引きは欠番・他人の ID を単体取得で試し、未公開が返るか（IDOR）を最小値で確認</div><div class=\"chk\">③ <code>{__schema{queryType{name}}}</code> で introspection 判定→フル取得で隠れた mutation を洗う。切られていれば空白挿入・GET・suggestions を試す</div><div class=\"chk\">④ alias は 2〜3 個で制限の数え方を確認。CSRF は Content-Type を替えて受理されるか見る。総当たり・破壊操作はしない</div>",
+   "narration": "最後に今日のチェックリストです。一つ、候補パスにクエリ・アンダーバー・タイプネームを送り入口を確定し、受けるメソッドとコンテンツタイプを控える。二つ、引数の直引きは、欠番や他人のアイディーを単体取得で試し、未公開が返るかを最小値で確認する。三つ、アンダーバー・スキーマでイントロスペクションを判定し、フル取得で隠れたミューテーションを洗う。切られていれば、空白の挿入やゲット、候補提示を試す。四つ、エイリアスは二つか三つで制限の数え方を確かめ、シーエスアールエフはコンテンツタイプを替えて受理されるかを見る。総当たりや破壊操作はしないこと。",
+   "captions": [
+    "query{__typename}で入口確定・メソッド控える",
+    "引数の直引きでIDORを最小値で確認",
+    "__schema判定→隠れたmutationを洗う",
+    "alias/CSRF確認・総当たりと破壊はしない"
+   ]
+  }
+ ]
+}
